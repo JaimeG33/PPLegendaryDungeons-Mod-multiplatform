@@ -6,6 +6,9 @@
   "mixins": [
     "dungeon_rules.DungeonExplosionMixin",
     "dungeon_mobs.DungeonMobPersistenceMixin",
+    "dungeon_combat.CobblemonCombatTasksMixin",
+    "dungeon_combat.CobblemonWalkTaskMixin",
+    "dungeon_combat.CobblemonNativeAttackMixin",
     "trades.NaturalWanderingTraderMixin",
     "worldgen.FixedJigsawRotationMixin",
     "worldgen.IceSpikeFeatureMixin",

@@ -24,6 +24,7 @@ import porker.pp_legendarydungeons.features.dungeon_factions.DungeonFactionServi
 
 import porker.pp_legendarydungeons.features.dungeon_combat.CombatAssignment;
 import porker.pp_legendarydungeons.features.dungeon_combat.CombatDiagnostics;
+import porker.pp_legendarydungeons.features.dungeon_combat.NativeDungeonCombat;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -140,6 +141,7 @@ public final class DungeonPokemonManager {
                 Entity entity = level.getEntity(record.entityUuid());
 
                 if (entity instanceof PokemonEntity pokemon) {
+                    NativeDungeonCombat.detach(pokemon);
                     clearProfileEffects(pokemon, record.profileId());
                     CobblemonAggressionBridge.clearTarget(pokemon);
                     pokemon.removeTag(MANAGED_ENTITY_TAG);
@@ -184,6 +186,7 @@ public final class DungeonPokemonManager {
 
             if (pokemon.getPokemon().isPlayerOwned()
                     || pokemon.getOwnerUUID() != null) {
+                NativeDungeonCombat.detach(pokemon);
                 clearProfileEffects(pokemon, record.profileId());
                 CobblemonAggressionBridge.clearTarget(pokemon);
                 pokemon.removeTag(MANAGED_ENTITY_TAG);
@@ -200,13 +203,19 @@ public final class DungeonPokemonManager {
              * before Cobblemon removes the entity at tick 60.
              */
             if (!pokemon.isAlive()) {
+                NativeDungeonCombat.detach(pokemon);
                 CobblemonAggressionBridge.clearTarget(pokemon);
                 DungeonPokemonDeathEffectBridge.observeDeathAndTick(pokemon);
                 continue;
             }
 
             if (record.combat() != null) {
-                // Stage 2 owns movement and targeting for these actors.
+                boolean engaged = NativeDungeonCombat.update(pokemon);
+                if (engaged && record.profileId() != null
+                        && Math.floorMod(tickCount, 5) == Math.floorMod(pokemon.getUUID().hashCode(), 5)) {
+                    DungeonPokemonProfileRegistry.get(record.profileId()).ifPresent(
+                            profile -> refreshCombatEffects(level, pokemon, record.profileId(), profile));
+                }
                 continue;
             }
 

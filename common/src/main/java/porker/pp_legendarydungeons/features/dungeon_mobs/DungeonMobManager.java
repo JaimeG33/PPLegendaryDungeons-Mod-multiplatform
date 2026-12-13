@@ -15,6 +15,7 @@ import porker.pp_legendarydungeons.dungeon_rules.instance.DungeonRuleSavedData;
 import porker.pp_legendarydungeons.features.dungeon_factions.DungeonFactionService;
 
 import porker.pp_legendarydungeons.features.dungeon_combat.CombatDiagnostics;
+import porker.pp_legendarydungeons.features.dungeon_combat.NativeDungeonCombat;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -124,6 +125,7 @@ public final class DungeonMobManager {
             }
 
             if (!mob.isAlive()) {
+                NativeDungeonCombat.detach(mob);
                 VanillaMobAggressionBridge.clearTarget(mob);
                 iterator.remove();
                 continue;
@@ -132,7 +134,7 @@ public final class DungeonMobManager {
             DungeonMobPersistentData data = record.data();
             DungeonMobPersistentData.Aggression aggression = data.aggression();
             if (data.combat() != null) {
-                // Stage 2 owns target selection for explicitly enrolled mobs.
+                NativeDungeonCombat.update(mob);
                 continue;
             }
             int interval = clamp(

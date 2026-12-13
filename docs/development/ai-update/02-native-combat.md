@@ -4,6 +4,27 @@
 
 **Goal.** Demonstrate repeated, valid overworld hits without Fight or Flight on Fabric and NeoForge. Begin with Stage 1 traces of individual pairs. A target, combat effect or animation alone cannot establish that an attack landed.
 
+## First in-game pass
+
+1. Run the Fabric client with Fight or Flight absent. Use a disposable world, cheats, Normal difficulty, and open, level ground outside a dungeon rule zone. Enter Spectator before spawning so the pirate can't choose you.
+
+   ```mcfunction
+   /difficulty normal
+   /gamemode spectator
+   /execute positioned ~ ~ ~ run eld summon pokemon dungeon_enemy/common/ariados pirate native_pair
+   /execute positioned ~11 ~ ~ run eld summon pokemon dungeon_enemy/common/gastly defender native_pair
+   ```
+
+2. Copy the UUIDs from the summon messages. Use `/eld combat inspect <UUID>` and `/eld combat debug <UUID> on` on both. Watch for a populated `intendedTarget`, movement and repeated health loss in the log. For Pokémon, the inherited `target` and attack memory may remain empty. The controller owns their intended target. Turn debug back off after the trial.
+3. Use fresh pairs to test each vanilla attack. Try `minecraft:pillager pirate` against defender Gastly, then `minecraft:drowned vanilla_defender` and `minecraft:guardian vanilla_defender` against pirate Ariados. Keep each pair in the same named group. Equip no gear by hand on the first Pillager. Test Drowned in water at night. With Guardian, break line of sight mid-beam, restore it, and observe a new beam.
+4. Repeat with the two actors assigned different group names. Then try two actors on the same faction in one group. Neither pairing should acquire the other. Try a lone pirate and a lone defender with a nearby Survival player. Only the pirate should initiate. Test Creative, Spectator, and Peaceful separately. Minecraft may remove hostile vanilla mobs when switching to Peaceful.
+5. After a target is acquired, use a wall to test line of sight. Separate the actors beyond detection while keeping both inside the attacker's 28-block home leash, then move the victim past that leash. Confirm disengagement and return inside the attacker's 16-block home radius. Try an unreachable Pokémon target with a second reachable enemy nearby.
+6. Test a battle and capture while a Pokémon is enrolled. Verify combat yields and captured Pokémon lose encounter behavior. Reload a test role with aggression disabled, then restore it. Recheck a legacy marker and an ordinary wild Pokémon. Repeat the core pair, Guardian reset and lifecycle checks on NeoForge.
+
+For the Cobblemon predation regression, use a test Pokémon configured with `hate_entity` and its chance set to 1.0. Compare an enrolled defender and an ordinary wild control with `doPokemonPredation` both enabled and disabled. The enrolled defender should never substitute a forbidden visible entity for the encounter victim.
+
+The first pass checks intended targeting. Intercepted projectile damage, shared retaliation and Fight or Flight integration belong to later stages.
+
 ## 1. Share the decision, keep the existing managers
 
 `DungeonPokemonManager` and `DungeonMobManager` each implement `findTarget`, `isValidTarget`, player filtering, home and instance checks, interval bucketing and return logic. Move common calculations into the existing `DungeonFactionService` boundary, using one resolved view of the enrolled actor's record and role. Keep each manager responsible for its loaded records, lifecycle and entity-specific actions. Avoid a third entity index or parallel AI loop.

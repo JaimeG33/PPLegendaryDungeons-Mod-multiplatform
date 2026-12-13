@@ -75,14 +75,17 @@ public final class CombatDiagnostics {
         String equipment = Arrays.stream(EquipmentSlot.values()).filter(slot -> !mob.getItemBySlot(slot).isEmpty())
                 .map(slot -> slot.getName() + "=" + mob.getItemBySlot(slot).getHoverName().getString())
                 .collect(Collectors.joining(","));
-        String rejection = assignment != null && role == null ? "missing or incompatible behavior"
+        NativeDungeonCombat nativeCombat = NativeDungeonCombat.get(mob);
+        String rejection = nativeCombat != null && nativeCombat.reason() != null ? nativeCombat.reason()
+                : assignment != null && role == null ? "missing or incompatible behavior"
                 : trace == null ? "unobserved" : trace.lastRejection;
         return "entity=" + mob.getUUID() + " dimension=" + mob.level().dimension().location() + " home=" + home
                 + " encounter=" + encounter + " behavior=" + (assignment == null ? "legacy" : assignment.behaviorId())
                 + " faction=" + DungeonFactionService.factionOf(mob).map(Object::toString).orElse("none")
                 + " playerRelation=" + (assignment == null ? legacyRelation : role == null ? "unresolved" : role.playerRelation())
-                + " encounterCombat=" + (assignment == null ? "legacy" : role == null ? "suspended" : "enrolled")
-                + " equipment=[" + equipment + "] target=" + id(mob.getTarget()) + " lastRejection=" + rejection;
+                + " encounterCombat=" + (assignment == null ? "legacy" : nativeCombat == null ? "enrolled" : nativeCombat.status())
+                + " equipment=[" + equipment + "] target=" + id(mob.getTarget()) + " intendedTarget=" + id(nativeCombat == null ? mob.getTarget() : nativeCombat.target())
+                + " lastRejection=" + rejection;
     }
 
     public static boolean setDebug(Entity entity, boolean enabled) {
@@ -130,7 +133,9 @@ public final class CombatDiagnostics {
                 iterator.remove();
                 continue;
             }
-            LivingEntity target = mob.getTarget();
+            NativeDungeonCombat nativeCombat = NativeDungeonCombat.get(mob);
+            LivingEntity target = mob instanceof PokemonEntity && nativeCombat != null
+                    ? nativeCombat.target() : mob.getTarget();
             if (target != null && id(target).equals(trace.target) && target.getHealth() < trace.health) {
                 trace.observedHealthLoss += trace.health - target.getHealth();
             }

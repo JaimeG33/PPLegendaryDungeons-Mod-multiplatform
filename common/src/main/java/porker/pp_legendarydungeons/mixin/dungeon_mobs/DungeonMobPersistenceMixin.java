@@ -5,11 +5,16 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.goal.GoalSelector;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import porker.pp_legendarydungeons.features.dungeon_combat.CombatStateHolder;
+import porker.pp_legendarydungeons.features.dungeon_combat.NativeDungeonCombat;
 import porker.pp_legendarydungeons.features.dungeon_mobs.DungeonMobDataHolder;
 import porker.pp_legendarydungeons.features.dungeon_mobs.DungeonMobManager;
 import porker.pp_legendarydungeons.features.dungeon_mobs.DungeonMobPersistentData;
@@ -17,7 +22,34 @@ import porker.pp_legendarydungeons.features.dungeon_mobs.VanillaMobAggressionBri
 
 /** Adds one isolated persistent encounter compound to ordinary vanilla mobs. */
 @Mixin(Mob.class)
-public abstract class DungeonMobPersistenceMixin implements DungeonMobDataHolder {
+public abstract class DungeonMobPersistenceMixin implements DungeonMobDataHolder, CombatStateHolder {
+    @Shadow @Final
+    protected GoalSelector targetSelector;
+    @Shadow @Final
+    protected GoalSelector goalSelector;
+
+    @Override
+    public GoalSelector ppLegendaryDungeons$getGoalSelector() {
+        return goalSelector;
+    }
+
+    @Override
+    public GoalSelector ppLegendaryDungeons$getTargetSelector() {
+        return targetSelector;
+    }
+
+    @Unique
+    private NativeDungeonCombat ppLegendaryDungeons$nativeCombat;
+
+    @Override
+    public NativeDungeonCombat ppLegendaryDungeons$getNativeCombat() {
+        return ppLegendaryDungeons$nativeCombat;
+    }
+
+    @Override
+    public void ppLegendaryDungeons$setNativeCombat(NativeDungeonCombat combat) {
+        ppLegendaryDungeons$nativeCombat = combat;
+    }
     @Unique
     private DungeonMobPersistentData ppLegendaryDungeons$dungeonMobData;
 
@@ -63,6 +95,7 @@ public abstract class DungeonMobPersistenceMixin implements DungeonMobDataHolder
             CallbackInfo callback
     ) {
         Mob mob = (Mob) (Object) this;
+        NativeDungeonCombat.detach(mob);
         ppLegendaryDungeons$pendingDungeonMobRegistration = false;
         ppLegendaryDungeons$resolveHomeOnRegistration = false;
 
@@ -124,20 +157,34 @@ public abstract class DungeonMobPersistenceMixin implements DungeonMobDataHolder
         );
     }
 
-    /**
-     * Managed targets are retained between bounded manager updates. Vanilla
-     * target selectors may still replace them with another valid target, but
-     * they cannot immediately erase a manager target or intentionally select a
-     * same-faction managed entity.
-     */
+    /** Enrolled actors use the new eligibility check. Legacy mobs retain their existing bridge. */
     @Inject(method = "setTarget", at = @At("HEAD"), cancellable = true)
     private void ppLegendaryDungeons$protectDungeonMobTarget(
             LivingEntity target,
             CallbackInfo callback
     ) {
         Mob mob = (Mob) (Object) this;
-        if (VanillaMobAggressionBridge.shouldCancelTargetChange(mob, target)) {
+        if ((target != null && ppLegendaryDungeons$pendingDungeonMobRegistration
+                && ppLegendaryDungeons$dungeonMobData != null && ppLegendaryDungeons$dungeonMobData.combat() != null)
+                || NativeDungeonCombat.rejectsTarget(mob, target)
+                || (ppLegendaryDungeons$nativeCombat == null
+                    && VanillaMobAggressionBridge.shouldCancelTargetChange(mob, target))) {
             callback.cancel();
+        }
+    }
+
+    @Inject(method = "setTarget", at = @At("RETURN"))
+    private void ppLegendaryDungeons$validateAcceptedTarget(LivingEntity requested, CallbackInfo callback) {
+        if (requested != null && ppLegendaryDungeons$nativeCombat != null) {
+            NativeDungeonCombat.validateNativeTarget((Mob) (Object) this);
+        }
+    }
+
+    @Inject(method = "serverAiStep", at = @At("HEAD"))
+    private void ppLegendaryDungeons$validateDungeonTarget(CallbackInfo callback) {
+        if (ppLegendaryDungeons$nativeCombat != null || (ppLegendaryDungeons$dungeonMobData != null
+                && ppLegendaryDungeons$dungeonMobData.combat() != null)) {
+            NativeDungeonCombat.validateNativeTarget((Mob) (Object) this);
         }
     }
 
