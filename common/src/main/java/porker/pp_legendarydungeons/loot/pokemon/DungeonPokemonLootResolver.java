@@ -36,7 +36,7 @@ public final class DungeonPokemonLootResolver {
                         pokemon.getUuid()
                 );
 
-        if (dungeonRecord.isPresent()) {
+        if (dungeonRecord.isPresent() && dungeonRecord.get().profileId() != null) {
             DungeonPokemonRecord record = dungeonRecord.get();
             Optional<DungeonPokemonProfileJson> profile =
                     DungeonPokemonProfileRegistry.get(record.profileId());

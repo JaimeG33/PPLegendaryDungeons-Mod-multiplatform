@@ -2,8 +2,11 @@ package porker.pp_legendarydungeons.features.dungeon_mobs;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import porker.pp_legendarydungeons.features.dungeon_factions.DungeonFactionService;
+
+import porker.pp_legendarydungeons.features.dungeon_combat.CombatAssignment;
 
 import java.util.Locale;
 import java.util.Objects;
@@ -23,7 +26,8 @@ public record DungeonMobPersistentData(
         ResourceLocation factionId,
         String playerRelation,
         String instanceId,
-        Aggression aggression
+        Aggression aggression,
+        CombatAssignment combat
 ) {
     public static final String ROOT_NBT_KEY =
             "pp_legendarydungeons:DungeonMob";
@@ -54,7 +58,8 @@ public record DungeonMobPersistentData(
                 factionId,
                 playerRelation,
                 instanceId,
-                aggression
+                aggression,
+                combat
         );
     }
 
@@ -72,6 +77,9 @@ public record DungeonMobPersistentData(
         root.put("Home", home);
 
         root.put("Aggression", aggression.save());
+        if (combat != null) {
+            root.put("Combat", combat.save());
+        }
         return root;
     }
 
@@ -122,7 +130,8 @@ public record DungeonMobPersistentData(
                     faction,
                     relation,
                     instance,
-                    aggression
+                    aggression,
+                    root.contains("Combat", Tag.TAG_COMPOUND) ? CombatAssignment.load(root.getCompound("Combat")) : null
             ));
         } catch (Exception ignored) {
             return Optional.empty();

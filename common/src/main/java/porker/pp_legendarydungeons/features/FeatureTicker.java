@@ -53,6 +53,7 @@ public final class FeatureTicker {
 
     private static void checkLevel(ServerLevel level) {
         Set<UUID> processedFeatureMarkers = new HashSet<>();
+        Set<UUID> processedCombatMarkers = new HashSet<>();
 
         for (ServerPlayer player : level.players()) {
             /*
@@ -78,7 +79,7 @@ public final class FeatureTicker {
                     continue;
                 }
 
-                FeatureContext context = new FeatureContext(level, player, featureMarker);
+                FeatureContext context = new FeatureContext(level, player, featureMarker, processedCombatMarkers);
                 FeatureService.checkFeatures(context);
             }
         }

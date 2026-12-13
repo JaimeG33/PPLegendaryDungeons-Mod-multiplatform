@@ -13,6 +13,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import porker.pp_legendarydungeons.LegendaryDungeons;
 
+import porker.pp_legendarydungeons.features.dungeon_combat.CombatAssignment;
+
 import kotlin.Unit;
 
 /**
@@ -72,7 +74,15 @@ public final class DungeonPokemonEventRegistrar {
 
         DungeonPokemonManager.getRecord(entity.getUUID()).ifPresent(record -> {
             CompoundTag data = new CompoundTag();
-            data.putString(PROFILE_KEY, record.profileId().toString());
+            if (record.profileId() != null) {
+                data.putString(PROFILE_KEY, record.profileId().toString());
+            }
+            if (record.spawnProfileId() != null) {
+                data.putString("SpawnProfile", record.spawnProfileId().toString());
+            }
+            if (record.combat() != null) {
+                data.put("Combat", record.combat().save());
+            }
             data.putLong(HOME_KEY, record.homePosition().asLong());
             data.putString(INSTANCE_KEY, record.instanceId());
             event.getNbt().put(ROOT_KEY, data);
@@ -82,7 +92,8 @@ public final class DungeonPokemonEventRegistrar {
     private static void onLoad(PokemonEntityLoadEvent event) {
         PokemonEntity entity = event.getPokemonEntity();
 
-        if (!(entity.level() instanceof ServerLevel)) {
+        if (!(entity.level() instanceof ServerLevel) || entity.getPokemon().isPlayerOwned()
+                || entity.getOwnerUUID() != null) {
             return;
         }
 
@@ -96,7 +107,15 @@ public final class DungeonPokemonEventRegistrar {
 
         try {
             ResourceLocation profileId =
-                    ResourceLocation.parse(data.getString(PROFILE_KEY));
+                    data.contains(PROFILE_KEY, Tag.TAG_STRING)
+                            ? ResourceLocation.parse(data.getString(PROFILE_KEY)) : null;
+            CombatAssignment combat = data.contains("Combat", Tag.TAG_COMPOUND)
+                    ? CombatAssignment.load(data.getCompound("Combat")) : null;
+            ResourceLocation spawnProfile = data.contains("SpawnProfile", Tag.TAG_STRING)
+                    ? ResourceLocation.parse(data.getString("SpawnProfile")) : null;
+            if (profileId == null && (combat == null || spawnProfile == null)) {
+                throw new IllegalArgumentException("Missing Pokémon profile identity");
+            }
             BlockPos home = BlockPos.of(data.getLong(HOME_KEY));
             String instanceId = data.getString(INSTANCE_KEY);
 
@@ -104,7 +123,9 @@ public final class DungeonPokemonEventRegistrar {
                     entity,
                     profileId,
                     home,
-                    instanceId
+                    instanceId,
+                    spawnProfile,
+                    combat
             );
         } catch (Exception exception) {
             LegendaryDungeons.LOGGER.warn(

@@ -3,109 +3,53 @@ package porker.pp_legendarydungeons.features.dungeon_pokemon;
 import com.cobblemon.mod.common.entity.pokemon.PokemonEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.decoration.ArmorStand;
-import porker.pp_legendarydungeons.LegendaryDungeons;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.Vec3;
 import porker.pp_legendarydungeons.dungeon_rules.DungeonRuleManager;
-import porker.pp_legendarydungeons.features.FeatureContext;
+import porker.pp_legendarydungeons.features.dungeon_combat.DungeonCombatSpawns.Enrollment;
+import porker.pp_legendarydungeons.pokemon.spawn.PokemonSpawnProfileRegistry;
 import porker.pp_legendarydungeons.pokemon.spawn.PokemonSpawnService;
 
-import java.util.Optional;
-
-/**
- * Converts one structure marker into a fresh, persistent Cobblemon entity.
- */
 public final class DungeonPokemonSpawner {
-    private DungeonPokemonSpawner() {
-    }
+    private DungeonPokemonSpawner() {}
 
-    public static boolean spawn(
-            FeatureContext context,
-            ArmorStand marker,
-            ResourceLocation dungeonProfileId
-    ) {
-        Optional<DungeonPokemonProfileJson> dungeonProfile =
-                DungeonPokemonProfileRegistry.get(dungeonProfileId);
-
-        if (dungeonProfile.isEmpty()) {
-            LegendaryDungeons.LOGGER.warn(
-                    "[Dungeon Pokemon] Missing dungeon profile {} at {}.",
-                    dungeonProfileId,
-                    marker.blockPosition()
-            );
-            return false;
+    public static PokemonEntity spawn(ServerLevel level, Vec3 position, float yaw, float pitch,
+                                      ResourceLocation generationId, ResourceLocation dungeonId, Enrollment enrollment) {
+        DungeonPokemonProfileJson profile = null;
+        if (dungeonId != null) {
+            profile = DungeonPokemonProfileRegistry.get(dungeonId).orElseThrow(
+                    () -> new IllegalArgumentException("Unknown dungeon Pokémon profile " + dungeonId));
+            generationId = ResourceLocation.parse(profile.spawn_profile);
+        }
+        if (generationId == null || PokemonSpawnProfileRegistry.get(generationId).isEmpty()) {
+            throw new IllegalArgumentException("Unknown Pokémon spawn profile " + generationId);
         }
 
-        ResourceLocation spawnProfileId;
+        BlockPos home = BlockPos.containing(position);
+        String instance = enrollment == null ? DungeonRuleManager.findInstanceAt(level, home).orElse("")
+                : enrollment.instanceId();
+        String properties = profile != null && profile.capture != null && !profile.capture.allowed
+                ? "uncatchable=true" : "";
+        PokemonEntity pokemon = PokemonSpawnService.spawnProfile(level, generationId, position.x, position.y,
+                position.z, yaw, pitch, properties).orElse(null);
+        if (pokemon == null) {
+            return null;
+        }
 
+        boolean registered = false;
         try {
-            spawnProfileId = ResourceLocation.parse(
-                    dungeonProfile.get().spawn_profile
-            );
-        } catch (Exception exception) {
-            LegendaryDungeons.LOGGER.warn(
-                    "[Dungeon Pokemon] Invalid spawn profile in {}.",
-                    dungeonProfileId
-            );
-            return false;
+            if (profile != null) {
+                DungeonPokemonSpawnOptions.apply(level, pokemon, dungeonId, profile);
+            }
+            DungeonPokemonManager.register(pokemon, dungeonId, home, instance, generationId,
+                    enrollment == null ? null : enrollment.assignment());
+            registered = true;
+            return pokemon;
+        } finally {
+            if (!registered) {
+                DungeonPokemonManager.unregister(pokemon.getUUID());
+                pokemon.discard();
+            }
         }
-
-        BlockPos home = marker.blockPosition();
-
-        DungeonPokemonProfileJson.Capture capture =
-                dungeonProfile.get().capture == null
-                        ? new DungeonPokemonProfileJson.Capture()
-                        : dungeonProfile.get().capture;
-
-        String additionalProperties =
-                capture.allowed ? "" : "uncatchable=true";
-
-        Optional<PokemonEntity> spawned = PokemonSpawnService.spawnProfile(
-                context.level(),
-                spawnProfileId,
-                marker.getX(),
-                marker.getY(),
-                marker.getZ(),
-                marker.getYRot(),
-                marker.getXRot(),
-                additionalProperties
-        );
-
-        if (spawned.isEmpty()) {
-            return false;
-        }
-
-        PokemonEntity pokemon = spawned.get();
-        pokemon.setPersistenceRequired();
-
-        DungeonPokemonSpawnOptions.apply(
-                context.level(),
-                pokemon,
-                dungeonProfileId,
-                dungeonProfile.get()
-        );
-
-        /*
-         * PokemonSpawnService already applied the spawn profile's
-         * counts_towards_spawn_cap value. Do not overwrite it here.
-         */
-        String instanceId = DungeonRuleManager
-                .findInstanceAt(context.level(), home)
-                .orElse("");
-
-        DungeonPokemonManager.register(
-                pokemon,
-                dungeonProfileId,
-                home,
-                instanceId
-        );
-
-        LegendaryDungeons.LOGGER.info(
-                "[Dungeon Pokemon] Spawned profile {} using {} at {}.",
-                dungeonProfileId,
-                spawnProfileId,
-                home
-        );
-
-        return true;
     }
 }

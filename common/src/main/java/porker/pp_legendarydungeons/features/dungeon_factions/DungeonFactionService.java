@@ -8,6 +8,8 @@ import porker.pp_legendarydungeons.features.dungeon_pokemon.DungeonPokemonManage
 import porker.pp_legendarydungeons.features.dungeon_pokemon.DungeonPokemonProfileJson;
 import porker.pp_legendarydungeons.features.dungeon_pokemon.DungeonPokemonProfileRegistry;
 
+import porker.pp_legendarydungeons.features.dungeon_combat.CombatProfiles;
+
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -43,13 +45,22 @@ public final class DungeonFactionService {
         if (entity instanceof PokemonEntity pokemon) {
             return DungeonPokemonManager
                     .getRecord(pokemon.getUUID())
-                    .flatMap(record -> DungeonPokemonProfileRegistry.get(record.profileId()))
-                    .flatMap(DungeonFactionService::configuredFaction);
+                    .flatMap(record -> record.combat() == null
+                            ? DungeonPokemonProfileRegistry.get(record.profileId()).flatMap(DungeonFactionService::configuredFaction)
+                            : Optional.ofNullable(CombatProfiles.resolve(record.combat(), true)).map(CombatProfiles.Role::faction));
         }
 
         return DungeonMobManager
                 .getRecord(entity.getUUID())
-                .map(record -> record.data().factionId());
+                .flatMap(record -> record.data().combat() == null
+                        ? Optional.of(record.data().factionId())
+                        : Optional.ofNullable(CombatProfiles.resolve(record.data().combat(), false)).map(CombatProfiles.Role::faction));
+    }
+
+    public static boolean isEnrolled(LivingEntity entity) {
+        return entity instanceof PokemonEntity
+                ? DungeonPokemonManager.getRecord(entity.getUUID()).map(record -> record.combat() != null).orElse(false)
+                : DungeonMobManager.getRecord(entity.getUUID()).map(record -> record.data().combat() != null).orElse(false);
     }
 
     public static boolean areAllies(LivingEntity first, LivingEntity second) {

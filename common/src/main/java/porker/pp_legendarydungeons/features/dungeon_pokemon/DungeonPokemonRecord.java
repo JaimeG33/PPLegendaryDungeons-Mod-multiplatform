@@ -5,6 +5,8 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 
+import porker.pp_legendarydungeons.features.dungeon_combat.CombatAssignment;
+
 import java.util.UUID;
 
 /**
@@ -16,6 +18,8 @@ public record DungeonPokemonRecord(
         ResourceKey<Level> dimension,
         ResourceLocation profileId,
         BlockPos homePosition,
-        String instanceId
+        String instanceId,
+        ResourceLocation spawnProfileId,
+        CombatAssignment combat
 ) {
 }

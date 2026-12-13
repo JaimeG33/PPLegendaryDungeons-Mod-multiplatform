@@ -14,6 +14,8 @@ import porker.pp_legendarydungeons.LegendaryDungeons;
 import porker.pp_legendarydungeons.dungeon_rules.instance.DungeonRuleSavedData;
 import porker.pp_legendarydungeons.features.dungeon_factions.DungeonFactionService;
 
+import porker.pp_legendarydungeons.features.dungeon_combat.CombatDiagnostics;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -95,6 +97,7 @@ public final class DungeonMobManager {
 
     public static void unregister(UUID entityUuid) {
         RECORDS.remove(entityUuid);
+        CombatDiagnostics.forget(entityUuid);
         VanillaMobAggressionBridge.forget(entityUuid);
     }
 
@@ -128,6 +131,10 @@ public final class DungeonMobManager {
 
             DungeonMobPersistentData data = record.data();
             DungeonMobPersistentData.Aggression aggression = data.aggression();
+            if (data.combat() != null) {
+                // Stage 2 owns target selection for explicitly enrolled mobs.
+                continue;
+            }
             int interval = clamp(
                     aggression.updateIntervalTicks(),
                     MIN_UPDATE_INTERVAL,
@@ -166,8 +173,10 @@ public final class DungeonMobManager {
         }
 
         LivingEntity target = mob.getTarget();
+        String rejection = null;
         if (!isValidTarget(level, mob, target, data, aggression)) {
             if (target != null) {
+                rejection = "previous target failed legacy eligibility";
                 VanillaMobAggressionBridge.clearTarget(mob);
             }
             target = findTarget(level, mob, data, aggression);
@@ -178,6 +187,7 @@ public final class DungeonMobManager {
         } else {
             returnHomeIfNeeded(mob, data, aggression);
         }
+        CombatDiagnostics.decision(mob, target, rejection);
     }
 
     private static boolean instanceAllowsAggression(
@@ -236,6 +246,7 @@ public final class DungeonMobManager {
                     candidate ->
                             candidate != mob
                                     && candidate.isAlive()
+                                    && !DungeonFactionService.isEnrolled(candidate)
                                     && !DungeonFactionService.areAllies(mob, candidate)
                                     && DungeonFactionService.isHostileTo(
                                             data.factionId(),
@@ -270,7 +281,8 @@ public final class DungeonMobManager {
                     && isValidPlayer(player, aggression);
         }
 
-        return !DungeonFactionService.areAllies(mob, target)
+        return !DungeonFactionService.isEnrolled(target)
+                && !DungeonFactionService.areAllies(mob, target)
                 && DungeonFactionService.isHostileTo(data.factionId(), target);
     }
 

@@ -4,6 +4,21 @@
 
 **Goal.** Give a maintainer a reliable way to create and inspect a specific combatant. Establish the current targeting and movement baseline before changing either. Run the initial observations without Fight or Flight.
 
+## Stage 1 manual smoke check
+
+In a disposable world outside a dungeon zone, run as an operator with Fight or Flight absent.
+
+```mcfunction
+/execute positioned ~3 ~ ~ run eld summon pokemon dungeon_enemy/common/ariados pirate kyogre_test
+/execute positioned ~8 ~ ~ run eld summon mob minecraft:pillager pirate kyogre_test
+/eld combat inspect @e[tag=pp_dungeon_mob,sort=nearest,limit=1]
+/eld combat debug @e[tag=pp_dungeon_mob,sort=nearest,limit=1] on
+```
+
+Inspect both actors for the same named group, distinct homes, effective faction, and a crossbow on the Pillager. Check the server log, then turn debug off with the same selector. Try an unknown role and a Pokémon with `vanilla_defender`. Both commands should fail before insertion. Reload without a test role and restore it to check that enrollment survives and its effective faction updates. Save and restart to verify home, group and equipment persist.
+
+This stage records explicit enrollment and resolves effective role data. The new role-driven target selection, movement and combat-effect refresh begin in Stage 2. Native mob goals and Cobblemon Brain behavior can still run. Use the legacy marker and summon-NBT examples for the pre-Stage 2 combat baseline. Debug reports incoming damage attempts and sampled health changes separately. An attempt or a health change alone cannot establish which attack caused accepted damage.
+
 ## 1. Keep three kinds of data separate
 
 | Input | Responsibility | Proposed handling |

@@ -3,6 +3,7 @@ package porker.pp_legendarydungeons.server;
 import dev.architectury.event.events.common.TickEvent;
 import net.minecraft.server.MinecraftServer;
 import porker.pp_legendarydungeons.features.FeatureTicker;
+import porker.pp_legendarydungeons.features.dungeon_combat.CombatDiagnostics;
 import porker.pp_legendarydungeons.features.dungeon_mobs.DungeonMobManager;
 import porker.pp_legendarydungeons.features.dungeon_pokemon.DungeonPokemonManager;
 import porker.pp_legendarydungeons.items.ItemGimmickTicker;
@@ -43,6 +44,7 @@ public final class ServerTickScheduler {
         FeatureTicker.tick(server, tickCount);
         DungeonPokemonManager.tick(server, tickCount);
         DungeonMobManager.tick(server, tickCount);
+        CombatDiagnostics.tick(server, tickCount);
         ItemGimmickTicker.tick(server, tickCount);
         SecretTicker.tick(server, tickCount);
     }

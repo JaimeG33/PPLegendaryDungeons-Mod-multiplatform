@@ -4,6 +4,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.decoration.ArmorStand;
 
+import java.util.Set;
+import java.util.UUID;
+
 /**
  * Context object passed from FeatureTicker into feature handlers.
  *
@@ -15,6 +18,7 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 public record FeatureContext(
         ServerLevel level,
         ServerPlayer player,
-        ArmorStand featureMarker
+        ArmorStand featureMarker,
+        Set<UUID> processedCombatMarkers
 ) {
 }

@@ -22,6 +22,9 @@ import porker.pp_legendarydungeons.LegendaryDungeons;
 import porker.pp_legendarydungeons.dungeon_rules.instance.DungeonRuleSavedData;
 import porker.pp_legendarydungeons.features.dungeon_factions.DungeonFactionService;
 
+import porker.pp_legendarydungeons.features.dungeon_combat.CombatAssignment;
+import porker.pp_legendarydungeons.features.dungeon_combat.CombatDiagnostics;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -67,6 +70,11 @@ public final class DungeonPokemonManager {
             BlockPos homePosition,
             String instanceId
     ) {
+        register(entity, profileId, homePosition, instanceId, null, null);
+    }
+
+    public static void register(PokemonEntity entity, ResourceLocation profileId, BlockPos homePosition,
+                                String instanceId, ResourceLocation spawnProfileId, CombatAssignment combat) {
         if (!(entity.level() instanceof ServerLevel level)) {
             return;
         }
@@ -81,7 +89,9 @@ public final class DungeonPokemonManager {
                 level.dimension(),
                 profileId,
                 homePosition.immutable(),
-                instanceId == null ? "" : instanceId
+                instanceId == null ? "" : instanceId,
+                spawnProfileId,
+                combat
         );
 
         RECORDS.put(entity.getUUID(), record);
@@ -105,6 +115,7 @@ public final class DungeonPokemonManager {
 
     public static void unregister(UUID entityUuid) {
         RECORDS.remove(entityUuid);
+        CombatDiagnostics.forget(entityUuid);
         DungeonPokemonDeathEffectBridge.clear(entityUuid);
     }
 
@@ -136,6 +147,7 @@ public final class DungeonPokemonManager {
             }
 
             DungeonPokemonDeathEffectBridge.clear(record.entityUuid());
+            CombatDiagnostics.forget(record.entityUuid());
             iterator.remove();
         }
     }
@@ -174,6 +186,8 @@ public final class DungeonPokemonManager {
                     || pokemon.getOwnerUUID() != null) {
                 clearProfileEffects(pokemon, record.profileId());
                 CobblemonAggressionBridge.clearTarget(pokemon);
+                pokemon.removeTag(MANAGED_ENTITY_TAG);
+                CombatDiagnostics.forget(record.entityUuid());
                 DungeonPokemonDeathEffectBridge.clear(record.entityUuid());
                 iterator.remove();
                 continue;
@@ -188,6 +202,11 @@ public final class DungeonPokemonManager {
             if (!pokemon.isAlive()) {
                 CobblemonAggressionBridge.clearTarget(pokemon);
                 DungeonPokemonDeathEffectBridge.observeDeathAndTick(pokemon);
+                continue;
+            }
+
+            if (record.combat() != null) {
+                // Stage 2 owns movement and targeting for these actors.
                 continue;
             }
 
@@ -249,6 +268,7 @@ public final class DungeonPokemonManager {
         }
 
         LivingEntity target = pokemon.getTarget();
+        String rejection = null;
 
         if (!isValidTarget(
                 level,
@@ -259,6 +279,7 @@ public final class DungeonPokemonManager {
                 aggression
         )) {
             if (target != null) {
+                rejection = "previous target failed legacy eligibility";
                 CobblemonAggressionBridge.clearTarget(pokemon);
             }
 
@@ -291,6 +312,7 @@ public final class DungeonPokemonManager {
         } else {
             returnHomeIfNeeded(pokemon, record, aggression);
         }
+        CombatDiagnostics.decision(pokemon, target, rejection);
     }
 
     private static boolean instanceAllowsAggression(
@@ -355,6 +377,7 @@ public final class DungeonPokemonManager {
                     candidate ->
                             candidate != pokemon
                                     && candidate.isAlive()
+                                    && !DungeonFactionService.isEnrolled(candidate)
                                     && !DungeonFactionService.areAllies(pokemon, candidate)
                                     && (matchesAnyNonPlayerRule(candidate, nonPlayerRules)
                                             || DungeonFactionService.isHostileTo(
@@ -390,7 +413,8 @@ public final class DungeonPokemonManager {
                     && isValidPlayer(player, aggression);
         }
 
-        return !DungeonFactionService.areAllies(pokemon, target)
+        return !DungeonFactionService.isEnrolled(target)
+                && !DungeonFactionService.areAllies(pokemon, target)
                 && (matchesAnyNonPlayerRule(target, nonPlayerRules(profile))
                         || DungeonFactionService.isHostileTo(profile, target));
     }
@@ -643,6 +667,9 @@ public final class DungeonPokemonManager {
             return;
         }
 
+        if (profileId == null) {
+            return;
+        }
         DungeonPokemonProfileRegistry.get(profileId).ifPresent(profile -> {
             if (profile.combat_effects == null) {
                 return;

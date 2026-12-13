@@ -14,6 +14,9 @@ import porker.pp_legendarydungeons.features.dungeon_pokemon.DungeonPokemonProfil
 import porker.pp_legendarydungeons.features.dungeon_pokemon.DungeonPokemonProfileRegistry;
 import porker.pp_legendarydungeons.features.dungeon_pokemon.DungeonPokemonProfileValidator;
 
+import porker.pp_legendarydungeons.features.dungeon_combat.CombatProfiles;
+import porker.pp_legendarydungeons.features.dungeon_factions.DungeonFactionReloadListener;
+
 import java.io.Reader;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -66,12 +69,33 @@ public final class PokemonProfileReloadListener
                 loadDungeonProfiles(resourceManager);
 
         DungeonPokemonProfileRegistry.replaceAll(dungeonProfiles);
+        DungeonFactionReloadListener.reload(resourceManager);
+        reloadCombatProfiles(resourceManager);
 
         LegendaryDungeons.LOGGER.info(
                 "[Pokemon Profiles] Loaded {} spawn profiles and {} dungeon profiles.",
                 PokemonSpawnProfileRegistry.size(),
                 DungeonPokemonProfileRegistry.size()
         );
+    }
+
+    private static void reloadCombatProfiles(ResourceManager resources) {
+        String folder = "dungeon_combat_profiles";
+        Map<ResourceLocation, CombatProfiles.Role> loaded = new LinkedHashMap<>();
+        listJsonResources(resources, folder).forEach((file, resource) -> {
+            ResourceLocation id = profileId(file, folder);
+            CombatProfiles.Definition profile = readJson(file, resource, CombatProfiles.Definition.class);
+            if (id != null && profile != null) {
+                try {
+                    putDefinition(loaded, id, profile.compile(), file, "combat profile");
+                } catch (IllegalArgumentException exception) {
+                    LegendaryDungeons.LOGGER.warn("[Dungeon Combat] Invalid profile {} in {}: {}",
+                            id, file, exception.getMessage());
+                }
+            }
+        });
+        CombatProfiles.replaceAll(loaded);
+        LegendaryDungeons.LOGGER.info("[Dungeon Combat] Loaded {} combat profiles.", loaded.size());
     }
 
     private static Map<ResourceLocation, PokemonSpawnProfileJson> loadSpawnProfiles(

@@ -84,7 +84,7 @@ public final class DungeonPokemonDeathEffectBridge {
                 DungeonPokemonManager.getRecord(pokemon.getUUID());
 
         if (recordOptional.isEmpty()
-                || !recordOptional.get().profileId().equals(profileId)) {
+                || !java.util.Objects.equals(recordOptional.get().profileId(), profileId)) {
             return;
         }
 
@@ -156,7 +156,7 @@ public final class DungeonPokemonDeathEffectBridge {
                     DungeonPokemonManager.getRecord(entityId);
 
             if (recordOptional.isEmpty()
-                    || !recordOptional.get().profileId().equals(armed.profileId)) {
+                    || !java.util.Objects.equals(recordOptional.get().profileId(), armed.profileId)) {
                 clear(entityId);
                 return;
             }

@@ -1,104 +1,84 @@
 package porker.pp_legendarydungeons.features.dungeon_pokemon;
 
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.phys.AABB;
 import porker.pp_legendarydungeons.LegendaryDungeons;
 import porker.pp_legendarydungeons.features.FeatureContext;
+import porker.pp_legendarydungeons.features.dungeon_combat.DungeonCombatCommands;
+import porker.pp_legendarydungeons.features.dungeon_combat.DungeonCombatSpawns;
 
-import java.util.List;
-
-/**
- * Marker-driven deterministic Pokémon encounters for structures.
- *
- * Marker format:
- * - tag: pp_dungeon_pokemon
- * - CustomName: dungeon profile resource ID
- *
- * A nearby broad pp_feature marker activates the scan. The marker is discarded
- * only after the Pokémon spawns and registers successfully.
- */
 public final class DungeonPokemonFeature {
-    public static final String DUNGEON_POKEMON_MARKER_TAG =
-            "pp_dungeon_pokemon";
+    public static final String DUNGEON_POKEMON_MARKER_TAG = "pp_dungeon_pokemon";
+    private static final String MOB_MARKER_TAG = "pp_dungeon_mob";
+    private static final String ROLE_PREFIX = "pp_behavior=";
+    private static final String WARNED_TAG = "pp_eld_combat_marker_warned";
+    private static final double MARKER_DISTANCE = 80.0;
 
-    private static final double MARKER_DISTANCE = 80.0D;
-    private static final double MARKER_DISTANCE_SQUARED =
-            MARKER_DISTANCE * MARKER_DISTANCE;
-
-    private DungeonPokemonFeature() {
-    }
+    private DungeonPokemonFeature() {}
 
     public static void check(FeatureContext context) {
-        AABB searchBox = context
-                .featureMarker()
-                .getBoundingBox()
-                .inflate(MARKER_DISTANCE);
-
-        List<ArmorStand> markers = context.level().getEntitiesOfClass(
-                ArmorStand.class,
-                searchBox,
-                marker ->
-                        marker.isAlive()
-                                && marker.getTags().contains(DUNGEON_POKEMON_MARKER_TAG)
-                                && marker.distanceToSqr(context.featureMarker())
-                                <= MARKER_DISTANCE_SQUARED
-        );
+        ArmorStand anchor = context.featureMarker();
+        var markers = context.level().getEntitiesOfClass(ArmorStand.class,
+                anchor.getBoundingBox().inflate(MARKER_DISTANCE),
+                marker -> marker.isAlive() && isCombatMarker(marker)
+                        && marker.distanceToSqr(anchor) <= MARKER_DISTANCE * MARKER_DISTANCE);
 
         for (ArmorStand marker : markers) {
-            ResourceLocation profileId = profileId(marker);
-
-            if (profileId == null) {
-                warnMarker(
-                        context,
-                        marker,
-                        "Marker is missing a valid CustomName profile ID."
-                );
+            if (!context.processedCombatMarkers().add(marker.getUUID())) {
                 continue;
             }
-
-            if (DungeonPokemonSpawner.spawn(context, marker, profileId)) {
-                marker.discard();
-            } else {
-                warnMarker(
-                        context,
-                        marker,
-                        "Could not spawn dungeon Pokémon profile " + profileId + "."
-                );
+            try {
+                if (spawn(context, marker) == null) {
+                    warn(marker, "Entity insertion or registration failed");
+                } else {
+                    marker.discard();
+                }
+            } catch (RuntimeException exception) {
+                warn(marker, exception.getMessage());
             }
         }
     }
 
-    private static ResourceLocation profileId(ArmorStand marker) {
-        Component name = marker.getCustomName();
-
-        if (name == null || name.getString().isBlank()) {
-            return null;
+    private static Entity spawn(FeatureContext context, ArmorStand marker) {
+        boolean pokemon = marker.getTags().contains(DUNGEON_POKEMON_MARKER_TAG);
+        if (pokemon && marker.getTags().contains(MOB_MARKER_TAG)) {
+            throw new IllegalArgumentException("Conflicting Pokémon and mob marker tags");
         }
-
-        try {
-            return ResourceLocation.parse(name.getString().trim());
-        } catch (Exception exception) {
-            return null;
+        if (marker.getCustomName() == null) {
+            throw new IllegalArgumentException("Marker needs a CustomName");
         }
+        ResourceLocation id = ResourceLocation.parse(marker.getCustomName().getString().trim());
+        ResourceLocation behavior = null;
+        for (String tag : marker.getTags()) {
+            if (tag.startsWith(ROLE_PREFIX)) {
+                if (behavior != null || tag.length() == ROLE_PREFIX.length()) {
+                    throw new IllegalArgumentException("Marker needs exactly one nonempty behavior tag");
+                }
+                behavior = DungeonCombatCommands.modId(tag.substring(ROLE_PREFIX.length()));
+            }
+        }
+        if (!pokemon && behavior == null) {
+            throw new IllegalArgumentException("Mob marker needs a behavior tag");
+        }
+        var level = context.level();
+        var enrollment = behavior == null ? null
+                : DungeonCombatSpawns.enrollment(level, marker.blockPosition(), behavior, "", true, pokemon);
+        return pokemon
+                ? DungeonPokemonSpawner.spawn(level, marker.position(), marker.getYRot(), marker.getXRot(),
+                        null, id, enrollment)
+                : DungeonCombatSpawns.spawnMob(level, marker.position(), marker.getYRot(), marker.getXRot(),
+                        id, enrollment);
     }
 
-    private static void warnMarker(
-            FeatureContext context,
-            ArmorStand marker,
-            String message
-    ) {
-        LegendaryDungeons.LOGGER.warn(
-                "[Dungeon Pokemon Marker] {} at {}",
-                message,
-                marker.blockPosition()
-        );
+    private static boolean isCombatMarker(ArmorStand marker) {
+        return marker.getTags().contains(DUNGEON_POKEMON_MARKER_TAG) || marker.getTags().contains(MOB_MARKER_TAG);
+    }
 
-        if (context.player() != null) {
-            context.player().sendSystemMessage(Component.literal(
-                    "[PP Legendary Dungeons] " + message
-            ));
+    private static void warn(ArmorStand marker, String reason) {
+        if (marker.addTag(WARNED_TAG)) {
+            LegendaryDungeons.LOGGER.warn("[Dungeon Combat] Marker {} at {}: {}",
+                    marker.getUUID(), marker.blockPosition(), reason);
         }
     }
 }

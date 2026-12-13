@@ -6,9 +6,6 @@ import com.google.gson.JsonSyntaxException;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
-import net.minecraft.util.Unit;
-import net.minecraft.util.profiling.ProfilerFiller;
 import porker.pp_legendarydungeons.LegendaryDungeons;
 
 import java.io.Reader;
@@ -18,10 +15,7 @@ import java.util.Map;
 /**
  * Loads dungeon faction relationship resources from server datapacks.
  */
-public final class DungeonFactionReloadListener
-        extends SimplePreparableReloadListener<Unit> {
-    public static final DungeonFactionReloadListener INSTANCE =
-            new DungeonFactionReloadListener();
+public final class DungeonFactionReloadListener {
 
     public static final String FACTION_FOLDER = "dungeon_factions";
 
@@ -31,17 +25,7 @@ public final class DungeonFactionReloadListener
     private DungeonFactionReloadListener() {
     }
 
-    @Override
-    protected Unit prepare(ResourceManager resourceManager, ProfilerFiller profiler) {
-        return Unit.INSTANCE;
-    }
-
-    @Override
-    protected void apply(
-            Unit prepared,
-            ResourceManager resourceManager,
-            ProfilerFiller profiler
-    ) {
+    public static void reload(ResourceManager resourceManager) {
         Map<ResourceLocation, DungeonFactionProfileJson> loaded = new LinkedHashMap<>();
 
         for (Map.Entry<ResourceLocation, Resource> entry :
