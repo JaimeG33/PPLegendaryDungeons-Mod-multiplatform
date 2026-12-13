@@ -1,0 +1,11 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "porker.pp_legendarydungeons.mixin.compat.fightorflight",
+  "plugin": "porker.pp_legendarydungeons.compat.fightorflight.FightOrFlightMixinPlugin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "FightOrFlightClaimsMixin",
+    "FightOrFlightCombatMixin"
+  ]
+}

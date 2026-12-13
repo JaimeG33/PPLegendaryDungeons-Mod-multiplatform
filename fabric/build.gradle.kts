@@ -47,6 +47,10 @@ dependencies {
 
     // Development convenience only; not bundled into the published mod.
     modRuntimeOnly("maven.modrinth:modmenu:11.0.3")
+    if (providers.gradleProperty("fight_or_flight_dev_enabled").orNull.toBoolean()) {
+        modRuntimeOnly("maven.modrinth:9s6osm5g:${property("fight_or_flight_cloth_config_fabric_version_id")}")
+        modRuntimeOnly("maven.modrinth:cTdIg5HZ:${property("fight_or_flight_fabric_version_id")}")
+    }
 
     modRuntimeOnly(
         "io.wispforest:accessories-fabric:${property("accessories_version")}"

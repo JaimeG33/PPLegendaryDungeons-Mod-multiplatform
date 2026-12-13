@@ -20,8 +20,7 @@ final class CombatEligibility {
         if (!(mob.level() instanceof ServerLevel level) || !mob.isAlive() || mob.isNoAi()) return "unavailable";
         if (level.getDifficulty() == Difficulty.PEACEFUL) return "peaceful difficulty";
         if (!role.aggression().enabled()) return "aggression disabled";
-        if (unavailable(mob) || (mob instanceof PokemonEntity pokemon
-                && (pokemon.getPokemon().isPlayerOwned() || pokemon.getOwnerUUID() != null))) {
+        if (unavailable(mob) || isOwnedPokemon(mob)) {
             return "battle, ownership or Cobblemon transition";
         }
         if (role.aggression().requiresActiveDungeonInstance() && (actor.instance().isEmpty()
@@ -81,8 +80,7 @@ final class CombatEligibility {
             return "legacy encounter member";
         }
 
-        if ((victim instanceof OwnableEntity owned && owned.getOwnerUUID() != null)
-                || (victim instanceof PokemonEntity pokemon && pokemon.getPokemon().isPlayerOwned())) {
+        if (isOwnedCompanion(victim)) {
             return relation.equals("faction_retaliatory") && CombatProvocation.remaining(level, actor, role.faction(),
                     EncounterDamage.playerOwner(level, victim), victim) > 0 ? null : "protected companion";
         }
@@ -97,6 +95,17 @@ final class CombatEligibility {
             if (matches) return null;
         }
         return "no hostile faction or selector";
+    }
+
+    // Keep the Cobblemon cast out of branches that also carry Minecraft locals.
+    // Architectury recomputes frames before NeoForge applies Cobblemon's access transformer.
+    private static boolean isOwnedPokemon(LivingEntity entity) {
+        if (!(entity instanceof PokemonEntity pokemon)) return false;
+        return pokemon.getPokemon().isPlayerOwned() || pokemon.getOwnerUUID() != null;
+    }
+
+    private static boolean isOwnedCompanion(LivingEntity entity) {
+        return isOwnedPokemon(entity) || (entity instanceof OwnableEntity owned && owned.getOwnerUUID() != null);
     }
 
     private static boolean unavailable(LivingEntity entity) {

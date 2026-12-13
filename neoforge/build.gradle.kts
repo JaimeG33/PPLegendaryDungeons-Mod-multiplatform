@@ -58,6 +58,10 @@ dependencies {
     modRuntimeOnly(
         "maven.modrinth:SszvX85I:${property("mega_showdown_neoforge_version_id")}"
     )
+    if (providers.gradleProperty("fight_or_flight_dev_enabled").orNull.toBoolean()) {
+        modRuntimeOnly("maven.modrinth:9s6osm5g:${property("fight_or_flight_cloth_config_neoforge_version_id")}")
+        modRuntimeOnly("maven.modrinth:cTdIg5HZ:${property("fight_or_flight_neoforge_version_id")}")
+    }
 
     implementation(project(":common", configuration = "namedElements"))
     "developmentNeoForge"(

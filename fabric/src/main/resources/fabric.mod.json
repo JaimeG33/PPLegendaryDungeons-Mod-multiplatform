@@ -19,7 +19,8 @@
     ]
   },
   "mixins": [
-    "pp_legendarydungeons.mixins.json"
+    "pp_legendarydungeons.mixins.json",
+    "pp_legendarydungeons.fightorflight.mixins.json"
   ],
   "depends": {
     "minecraft": "1.21.1",

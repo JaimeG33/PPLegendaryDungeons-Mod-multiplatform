@@ -6,7 +6,19 @@
 
 ## 1. Bound the integration to the reviewed release
 
-The earlier review covered 0.11.4 for [Fabric](https://modrinth.com/mod/cobblemon-fight-or-flight-reborn/version/5naP3DEQ) and [NeoForge](https://modrinth.com/mod/cobblemon-fight-or-flight-reborn/version/JjFTNeja). Treat the [reviewed mixins](https://github.com/LyquidQrystal/fightorflight/blob/31c535faf92eb95044a91309edbaf9f89e16a1fc/common/src/main/resources/fightorflight.mixins_common.json) as implementation details to recheck against both packaged loaders. The project baseline is Minecraft 1.21.1, Cobblemon 1.8.2 and Architectury 13.0.8. Runtime compatibility remains unverified.
+The earlier review covered 0.11.4 for [Fabric](https://modrinth.com/mod/cobblemon-fight-or-flight-reborn/version/5naP3DEQ) and [NeoForge](https://modrinth.com/mod/cobblemon-fight-or-flight-reborn/version/JjFTNeja). The project baseline is Minecraft 1.21.1, Cobblemon 1.8.4 and Architectury 13.0.8. Runtime compatibility remains unverified.
+
+### First implementation pass
+
+The development branch installs the pinned 0.11.4 jar for each loader through Gradle. Each launch also includes the matching Cloth Config 15.0.140 build ([Fabric](https://modrinth.com/mod/cloth-config/version/HpMb5wGb), [NeoForge](https://modrinth.com/mod/cloth-config/version/izKINKFg)). The published Fight or Flight jars use Cloth Config's Auto Config classes during initialization. Reload the IntelliJ Gradle project to pick up these runtime dependencies.
+
+Set `fight_or_flight_dev_enabled=false` in `gradle.properties` or pass `-Pfight_or_flight_dev_enabled=false` to the Gradle launch task to exercise the absent-mod case. Both development dependencies are controlled by that switch. The production dungeon mod declares neither as a required dependency.
+
+The conditional hooks check the installed version and the shipped method signatures before applying. For enrolled, unowned Pokémon they reject independent target claims, combat starts and panic decisions. They also suppress the reviewed automatic battle utility calls. Capture continues through Cobblemon's own rules when Fight or Flight would use its aggression check to veto a ball.
+
+`/eld combat inspect` reports `backend=native` and the hook status. First verify startup on both loaders. Enter a world, send out and recall a starter, then let wild Pokémon spawn nearby. Fight or Flight may first load its combat utility during entity creation, so reaching the title screen covers only startup. After that, check an enrolled pirate initiating combat with wild aggression disabled and an enrolled defender ignoring an unprovoked player while an ordinary wild control still uses pack settings. Use the [Stage 2 species selectors](02-native-combat.md#first-in-game-pass) for inspection.
+
+Optional melee and ranged execution, release and impact validation are pending. With `force_wild_battle_on_player_attack` enabled, the reviewed add-on's direct hurt hook can still consume a player hit even when the battle utility declines to start a battle. Keep that case open and verify both the battle request and actual health loss when integrating the direct hurt path.
 
 | Installed state | Startup and runtime behavior |
 |---|---|

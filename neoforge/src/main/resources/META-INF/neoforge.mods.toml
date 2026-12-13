@@ -22,6 +22,9 @@ javaVersion = "[21,)"
 [[mixins]]
 config = "pp_legendarydungeons.mixins.json"
 
+[[mixins]]
+config = "pp_legendarydungeons.fightorflight.mixins.json"
+
 # Array entries: each required mod is a separate dependency object.
 [[dependencies.pp_legendarydungeons]]
 modId = "minecraft"

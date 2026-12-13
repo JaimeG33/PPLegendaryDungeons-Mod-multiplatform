@@ -108,6 +108,8 @@ public final class CombatDiagnostics {
                 + " encounterCombat=" + (assignment == null ? "legacy" : nativeCombat == null ? "enrolled" : nativeCombat.status())
                 + " equipment=[" + equipment + "] target=" + id(mob.getTarget()) + " intendedTarget=" + id(nativeCombat == null ? mob.getTarget() : nativeCombat.target())
                 + " lastRejection=" + rejection
+                + (mob instanceof PokemonEntity && assignment != null
+                    ? " backend=native fightOrFlight=" + FightOrFlightEncounterPolicy.status() : "")
                 + (trace == null || trace.lastDamageResult == null ? "" : " lastDamage=" + trace.lastDamageResult)
                 + retaliation(mob, role, nativeCombat);
     }
