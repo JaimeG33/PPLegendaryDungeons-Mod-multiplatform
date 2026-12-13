@@ -9,6 +9,8 @@
     "dungeon_combat.CobblemonCombatTasksMixin",
     "dungeon_combat.CobblemonWalkTaskMixin",
     "dungeon_combat.CobblemonNativeAttackMixin",
+    "dungeon_combat.EncounterHealthLossMixin",
+    "dungeon_combat.EncounterProjectileMixin",
     "trades.NaturalWanderingTraderMixin",
     "worldgen.FixedJigsawRotationMixin",
     "worldgen.IceSpikeFeatureMixin",

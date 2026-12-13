@@ -42,6 +42,8 @@ Scope every change to an enrolled interaction. Recheck ownership and enrollment 
 
 ## Manual verification and regression risks
 
+Use the [copy-ready species selectors from Stage 2](02-native-combat.md#first-in-game-pass) for backend inspection. If a same-species control is nearby, add a managed tag and an encounter filter as shown in the [Stage 3 commands](03-retaliation-and-friendly-fire.md#first-manual-pass).
+
 Change one setting at a time from fresh defaults on each loader. Recreate subjects when options affect Brain construction. Record the effective server settings and the backend's reason for every fallback.
 
 | Trial | Pass condition |

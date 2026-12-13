@@ -118,6 +118,8 @@ These commands spawn at the command execution position, allowing positioning thr
 
 The prototype will accept existing Pokémon spawn profiles and initially support Pillagers, Drowned and Guardians. Vanilla mobs receive normal spawn initialization exactly once, including appropriate native equipment.
 
+For manual tests, provide copy-ready commands with a bounded nearest-entity selector whenever type, managed tag, species, or encounter data identifies the actor. Add a group filter or a temporary tag when multiple similar actors are nearby. Reserve UUID placeholders for cases that need the exact identity across moves or reloads. The [Stage 3 smoke test](03-retaliation-and-friendly-fire.md#first-manual-pass) shows both vanilla and Pokémon group filters.
+
 ### Structure integration
 
 Extend the existing marker system with optional behavior selection. This example keeps the Ariados dungeon profile and assigns the pirate role.

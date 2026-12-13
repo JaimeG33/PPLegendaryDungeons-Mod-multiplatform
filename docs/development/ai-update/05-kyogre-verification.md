@@ -27,6 +27,8 @@
 
 ## 3. Record the manual matrix
 
+Use the [Stage 2 species selectors](02-native-combat.md#first-in-game-pass) and [Stage 3 encounter filters](03-retaliation-and-friendly-fire.md#first-manual-pass) for copy-ready inspection. Filter vanilla actors by exact entity type and group when running adjacent encounters.
+
 Run each row independently, restoring the relevant baseline between trials. Repeat the core relationships with Fight or Flight absent and installed. For each pending cell, record pass, fail or blocked with the run ID, observed result and any trace. Treat missing evidence as pending.
 
 | Scenario | Expected observation | Fabric | NeoForge |

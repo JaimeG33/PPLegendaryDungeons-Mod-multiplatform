@@ -11,8 +11,12 @@ In a disposable world outside a dungeon zone, run as an operator with Fight or F
 ```mcfunction
 /execute positioned ~3 ~ ~ run eld summon pokemon dungeon_enemy/common/ariados pirate kyogre_test
 /execute positioned ~8 ~ ~ run eld summon mob minecraft:pillager pirate kyogre_test
-/eld combat inspect @e[tag=pp_dungeon_mob,sort=nearest,limit=1]
-/eld combat debug @e[tag=pp_dungeon_mob,sort=nearest,limit=1] on
+/eld combat inspect @e[type=minecraft:pillager,tag=pp_dungeon_mob,distance=..24,sort=nearest,limit=1]
+/eld combat debug @e[type=minecraft:pillager,tag=pp_dungeon_mob,distance=..24,sort=nearest,limit=1] on
+```
+
+```mcfunction
+/eld combat inspect @e[type=cobblemon:pokemon,tag=pp_dungeon_pokemon,distance=..24,sort=nearest,limit=1,nbt={Pokemon:{Species:"cobblemon:ariados"}}]
 ```
 
 Inspect both actors for the same named group, distinct homes, effective faction, and a crossbow on the Pillager. Check the server log, then turn debug off with the same selector. Try an unknown role and a Pokémon with `vanilla_defender`. Both commands should fail before insertion. Reload without a test role and restore it to check that enrollment survives and its effective faction updates. Save and restart to verify home, group and equipment persist.

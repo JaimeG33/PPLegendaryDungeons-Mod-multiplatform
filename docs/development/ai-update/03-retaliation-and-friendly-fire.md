@@ -4,6 +4,64 @@
 
 **Goal.** If Alice hurts a defender, a different defender in the same encounter may retaliate against Alice. Bob, his companions and defenders in the next room should see no change in their relationships. Verify with native combat first.
 
+## First manual pass
+
+On Normal difficulty with Fight or Flight absent, create two neighboring groups outside a dungeon zone. Use two Survival players for the attribution trial.
+
+```mcfunction
+/execute positioned ~3 ~ ~ run eld summon mob minecraft:drowned vanilla_defender retaliation_a
+/execute positioned ~7 ~ ~ run eld summon pokemon dungeon_enemy/common/gastly defender retaliation_a
+/execute positioned ~ ~ ~7 run eld summon pokemon dungeon_enemy/common/gastly defender retaliation_b
+```
+
+Enable debug and inspect using the selectors below. Have one player hit the Drowned while the other stands nearby without attacking. Only the Gastly in `retaliation_a` should target the player who dealt damage. Look for `provokingPlayer` in the Drowned's trace and `provocationTargetTicks` on the retaliating Gastly. The Drowned's native player targeting runs independently.
+
+```mcfunction
+/eld combat debug @e[type=minecraft:drowned,tag=pp_dungeon_mob,distance=..24,sort=nearest,limit=1,nbt={"pp_legendarydungeons:DungeonMob":{Combat:{Group:"retaliation_a"}}}] on
+/eld combat debug @e[type=cobblemon:pokemon,tag=pp_dungeon_pokemon,distance=..24,sort=nearest,limit=1,nbt={Pokemon:{Species:"cobblemon:gastly"},"pp_legendarydungeons:DungeonPokemon":{Combat:{Group:"retaliation_a"}}}] on
+/eld combat debug @e[type=cobblemon:pokemon,tag=pp_dungeon_pokemon,distance=..24,sort=nearest,limit=1,nbt={Pokemon:{Species:"cobblemon:gastly"},"pp_legendarydungeons:DungeonPokemon":{Combat:{Group:"retaliation_b"}}}] on
+/eld combat inspect @e[type=cobblemon:pokemon,tag=pp_dungeon_pokemon,distance=..24,sort=nearest,limit=1,nbt={Pokemon:{Species:"cobblemon:gastly"},"pp_legendarydungeons:DungeonPokemon":{Combat:{Group:"retaliation_a"}}}]
+/eld combat inspect @e[type=cobblemon:pokemon,tag=pp_dungeon_pokemon,distance=..24,sort=nearest,limit=1,nbt={Pokemon:{Species:"cobblemon:gastly"},"pp_legendarydungeons:DungeonPokemon":{Combat:{Group:"retaliation_b"}}}]
+```
+
+In singleplayer, use these commands from Survival to apply or measure a hit. Use fresh actors for each trial.
+
+```mcfunction
+/damage @e[type=minecraft:drowned,tag=pp_dungeon_mob,distance=..24,sort=nearest,limit=1,nbt={"pp_legendarydungeons:DungeonMob":{Combat:{Group:"retaliation_a"}}}] 4 minecraft:player_attack by @s
+/data get entity @e[type=minecraft:drowned,tag=pp_dungeon_mob,distance=..24,sort=nearest,limit=1,nbt={"pp_legendarydungeons:DungeonMob":{Combat:{Group:"retaliation_a"}}}] Health
+```
+
+For the absorption control, run this pair on a fresh Drowned.
+
+```mcfunction
+/effect give @e[type=minecraft:drowned,tag=pp_dungeon_mob,distance=..24,sort=nearest,limit=1,nbt={"pp_legendarydungeons:DungeonMob":{Combat:{Group:"retaliation_a"}}}] absorption 30 4 true
+/damage @e[type=minecraft:drowned,tag=pp_dungeon_mob,distance=..24,sort=nearest,limit=1,nbt={"pp_legendarydungeons:DungeonMob":{Combat:{Group:"retaliation_a"}}}] 1 minecraft:player_attack by @s
+```
+
+Then complete the remaining trials.
+1. Repeat with a player-fired arrow, a tamed pet and an owned Pokémon capable of dealing actual overworld damage. Use fresh actors for each trial. Only the damaging companion and its owner should become eligible. Try a fully absorbed hit and a lethal first hit in separate trials.
+2. Intercept a pirate Pillager's shot with an allied combatant, then with an opposing actor from a different encounter. Inspect the actual victim's health and the Pillager's `lastDamage` debug entry. Verify a valid shot still lands in a control trial.
+For a same-faction Pillager interception, stand on level ground and use these commands in a fresh arena. The shooter tag distinguishes the two otherwise identical actors. Stand still when you switch to Survival so the bystander stays in the line of fire.
+
+```mcfunction
+/gamemode spectator
+/execute positioned ~12 ~ ~ run eld summon mob minecraft:pillager pirate friendly_fire_test
+/tag @e[type=minecraft:pillager,tag=pp_dungeon_mob,distance=..24,sort=nearest,limit=1,nbt={"pp_legendarydungeons:DungeonMob":{Combat:{Group:"friendly_fire_test"}}}] add stage3_shooter
+/execute positioned ~6 ~ ~ run eld summon mob minecraft:pillager pirate friendly_fire_test
+/data merge entity @e[type=minecraft:pillager,tag=pp_dungeon_mob,tag=!stage3_shooter,distance=..8,sort=nearest,limit=1,nbt={"pp_legendarydungeons:DungeonMob":{Combat:{Group:"friendly_fire_test"}}}] {NoAI:1b}
+/eld combat debug @e[type=minecraft:pillager,tag=stage3_shooter,distance=..24,sort=nearest,limit=1] on
+/gamemode survival
+```
+
+After a shot intercepts the bystander, check its health and the shooter's recorded damage verdict.
+
+```mcfunction
+/data get entity @e[type=minecraft:pillager,tag=pp_dungeon_mob,tag=!stage3_shooter,distance=..8,sort=nearest,limit=1,nbt={"pp_legendarydungeons:DungeonMob":{Combat:{Group:"friendly_fire_test"}}}] Health
+/eld combat inspect @e[type=minecraft:pillager,tag=stage3_shooter,distance=..24,sort=nearest,limit=1]
+```
+
+3. Refresh a visible retaliation timer with another hit, then let it expire. Confirm reconnect and chunk reload preserve the remaining player timer. Restart the server to check that actors retain enrollment and the timer is cleared. Repeat on the other loader.
+
 ## 1. Check the actual victim before damage
 
 Register one server-side Architectury `EntityEvent.LIVING_HURT` listener through the existing common initialization path. Exit early for unrelated events. Reuse the Stage 2 relationship decision, including encounter identity, for **each actual victim**. A permitted target at launch gives no permission to hurt a bystander.
@@ -17,7 +75,7 @@ Register one server-side Architectury `EntityEvent.LIVING_HURT` listener through
 | A player or companion strikes an enrolled defender | Allow otherwise valid incoming damage. A neutral defender must still be able to take the initial hit. |
 | Unrelated combat, terrain, falling or an unattributable environmental source | Leave normal handling intact. Never manufacture a player provocation. |
 
-Keep a short-lived origin on an outstanding projectile when needed to recover shooter, faction, encounter and intended target after unload or capture. Retire it on impact, removal or bounded expiry. Invalidate a known stale encounter attack when the source can no longer act. Never keep a captured Pokémon enrolled to identify its last shot. Damage cancellation alone cannot undo a status effect or a forced battle. Stage 4 must guard those paths before execution.
+Keep the shooter, faction, encounter and intended target in a short-lived projectile record. A piercing projectile can check more than one victim during its 200-game-tick lifetime. Release the record on removal or expiry. The saved projectile tag makes a reloaded projectile without its runtime record harmless. An unavailable shooter or captured Pokémon cannot authorize a previous shot. Stage 4 will guard pre-damage move effects and forced battle paths.
 
 ## 2. Confirm loss once, then assign responsibility
 
@@ -26,8 +84,9 @@ Use a single common outcome carrying the affected encounter, victim faction, act
 | Boundary to verify | Evidence needed before updating anger |
 |---|---|
 | Common incoming event | Only veto forbidden hits here. A positive incoming amount can still be blocked or absorbed. |
-| Fabric | Pair scoped before/after health tracking at damage application with [`AFTER_DAMAGE` and `AFTER_DEATH`](https://maven.fabricmc.net/docs/fabric-api-0.116.7%2B1.21.1/net/fabricmc/fabric/api/entity/event/v1/ServerLivingEntityEvents.html#AFTER_DAMAGE). Cover nonlethal, blocked and lethal paths separately. |
-| NeoForge | Check [`LivingDamageEvent.Post.getNewDamage()`](https://lexxie.dev/neoforge/1.21.1/net/neoforged/neoforge/event/entity/living/LivingDamageEvent.Post.html#getNewDamage%28%29) against observed health loss. Correlate lethal outcomes without a second notification. |
+| Fabric and NeoForge | Observe the exact before/after health value at the shared `LivingEntity.actuallyHurt` health write after armor and absorption. The same hook covers lethal and nonlethal hits. |
+
+Both pinned loaders write health at the same method call. The shared hook measures clamped health loss once, including overkill, without correlating loader-specific damage and death events. An entirely blocked hit never produces a positive delta.
 
 Keep adapters thin. Correlate by damage application, including nested calls. A victim UUID plus game tick can conflate two distinct hits. Drop incomplete observations after cancellation. A zero health delta, failed capture, battle request or battle faint never opens or extends a retaliation window.
 

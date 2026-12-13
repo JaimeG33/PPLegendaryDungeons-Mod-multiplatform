@@ -1,8 +1,7 @@
 package porker.pp_legendarydungeons.features.dungeon_combat;
 
 import com.cobblemon.mod.common.entity.pokemon.PokemonEntity;
-import dev.architectury.event.EventResult;
-import dev.architectury.event.events.common.EntityEvent;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -31,18 +30,41 @@ public final class CombatDiagnostics {
 
     private CombatDiagnostics() {}
 
-    public static void register() {
-        EntityEvent.LIVING_HURT.register((victim, source, amount) -> {
-            if (!TRACES.isEmpty() && victim.level() instanceof ServerLevel
-                    && source.getEntity() instanceof Mob attacker) {
-                Trace trace = TRACES.get(attacker.getUUID());
-                if (trace != null) {
-                    trace.attempts++;
-                    trace.lastAttemptVictim = id(victim);
-                }
-            }
-            return EventResult.pass();
-        });
+    static void damageAttempt(LivingEntity victim, DamageSource source) {
+        if (TRACES.isEmpty() || !(victim.level() instanceof ServerLevel)) return;
+        Trace trace = attackerTrace(source);
+        if (trace != null) {
+            trace.attempts++;
+            trace.lastAttemptVictim = id(victim);
+        }
+    }
+
+    static boolean tracingDamage(LivingEntity victim, DamageSource source) {
+        return !TRACES.isEmpty() && (TRACES.containsKey(victim.getUUID()) || attackerTrace(source) != null);
+    }
+
+    static void damageDenied(LivingEntity victim, DamageSource source, String reason) {
+        damageResult(victim, source, "veto=" + reason);
+    }
+
+    static void damageApplied(LivingEntity victim, DamageSource source, float lost, UUID responsible) {
+        damageResult(victim, source, "healthLoss=" + lost
+                + (responsible == null ? "" : " provokingPlayer=" + responsible));
+    }
+
+    private static void damageResult(LivingEntity victim, DamageSource source, String result) {
+        if (TRACES.isEmpty()) return;
+        Trace attacker = attackerTrace(source);
+        Trace defender = TRACES.get(victim.getUUID());
+        if (attacker != null || defender != null) {
+            String details = "source=" + id(source.getEntity()) + " victim=" + id(victim) + " " + result;
+            if (attacker != null) attacker.lastDamageResult = details;
+            if (defender != null) defender.lastDamageResult = details;
+        }
+    }
+
+    private static Trace attackerTrace(DamageSource source) {
+        return source.getEntity() == null ? null : TRACES.get(source.getEntity().getUUID());
     }
 
     public static String inspect(Entity entity) {
@@ -85,7 +107,22 @@ public final class CombatDiagnostics {
                 + " playerRelation=" + (assignment == null ? legacyRelation : role == null ? "unresolved" : role.playerRelation())
                 + " encounterCombat=" + (assignment == null ? "legacy" : nativeCombat == null ? "enrolled" : nativeCombat.status())
                 + " equipment=[" + equipment + "] target=" + id(mob.getTarget()) + " intendedTarget=" + id(nativeCombat == null ? mob.getTarget() : nativeCombat.target())
-                + " lastRejection=" + rejection;
+                + " lastRejection=" + rejection
+                + (trace == null || trace.lastDamageResult == null ? "" : " lastDamage=" + trace.lastDamageResult)
+                + retaliation(mob, role, nativeCombat);
+    }
+
+    private static String retaliation(Mob mob, CombatProfiles.Role role, NativeDungeonCombat combat) {
+        if (role == null || !role.playerRelation().equals("faction_retaliatory")
+                || !(mob.level() instanceof ServerLevel level) || combat == null || combat.target() == null) {
+            return "";
+        }
+        LivingEntity target = combat.target();
+        long ticks = target instanceof net.minecraft.server.level.ServerPlayer
+                ? CombatProvocation.remaining(level, CombatActor.of(mob), role.faction(), target.getUUID(), null)
+                : CombatProvocation.remaining(level, CombatActor.of(mob), role.faction(),
+                        EncounterDamage.playerOwner(level, target), target);
+        return ticks > 0 ? " provocationTargetTicks=" + ticks : "";
     }
 
     public static boolean setDebug(Entity entity, boolean enabled) {
@@ -179,6 +216,7 @@ public final class CombatDiagnostics {
     private static final class Trace {
         final ResourceKey<Level> dimension;
         String lastRejection;
+        String lastDamageResult;
         String intended = "-";
         String target = "-";
         int attempts;

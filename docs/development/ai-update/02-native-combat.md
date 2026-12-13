@@ -15,7 +15,16 @@
    /execute positioned ~11 ~ ~ run eld summon pokemon dungeon_enemy/common/gastly defender native_pair
    ```
 
-2. Copy the UUIDs from the summon messages. Use `/eld combat inspect <UUID>` and `/eld combat debug <UUID> on` on both. Watch for a populated `intendedTarget`, movement and repeated health loss in the log. For Pokémon, the inherited `target` and attack memory may remain empty. The controller owns their intended target. Turn debug back off after the trial.
+2. Use the nearest managed Pokémon of each species in a fresh arena. Change `on` to `off` when the trial ends.
+
+   ```mcfunction
+   /eld combat inspect @e[type=cobblemon:pokemon,tag=pp_dungeon_pokemon,distance=..24,sort=nearest,limit=1,nbt={Pokemon:{Species:"cobblemon:ariados"}}]
+   /eld combat inspect @e[type=cobblemon:pokemon,tag=pp_dungeon_pokemon,distance=..24,sort=nearest,limit=1,nbt={Pokemon:{Species:"cobblemon:gastly"}}]
+   /eld combat debug @e[type=cobblemon:pokemon,tag=pp_dungeon_pokemon,distance=..24,sort=nearest,limit=1,nbt={Pokemon:{Species:"cobblemon:ariados"}}] on
+   /eld combat debug @e[type=cobblemon:pokemon,tag=pp_dungeon_pokemon,distance=..24,sort=nearest,limit=1,nbt={Pokemon:{Species:"cobblemon:gastly"}}] on
+   ```
+
+   Watch for a populated `intendedTarget`, movement and repeated health loss in the log. For Pokémon, the inherited `target` and attack memory may remain empty. The controller owns their intended target. Turn debug back off after the trial.
 3. Use fresh pairs to test each vanilla attack. Try `minecraft:pillager pirate` against defender Gastly, then `minecraft:drowned vanilla_defender` and `minecraft:guardian vanilla_defender` against pirate Ariados. Keep each pair in the same named group. Equip no gear by hand on the first Pillager. Test Drowned in water at night. With Guardian, break line of sight mid-beam, restore it, and observe a new beam.
 4. Repeat with the two actors assigned different group names. Then try two actors on the same faction in one group. Neither pairing should acquire the other. Try a lone pirate and a lone defender with a nearby Survival player. Only the pirate should initiate. Test Creative, Spectator, and Peaceful separately. Minecraft may remove hostile vanilla mobs when switching to Peaceful.
 5. After a target is acquired, use a wall to test line of sight. Separate the actors beyond detection while keeping both inside the attacker's 28-block home leash, then move the victim past that leash. Confirm disengagement and return inside the attacker's 16-block home radius. Try an unreachable Pokémon target with a second reachable enemy nearby.

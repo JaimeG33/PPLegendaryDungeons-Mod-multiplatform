@@ -11,6 +11,8 @@ import porker.pp_legendarydungeons.dungeon_rules.network.DungeonRuleNetworking;
 import porker.pp_legendarydungeons.dungeon_rules.preset.DungeonRulePresetRegistry;
 import porker.pp_legendarydungeons.features.dungeon_combat.DungeonCombatCommands;
 import porker.pp_legendarydungeons.features.dungeon_combat.CombatDiagnostics;
+import porker.pp_legendarydungeons.features.dungeon_combat.CombatProvocation;
+import porker.pp_legendarydungeons.features.dungeon_combat.EncounterDamage;
 import porker.pp_legendarydungeons.features.dungeon_mobs.DungeonMobManager;
 import porker.pp_legendarydungeons.features.dungeon_pokemon.DungeonPokemonEventRegistrar;
 import porker.pp_legendarydungeons.features.dungeon_pokemon.DungeonPokemonManager;
@@ -67,7 +69,7 @@ public final class LegendaryDungeons {
 
         WTraderJsonReloadRegistrar.register();
         DungeonCombatCommands.register();
-        CombatDiagnostics.register();
+        EncounterDamage.register();
         PokemonProfileReloadRegistrar.register();
 
         /*
@@ -104,6 +106,7 @@ public final class LegendaryDungeons {
             DungeonPokemonManager.clear();
             DungeonMobManager.clear();
             CombatDiagnostics.clear();
+            CombatProvocation.clear();
 
             /*
              * Clears temporary battle-faint context used by Pokémon loot

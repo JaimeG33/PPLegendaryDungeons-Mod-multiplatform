@@ -20,7 +20,10 @@ final class CombatEligibility {
         if (!(mob.level() instanceof ServerLevel level) || !mob.isAlive() || mob.isNoAi()) return "unavailable";
         if (level.getDifficulty() == Difficulty.PEACEFUL) return "peaceful difficulty";
         if (!role.aggression().enabled()) return "aggression disabled";
-        if (unavailable(mob)) return "battle, ownership or Cobblemon transition";
+        if (unavailable(mob) || (mob instanceof PokemonEntity pokemon
+                && (pokemon.getPokemon().isPlayerOwned() || pokemon.getOwnerUUID() != null))) {
+            return "battle, ownership or Cobblemon transition";
+        }
         if (role.aggression().requiresActiveDungeonInstance() && (actor.instance().isEmpty()
                 || !DungeonRuleSavedData.get(level.getServer()).get(actor.instance())
                         .map(instance -> instance.rulesAreActive()).orElse(false))) {
@@ -31,6 +34,16 @@ final class CombatEligibility {
 
     static String rejection(Mob mob, CombatActor actor, CombatProfiles.Role role, LivingEntity victim,
                             boolean acquiring, boolean nativePlayerTarget) {
+        return rejection(mob, actor, role, victim, acquiring, nativePlayerTarget, false);
+    }
+
+    static String impactRejection(Mob mob, CombatActor actor, CombatProfiles.Role role, LivingEntity victim,
+                                  boolean nativePlayerTarget) {
+        return rejection(mob, actor, role, victim, false, nativePlayerTarget, true);
+    }
+
+    private static String rejection(Mob mob, CombatActor actor, CombatProfiles.Role role, LivingEntity victim,
+                                    boolean acquiring, boolean nativePlayerTarget, boolean impact) {
         if (victim == mob || victim.level() != mob.level() || !victim.isAlive() || victim.isRemoved()) {
             return "invalid or unavailable victim";
         }
@@ -43,12 +56,16 @@ final class CombatEligibility {
         if (acquiring && (detection <= 0 || mob.distanceToSqr(victim) > detection * detection)) {
             return "outside detection range";
         }
-        if (unavailable(victim)) return "victim busy or owned";
+        if (unavailable(victim)) return "victim busy";
+        ServerLevel level = (ServerLevel) mob.level();
+        String relation = role.playerRelation();
         if (victim instanceof ServerPlayer player) {
             if ((role.aggression().excludeCreative() && player.isCreative())
                     || (role.aggression().excludeSpectators() && player.isSpectator())) return "excluded game mode";
-            return role.playerRelation().equals("hostile")
-                    || (nativePlayerTarget && role.playerRelation().equals("vanilla")) ? null : "player relation";
+            return relation.equals("hostile") || (nativePlayerTarget && relation.equals("vanilla"))
+                    || (relation.equals("faction_retaliatory")
+                        && CombatProvocation.remaining(level, actor, role.faction(), player.getUUID(), null) > 0)
+                    ? null : "player relation";
         }
 
         CombatActor other = CombatActor.of(victim);
@@ -56,10 +73,18 @@ final class CombatEligibility {
             if (!actor.sharesEncounter(other)) return "different encounter";
             var otherRole = CombatProfiles.resolve(other.assignment(), victim instanceof PokemonEntity);
             if (otherRole == null) return "victim role unresolved";
-            if (role.faction().equals(otherRole.faction())) return "same faction";
+            if (role.faction().equals(otherRole.faction())) {
+                return impact && role.friendlyFire() ? null : "same faction";
+            }
             if (DungeonFactionService.isHostileTo(role.faction(), victim)) return null;
         } else if (DungeonFactionService.factionOf(victim).isPresent()) {
             return "legacy encounter member";
+        }
+
+        if ((victim instanceof OwnableEntity owned && owned.getOwnerUUID() != null)
+                || (victim instanceof PokemonEntity pokemon && pokemon.getPokemon().isPlayerOwned())) {
+            return relation.equals("faction_retaliatory") && CombatProvocation.remaining(level, actor, role.faction(),
+                    EncounterDamage.playerOwner(level, victim), victim) > 0 ? null : "protected companion";
         }
 
         for (var selector : role.targets()) {
@@ -77,11 +102,11 @@ final class CombatEligibility {
     private static boolean unavailable(LivingEntity entity) {
         if (entity instanceof PokemonEntity pokemon) {
             return pokemon.isBattling() || pokemon.isBusy() || pokemon.getBeamMode() != 0
-                    || pokemon.isBattleClone() || pokemon.getPokemon().isPlayerOwned() || pokemon.getOwnerUUID() != null;
+                    || pokemon.isBattleClone();
         }
         if (entity instanceof ServerPlayer player) {
             return BattleRegistry.INSTANCE.getBattleByParticipatingPlayer(player) != null;
         }
-        return entity instanceof OwnableEntity owned && owned.getOwnerUUID() != null;
+        return false;
     }
 }
