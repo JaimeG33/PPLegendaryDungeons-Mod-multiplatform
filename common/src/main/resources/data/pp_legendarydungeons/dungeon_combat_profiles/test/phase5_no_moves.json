@@ -1,0 +1,7 @@
+{
+  "faction": "pp_legendarydungeons:pirate_raiders",
+  "player_relation": "hostile",
+  "combat": {
+    "allow_fight_or_flight_moves": false
+  }
+}

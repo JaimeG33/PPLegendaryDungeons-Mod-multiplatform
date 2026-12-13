@@ -1,0 +1,7 @@
+{
+  "faction": "pp_legendarydungeons:pirate_raiders",
+  "player_relation": "hostile",
+  "aggression": {
+    "requires_active_dungeon_instance": true
+  }
+}

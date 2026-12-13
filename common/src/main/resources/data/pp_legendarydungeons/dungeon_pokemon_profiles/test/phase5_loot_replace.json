@@ -1,0 +1,7 @@
+{
+  "spawn_profile": "pp_legendarydungeons:dungeon_enemy/common/gastly",
+  "loot": {
+    "mode": "replace",
+    "table": "pp_legendarydungeons:test/phase5_drop_probe"
+  }
+}

@@ -31,7 +31,8 @@ public final class DungeonCombatCommands {
                     .then(literal("off").executes(context -> debug(context, false))));
             dispatcher.register(literal("eld").requires(source -> source.hasPermission(2))
                     .then(literal("summon").then(summonCommand("pokemon", true)).then(summonCommand("mob", false)))
-                    .then(literal("combat").then(inspect).then(debug)));
+                    .then(literal("combat").then(inspect).then(debug))
+                    .then(DungeonCombatTestCommands.commands()));
         });
     }
 

@@ -1,0 +1,7 @@
+{
+  "faction": "pp_legendarydungeons:kyogre_defenders",
+  "player_relation": "faction_retaliatory",
+  "aggression": {
+    "requires_active_dungeon_instance": true
+  }
+}

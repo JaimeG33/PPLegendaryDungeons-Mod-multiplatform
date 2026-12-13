@@ -4,10 +4,108 @@
 
 **Goal.** Demonstrate a five-member fight that is already underway when players arrive. Prove that the same roles work on Fabric and NeoForge without disturbing existing encounters. This is a maintainer-run test plan. All results are pending.
 
+## Run a test with one command
+
+Use an operator account in a disposable world. Start in Spectator on Normal difficulty at a clear, loaded arena outside a dungeon zone. Most presets use **east (+X)** for the opposing side regardless of where you look. The water presets need water at their marked offsets at feet height or up to two blocks below. If a water position is missing, the command prints its coordinates before spawning anything.
+
+```mcfunction
+/eld test setup pokemon_pair
+```
+
+Each ordinary setup spawns its actors in one call, assigns encounter groups, and prints health and the same diagnostic information as `/eld combat inspect` in your chat. Use Tab to list the presets. These follow-up commands select your own nearby fixtures automatically.
+
+```mcfunction
+/eld test inspect
+/eld test debug on
+/eld test debug off
+/eld test clear
+```
+
+Use `inspect` again after the fight begins. It prints the count and up to ten nearby fixtures. `clear` removes only your live, unowned fixtures within 64 blocks without awarding death loot. It does not remove ordinary mobs, caught Pokémon, or actors created by the legacy marker functions below. Clear between trials unless testing neighboring groups or separate dimensions.
+
+### Combat, settings, and player relations
+
+| Trial | Copy-ready setup | What to do after setup |
+|---|---|---|
+| Pokémon pair | `/eld test setup pokemon_pair` | Watch chase and repeated hits. Reuse with Fight or Flight absent, enabled, or with wild combat disabled. |
+| Pillager pair | `/eld test setup pillager_pair` | Verify the Pillager has its crossbow and a shot lands. |
+| Drowned pair | `/eld test setup drowned_pair` | Put water 11 blocks east and start at night. Repeat on dry ground with `/eld test setup drowned_land` to compare native restrictions. |
+| Guardian pair | `/eld test setup guardian_pair` | Put water 11 blocks east. Break sight during a beam and check that a fresh beam can start. |
+| Five-actor encounter | `/eld test setup kyogre` | Place water at `~11 ~ ~-1` and `~11 ~ ~3` or up to two blocks below, with a dry bank at the origin. Keep `~11 ~ ~-4` clear for Gastly. Check all five actors and actual hits. |
+| Aggression settings | `/eld test setup pirate`, `/eld test setup defender`, or `/eld test setup neutral_defender` | Run each separately and switch to Survival. Toggle unprovoked aggression in Fight or Flight between runs. Verify the pirate initiates, the defender waits for damage, and the neutral defender ignores even a qualifying hit. |
+| Move permissions | `/eld test setup pokemon_pair` and `/eld test setup no_moves` | Compare the default pirate role with an explicit move-disabled role. Optional Fight or Flight move execution and wind-up target swapping remain pending. These fixtures currently exercise native combat. |
+| Ally and encounter isolation | `/eld test setup allies`, `/eld test setup adjacent_groups`, and `/eld test setup isolated` | Run each separately. Verify no unintended target for shared faction, distinct groups, or ungrouped spawns. |
+| Cross-dimension isolation | `/eld test setup dimension_pirate` and `/eld test setup dimension_defender` | Run as the **same operator** in two dimensions at safe, loaded spots. Both enroll under the same named group. Inspect in each dimension. |
+| Blocked path and sight | `/eld test setup blocked_path` | Put a removable wall between the spawn points before setup. Remove it after observing retry or backoff. The command leaves terrain alone. |
+
+### Leash, damage, and lifecycle
+
+The leash preset starts Gastly at the diagonal corner outside detection. Hold position or stay near the original arena while running the sequence. Wait for acquisition after `acquire` before moving the target past detection.
+
+```mcfunction
+/eld test setup leash
+/eld test leash acquire
+/eld test inspect
+/eld test leash retain
+/eld test inspect
+/eld test leash break
+/eld test leash return
+/eld test inspect
+```
+
+The commands place the target at 11, 24, then 32 blocks east of Ariados's saved home. The return check places Ariados 18 blocks south with Gastly already beyond the leash. Look for no diagonal acquisition, retention inside the chase leash, disengagement beyond it, and a return inside the home radius.
+
+| Trial | Copy-ready setup | What to do after setup |
+|---|---|---|
+| Retaliation and isolation | `/eld test setup retaliation` | Two defenders share the Drowned's group, and a third is in a neighboring group. Have only one Survival player deal damage. Repeat with a companion, absorption, expiry and refresh. |
+| Arrow interception | `/eld test setup friendly_fire` or `/eld test setup cross_group_shot` | Run separately. Stay at the command position and switch to Survival. Inspect the stationary bystander's health and the shooter's debug result. Verify a clear shot lands in a control trial. |
+| Capture and battle | `/eld test setup capture_allowed`, `/eld test setup capture_denied`, or `/eld test setup pokemon_pair` | Throw balls or initiate a normal battle. Use the pair to exercise suspension during combat. A guaranteed catch would bypass the behavior this test is meant to observe. |
+| Peaceful and active instance | `/eld test setup pokemon_pair` or `/eld test setup instance_pair` | Change difficulty with `/difficulty peaceful` and `/difficulty normal`. For `instance_pair`, first stand inside a disposable active zone wide enough to include both spawn positions, then use the instance commands below. |
+| Reload and restart | `/eld test setup persistence` | Inspect, run `/reload`, unload and reload the chunk, then save and reopen. Compare role, home, group, and equipment. Use the retaliation fixture separately for the timer restart check. |
+| Profile loot and death effects | `/eld test setup loot_additional`, `/eld test setup loot_replace`, or `/eld test setup death_effect` | Run separately. The loot presets should each produce one paper probe drop, with the configured additional or replacement policy. In the effect preset, let Ceruledge engage before defeat so its configured death callback can arm. |
+
+For a repeatable direct hit as the Survival test player, run this after setting up `retaliation`. The other player should remain in view without dealing damage.
+
+```mcfunction
+/damage @e[type=minecraft:drowned,tag=pp_eld_p5_case_retaliation,distance=..24,sort=nearest,limit=1] 4 minecraft:player_attack by @s
+```
+
+The next two commands update the **actual dungeon-rule state** of the instance holding your nearby `instance_pair` fixtures. Use them in a disposable test instance.
+
+```mcfunction
+/eld test instance complete
+/eld test inspect
+/eld test instance reactivate
+```
+
+### Actual structure markers and performance
+
+For a marker-path check, use the functions below. Run `instance_markers` inside each of two neighboring active test zones, once per zone, with its eastward spawn positions still inside the intended zone. Use `legacy_markers` in a separate clean arena. Wait for the marker scan before inspecting. The legacy function includes the team/status Ceruledge, a custom sentry, a trader marker, and a legacy NBT Pillager. These actors are independent of the `/eld test` cleanup command.
+
+```mcfunction
+/function pp_legendarydungeons:test/phase5/instance_markers
+/function pp_legendarydungeons:test/phase5/inspect_markers
+```
+
+```mcfunction
+/function pp_legendarydungeons:test/phase5/legacy_markers
+/function pp_legendarydungeons:test/phase5/inspect_markers
+```
+
+For a performance trial, use a clear arena roughly 26 blocks east and 15 blocks to either side of the origin. The idle and engaged grids use the same Ariados/Gastly mix. Idle puts each actor in a separate group. Engaged puts them in a shared fight. One engaged actor needs a Survival target to have anything to pursue. Clear between runs and repeat at 1, 10, 40, and 80 actors.
+
+```mcfunction
+/eld test stress idle 10
+/eld test clear
+/eld test stress engaged 10
+```
+
+Keep debug off for measurements. Loader switches, Fight or Flight config changes, a second player, capture and battle inputs, real structure protection checks, and process restarts still happen through their usual controls. Use the setup commands to repeat those trials with the same actors and layout.
+
 ## 1. Set up a repeatable encounter
 
 1. Record build, loader, Minecraft, Cobblemon, Architectury, Fight or Flight version or absence, effective server settings and datapacks. Start on Normal difficulty in a disposable arena with clear ground, water, dry banks, lines of sight and a removable obstruction. Hold weather and time of day constant between runs.
-2. Outside an active zone, use the five [proposed summon commands](README.md#summoning-commands) with `kyogre_test`. Set distinct execution positions via `/execute positioned`. Place pirates on the dry bank, Gastly opposite, Guardian in water and Drowned beside it. Start opponents 10–12 blocks apart. Verify home, group and equipment before interpreting a failure.
+2. Outside an active zone, use `/eld test setup kyogre`. Verify home, group and equipment from its chat output before interpreting a failure.
 3. Begin with a spectator. Run each opposing pair alone in both directions with fresh actors. Observe selection, accepted target, approach or ranged stance, first health loss, a second attack and a clean reset. Then run all five together. A valid retained target can hide other eligible pairings.
 4. Introduce two Survival players. Isolate each actor's player response by moving closer enemies out of range first. Repeat with a `neutral_defender` replacing Gastly. Use a second named group within detection range, then repeat with two neighboring rule-zone instances using role-tagged markers.
 5. Run on both loaders in singleplayer and on a dedicated server. Use two connected players for attribution, overlap, reconnect and observer checks. Keep debug off during performance comparisons.

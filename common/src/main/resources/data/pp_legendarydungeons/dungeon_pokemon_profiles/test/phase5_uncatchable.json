@@ -1,0 +1,7 @@
+{
+  "spawn_profile": "pp_legendarydungeons:dungeon_enemy/common/gastly",
+  "capture": {
+    "allowed": false,
+    "remove_dungeon_state": true
+  }
+}
