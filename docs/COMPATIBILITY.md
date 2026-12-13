@@ -1,6 +1,13 @@
 # Compatibility
 
-## Exact development target for v1.1.3
+## AI update branch development target
+
+Gradle supplies Cobblemon 1.8.3 for the common module and both IntelliJ launchers.
+The existing Mega Showdown 1.3.0 hotfix jars accept this version in their loader
+metadata. The other development pins carry over from the released hotfix below.
+Startup and gameplay with this combination are pending manual verification.
+
+## Released v1.1.3 hotfix baseline
 
 | Component | Supported baseline |
 |---|---|
@@ -17,7 +24,7 @@
 | Accessories | `1.1.0-beta.52+1.21.1` |
 | Mega Showdown | `1.3.0+1.8.2+1.21.1-hotfix` |
 
-Gradle pins Cobblemon `com.cobblemon:mod`, `com.cobblemon:fabric`, and
+The released hotfix pinned Cobblemon `com.cobblemon:mod`, `com.cobblemon:fabric`, and
 `com.cobblemon:neoforge` to `1.8.2+1.21.1`. Other toolchain/dependency versions
 are unchanged from v1.1.2. Build and runtime verification results are recorded
 separately in [the v1.1.3 validation report](testing/HOTFIX_1.1.3_VALIDATION.md).
@@ -49,7 +56,7 @@ ID. Cobblemon and Mega Showdown are not bundled into our production JARs.
 
 ## Loader support
 
-The project publishes separate artifacts:
+The v1.1.3 hotfix used separate artifacts:
 
 ```text
 Fabric:

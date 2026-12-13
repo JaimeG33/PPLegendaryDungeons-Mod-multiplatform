@@ -21,14 +21,14 @@ Run a full release build from the repository root:
     --console=plain
 ```
 
-## Current release baseline
+## AI update branch development baseline
 
 | Component | Current target |
 |---|---|
 | Mod version | `1.1.3` |
 | Minecraft | `1.21.1` |
 | Java | `21` |
-| Cobblemon | `1.8.2+1.21.1` |
+| Cobblemon | `1.8.3+1.21.1` |
 | Development Mega Showdown | `1.3.0+1.8.2+1.21.1-hotfix` |
 | Loader-accepted Mega Showdown | `>=1.3.0 <1.4.0` |
 | Architectury API | `13.0.8` |
@@ -43,10 +43,10 @@ The authoritative version value is `mod_version` in the root
 `gradle.properties`. Fabric and NeoForge metadata expand that value during
 resource processing.
 
-This is a compatibility-only release target. See [compatibility policy](COMPATIBILITY.md)
-for exact Mega Showdown pins versus permitted runtime ranges, and
-[validation results](testing/HOTFIX_1.1.3_VALIDATION.md) for checks actually run.
-The faction/aggression overhaul remains experimental and paused.
+This branch uses Cobblemon 1.8.3 for development. See the [compatibility policy](COMPATIBILITY.md)
+for runtime ranges and the [v1.1.3 validation results](testing/HOTFIX_1.1.3_VALIDATION.md)
+for the released hotfix's Cobblemon 1.8.2 baseline. See the
+[AI update plan](development/ai-update/README.md) for prototype scope.
 
 ## Architecture at a glance
 
@@ -157,8 +157,8 @@ because the project has two loaders.
 The uploadable remapped JARs are expected at:
 
 ```text
-fabric/build/libs/cobblemon-eld-1.1.3-fabric-mc1.21.1-cob1.8.2.jar
-neoforge/build/libs/cobblemon-eld-1.1.3-neoforge-mc1.21.1-cob1.8.2.jar
+fabric/build/libs/cobblemon-eld-1.1.3-fabric-mc1.21.1-cob1.8.3.jar
+neoforge/build/libs/cobblemon-eld-1.1.3-neoforge-mc1.21.1-cob1.8.3.jar
 ```
 
 Do not upload:
