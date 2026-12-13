@@ -103,7 +103,7 @@ tasks {
         inputFile.set(shadowJar.flatMap { it.archiveFile })
         archiveBaseName.set("cobblemon-eld")
         archiveVersion.set(project.version.toString())
-        val cobblemonRelease = property("cobblemon_version").toString().substringBefore('+')
-        archiveClassifier.set("neoforge-mc${property("minecraft_version")}-cob$cobblemonRelease")
+        val cobblemonRelease = project.property("cobblemon_version").toString().substringBefore('+')
+        archiveClassifier.set("neoforge-mc${project.property("minecraft_version")}-cob$cobblemonRelease")
     }
 }
