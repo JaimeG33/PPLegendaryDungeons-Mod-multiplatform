@@ -28,8 +28,8 @@ Run a full release build from the repository root:
 | Mod version | `1.1.3` |
 | Minecraft | `1.21.1` |
 | Java | `21` |
-| Cobblemon | `1.8.3+1.21.1` |
-| Development Mega Showdown | `1.3.0+1.8.2+1.21.1-hotfix` |
+| Cobblemon | `1.8.4+1.21.1` |
+| Development Mega Showdown | `1.3.3+1.8.4+1.21.1-release` |
 | Loader-accepted Mega Showdown | `>=1.3.0 <1.4.0` |
 | Architectury API | `13.0.8` |
 | Fabric Loader | `0.17.3` |
@@ -43,7 +43,7 @@ The authoritative version value is `mod_version` in the root
 `gradle.properties`. Fabric and NeoForge metadata expand that value during
 resource processing.
 
-This branch uses Cobblemon 1.8.3 for development. See the [compatibility policy](COMPATIBILITY.md)
+This branch uses Cobblemon 1.8.4 for development. See the [compatibility policy](COMPATIBILITY.md)
 for runtime ranges and the [v1.1.3 validation results](testing/HOTFIX_1.1.3_VALIDATION.md)
 for the released hotfix's Cobblemon 1.8.2 baseline. See the
 [AI update plan](development/ai-update/README.md) for prototype scope.
@@ -157,8 +157,8 @@ because the project has two loaders.
 The uploadable remapped JARs are expected at:
 
 ```text
-fabric/build/libs/cobblemon-eld-1.1.3-fabric-mc1.21.1-cob1.8.3.jar
-neoforge/build/libs/cobblemon-eld-1.1.3-neoforge-mc1.21.1-cob1.8.3.jar
+fabric/build/libs/cobblemon-eld-1.1.3-fabric-mc1.21.1-cob1.8.4.jar
+neoforge/build/libs/cobblemon-eld-1.1.3-neoforge-mc1.21.1-cob1.8.4.jar
 ```
 
 Do not upload:

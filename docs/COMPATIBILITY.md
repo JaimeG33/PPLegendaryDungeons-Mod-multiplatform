@@ -2,10 +2,13 @@
 
 ## AI update branch development target
 
-Gradle supplies Cobblemon 1.8.3 for the common module and both IntelliJ launchers.
-The existing Mega Showdown 1.3.0 hotfix jars accept this version in their loader
-metadata. The other development pins carry over from the released hotfix below.
-Startup and gameplay with this combination are pending manual verification.
+Gradle supplies Cobblemon 1.8.4 for the common module and both IntelliJ launchers.
+The branch pairs it with Mega Showdown 1.3.3 for Cobblemon 1.8.4, using Modrinth
+Maven version IDs [`pToIDLtC`](https://modrinth.com/mod/cobblemon-mega-showdown/version/pToIDLtC)
+for Fabric and [`TrpwiTL5`](https://modrinth.com/mod/cobblemon-mega-showdown/version/TrpwiTL5)
+for NeoForge. This release fits the project's declared Mega Showdown 1.3.x range.
+The other development pins satisfy the published loader metadata. Startup and
+gameplay with this combination are pending manual verification.
 
 ## Released v1.1.3 hotfix baseline
 
@@ -41,7 +44,7 @@ without republishing this mod. Being allowed by metadata is not a test result:
 smoke-test each new patch before calling it officially tested. The dependency
 mods' own requirements must also be satisfied.
 
-Use the **October 12, 2026 Mega Showdown hotfix**, not the initial 1.3.0 build:
+The released v1.1.3 hotfix used these Mega Showdown artifacts.
 
 | Loader | Exact Modrinth Maven coordinate | Corresponding CurseForge file |
 |---|---|---|
