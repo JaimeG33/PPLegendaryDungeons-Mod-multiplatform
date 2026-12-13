@@ -1,5 +1,9 @@
 # Dungeon Faction and Kyogre Raid Plan
 
+> For the proposed combat prototype, follow the [AI update plan](ai-update/README.md).
+> Its five stages build on the existing faction and vanilla mob managers.
+> The six steps below describe the broader roadmap, including later raid objectives.
+
 ## Purpose
 
 This document is the technical source of truth for the planned dungeon-faction

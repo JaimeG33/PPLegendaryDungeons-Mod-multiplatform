@@ -206,6 +206,7 @@ Additional guides:
 
 - [`development/WTRADER_JSON_SCHEMA.md`](development/WTRADER_JSON_SCHEMA.md)
 - [`development/POKEMON_SPAWN_PROFILE_SCHEMA.md`](development/POKEMON_SPAWN_PROFILE_SCHEMA.md)
+- [AI update plan and five prototype stages](development/ai-update/README.md) (proposed Kyogre combat and optional Fight or Flight compatibility)
 - [`development/DUNGEON_FACTION_AND_RAID_PLAN.md`](development/DUNGEON_FACTION_AND_RAID_PLAN.md)
 - [`development/PATCH_WORKFLOW_AND_TROUBLESHOOTING.md`](development/PATCH_WORKFLOW_AND_TROUBLESHOOTING.md)
 - [`development/SERVER_TICK_SCHEDULER.md`](development/SERVER_TICK_SCHEDULER.md)
