@@ -11,6 +11,7 @@
     "dungeon_combat.CobblemonNativeAttackMixin",
     "dungeon_combat.EncounterHealthLossMixin",
     "dungeon_combat.EncounterProjectileMixin",
+    "CrystalRubbleValidityMixin",
     "trades.NaturalWanderingTraderMixin",
     "worldgen.FixedJigsawRotationMixin",
     "worldgen.IceSpikeFeatureMixin",

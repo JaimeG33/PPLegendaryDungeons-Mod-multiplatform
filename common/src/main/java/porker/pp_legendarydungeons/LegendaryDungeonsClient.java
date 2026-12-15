@@ -1,5 +1,8 @@
 package porker.pp_legendarydungeons;
 
+import dev.architectury.registry.client.rendering.RenderTypeRegistry;
+import net.minecraft.client.renderer.RenderType;
+import porker.pp_legendarydungeons.setup.ModBlocks;
 import porker.pp_legendarydungeons.client.animated_blocks.AnimatedBlockEntityRenderers;
 import porker.pp_legendarydungeons.dungeon_rules.client.DungeonRuleClientNetworking;
 
@@ -21,6 +24,7 @@ public final class LegendaryDungeonsClient {
         }
 
         initialized = true;
+        RenderTypeRegistry.register(RenderType.cutout(), ModBlocks.CRYSTAL_RUBBLE_PILE.get());
         AnimatedBlockEntityRenderers.register();
         DungeonRuleClientNetworking.register();
     }

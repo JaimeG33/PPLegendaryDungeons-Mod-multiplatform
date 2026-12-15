@@ -3,6 +3,12 @@ package porker.pp_legendarydungeons.setup;
 import dev.architectury.registry.registries.DeferredRegister;
 import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BrushableBlock;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -101,6 +107,27 @@ public final class ModBlocks {
                             new Item.Properties()
                     )
             );
+
+    public static final RegistrySupplier<BrushableBlock> CRYSTAL_RUBBLE_PILE =
+            BLOCKS.register("crystal_rubble_pile", () -> new BrushableBlock(
+                    Blocks.GRAVEL, SoundEvents.BRUSH_GRAVEL, SoundEvents.BRUSH_GRAVEL_COMPLETED,
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.SUSPICIOUS_GRAVEL)
+                            .noOcclusion().noLootTable()
+            ));
+
+    public static final RegistrySupplier<BlockItem> CRYSTAL_RUBBLE_PILE_ITEM =
+            ITEMS.register("crystal_rubble_pile", () -> new BlockItem(
+                    CRYSTAL_RUBBLE_PILE.get(), rubbleItemProperties()
+            ));
+
+    // Supply the default only on new items. Loaded, partially brushed blocks must
+    // keep their existing rolled item rather than acquiring a new loot table.
+    private static Item.Properties rubbleItemProperties() {
+        CompoundTag data = new CompoundTag();
+        data.putString("id", "minecraft:brushable_block");
+        data.putString("LootTable", LegendaryDungeons.MOD_ID + ":dungeons/crystal_caves/dig_standard_rubble");
+        return new Item.Properties().component(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(data));
+    }
 
     private static boolean registered = false;
 
