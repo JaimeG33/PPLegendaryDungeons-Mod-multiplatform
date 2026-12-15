@@ -12,6 +12,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 import porker.pp_legendarydungeons.blocks.entity.DungeonRuleZoneBlockEntity;
 import porker.pp_legendarydungeons.dungeon_rules.DungeonRuleSet;
+import porker.pp_legendarydungeons.server.PerformanceDiagnostics;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -35,6 +36,17 @@ public final class DungeonRuleSavedData extends SavedData {
                     null
             );
 
+    private final DungeonLinkIndex links = new DungeonLinkIndex();
+
+    public Collection<DungeonZoneRecord> affectedZones(String instanceId) {
+        DungeonInstanceRecord parent = instances.get(instanceId);
+        return parent == null ? allZones() : links.affected(parent, zones.values());
+    }
+
+    public Collection<DungeonZoneRecord> children(String instanceId) {
+        return links.children(instanceId);
+    }
+
     private final Map<String, DungeonInstanceRecord> instances = new LinkedHashMap<>();
     private final Map<String, DungeonZoneRecord> zones = new LinkedHashMap<>();
 
@@ -50,6 +62,10 @@ public final class DungeonRuleSavedData extends SavedData {
 
     public Collection<DungeonZoneRecord> allZones() {
         return new ArrayList<>(zones.values());
+    }
+
+    public int zoneCount() {
+        return zones.size();
     }
 
     public Optional<DungeonInstanceRecord> get(String instanceId) {
@@ -84,6 +100,7 @@ public final class DungeonRuleSavedData extends SavedData {
             );
             instances.put(instanceId, record);
         } else {
+            links.remove(record, false);
             record.updateConfiguration(
                     dimension.location().toString(),
                     parentPos,
@@ -94,6 +111,7 @@ public final class DungeonRuleSavedData extends SavedData {
             );
         }
 
+        links.add(record);
         setDirty();
         return record;
     }
@@ -126,6 +144,7 @@ public final class DungeonRuleSavedData extends SavedData {
             );
             zones.put(zoneKey, record);
         } else {
+            links.removeZone(record, false);
             record.update(
                     dimension.location().toString(),
                     zone.getBlockPos(),
@@ -144,19 +163,17 @@ public final class DungeonRuleSavedData extends SavedData {
             );
         }
 
+        links.addZone(record);
         setDirty();
         return record;
     }
 
     public boolean removeParent(String instanceId) {
-        if (instances.remove(instanceId) == null) {
-            return false;
-        }
-
-        for (DungeonZoneRecord zone : zones.values()) {
-            if (instanceId.equals(zone.resolvedInstanceId())) {
-                zone.setResolvedInstanceId("");
-            }
+        DungeonInstanceRecord parent = instances.remove(instanceId);
+        if (parent == null) return false;
+        links.remove(parent, true);
+        for (DungeonZoneRecord zone : children(instanceId)) {
+            setZoneResolvedInstance(zone.zoneKey(), "");
         }
 
         setDirty();
@@ -164,9 +181,10 @@ public final class DungeonRuleSavedData extends SavedData {
     }
 
     public boolean removeZone(String zoneKey) {
-        if (zones.remove(zoneKey) == null) {
-            return false;
-        }
+        DungeonZoneRecord removed = zones.remove(zoneKey);
+        if (removed == null) return false;
+        links.unlink(removed);
+        links.removeZone(removed, true);
 
         setDirty();
         return true;
@@ -184,7 +202,9 @@ public final class DungeonRuleSavedData extends SavedData {
             return;
         }
 
+        links.unlink(zone);
         zone.setResolvedInstanceId(normalized);
+        links.link(zone);
         setDirty();
     }
 
@@ -235,7 +255,10 @@ public final class DungeonRuleSavedData extends SavedData {
         DungeonInstanceRecord closest = null;
         double closestDistance = Double.MAX_VALUE;
 
-        for (DungeonInstanceRecord record : instances.values()) {
+        var candidates = links.candidates(dimensionId, expectedPreset.toString(), linkChannel,
+                origin, maximumDistance, instances.values());
+        if (PerformanceDiagnostics.ENABLED) PerformanceDiagnostics.parentSearch(candidates.size());
+        for (DungeonInstanceRecord record : candidates) {
             if (activeOnly && !record.rulesAreActive()) {
                 continue;
             }
@@ -273,6 +296,7 @@ public final class DungeonRuleSavedData extends SavedData {
         DungeonInstanceRecord closest = null;
         double closestDistance = Double.MAX_VALUE;
 
+        if (PerformanceDiagnostics.ENABLED) PerformanceDiagnostics.parentSearch(instances.size());
         for (DungeonInstanceRecord record : instances.values()) {
             if (!record.dimensionId().equals(dimensionId)) {
                 continue;
@@ -349,6 +373,9 @@ public final class DungeonRuleSavedData extends SavedData {
             }
         }
 
+        data.instances.values().forEach(data.links::add);
+        data.zones.values().forEach(data.links::addZone);
+        data.zones.values().forEach(data.links::link);
         return data;
     }
 }

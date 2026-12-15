@@ -3,6 +3,7 @@ package porker.pp_legendarydungeons.features.wtraders;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.phys.AABB;
 import porker.pp_legendarydungeons.features.FeatureContext;
+import porker.pp_legendarydungeons.server.PerformanceDiagnostics;
 
 import java.util.List;
 import java.util.Set;
@@ -47,6 +48,7 @@ public final class WanderingTraderFeature {
     public static void check(FeatureContext context) {
         AABB searchBox = context.featureMarker().getBoundingBox().inflate(WTRADER_MARKER_DISTANCE);
 
+        long start = PerformanceDiagnostics.start();
         List<ArmorStand> traderMarkers = context.level().getEntitiesOfClass(
                 ArmorStand.class,
                 searchBox,
@@ -56,6 +58,7 @@ public final class WanderingTraderFeature {
                                 && armorStand.distanceToSqr(context.featureMarker()) <= WTRADER_MARKER_DISTANCE_SQUARED
         );
 
+        PerformanceDiagnostics.secondaryScan(start);
         for (ArmorStand traderMarker : traderMarkers) {
             boolean spawned = spawnForMarkerTags(context, traderMarker);
 

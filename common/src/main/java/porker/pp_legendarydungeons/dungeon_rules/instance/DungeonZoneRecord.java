@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import porker.pp_legendarydungeons.blocks.entity.DungeonRuleZoneBlockEntity;
 import porker.pp_legendarydungeons.dungeon_rules.DungeonRuleSet;
 import porker.pp_legendarydungeons.dungeon_rules.DungeonRuleZoneBounds;
 
@@ -138,6 +139,16 @@ public final class DungeonZoneRecord {
 
     public BlockPos maxPos() {
         return bounds().maxPos();
+    }
+
+    public boolean matches(String dimension, DungeonRuleZoneBlockEntity zone) {
+        return dimensionId.equals(dimension) && anchorPos == zone.getBlockPos().asLong()
+                && facing == zone.getFacing() && presetId.equals(zone.getPresetId())
+                && linkChannel == zone.getLinkChannel() && priority == zone.getPriority()
+                && offsetX == zone.getOffsetX() && offsetY == zone.getOffsetY() && offsetZ == zone.getOffsetZ()
+                && sizeX == zone.getSizeX() && sizeY == zone.getSizeY() && sizeZ == zone.getSizeZ()
+                && maximumParentDistance == (int) zone.getMaximumParentDistance()
+                && ruleOverridesPacked == zone.getRuleOverrides().toPackedInt();
     }
 
     public void update(

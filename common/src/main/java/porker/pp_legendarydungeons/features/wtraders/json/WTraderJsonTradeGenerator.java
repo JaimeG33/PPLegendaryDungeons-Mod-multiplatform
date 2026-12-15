@@ -10,6 +10,7 @@ import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
 import porker.pp_legendarydungeons.LegendaryDungeons;
+import porker.pp_legendarydungeons.server.PerformanceDiagnostics;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -89,6 +90,7 @@ public final class WTraderJsonTradeGenerator {
             Map<ResourceLocation, ItemStack> generatedMaps,
             LootTableStackProvider lootTableStackProvider
     ) {
+        long start = PerformanceDiagnostics.start();
         MerchantOffers offers = new MerchantOffers();
 
         if (profile == null) {
@@ -107,7 +109,7 @@ public final class WTraderJsonTradeGenerator {
 
         for (TraderTradeJson guaranteedTrade : profile.guaranteedTradesOrEmpty()) {
             if (offers.size() >= totalTrades) {
-                return offers;
+                break;
             }
 
             addGuaranteedTrade(
@@ -122,24 +124,13 @@ public final class WTraderJsonTradeGenerator {
         }
 
         for (TraderRandomSlotJson randomSlot : profile.randomSlotsOrEmpty()) {
-            int count = Math.max(1, randomSlot.countOrDefault(1));
-
-            for (int i = 0; i < count; i++) {
-                if (offers.size() >= totalTrades) {
-                    return offers;
-                }
-
-                createPoolRollOffer(
-                        random,
-                        randomSlot.categoryFilterMode,
-                        randomSlot.categoriesOrEmpty(),
-                        randomSlot.tagFilterMode,
-                        randomSlot.tagsOrEmpty(),
-                        safeLootTableStackProvider
-                ).ifPresent(offers::add);
-            }
+            if (offers.size() >= totalTrades) break;
+            addPoolRolls(random, offers, totalTrades, randomSlot.countOrDefault(1),
+                    randomSlot.categoryFilterMode, randomSlot.categoriesOrEmpty(),
+                    randomSlot.tagFilterMode, randomSlot.tagsOrEmpty(), safeLootTableStackProvider);
         }
 
+        PerformanceDiagnostics.trader(start);
         return offers;
     }
 
@@ -213,22 +204,10 @@ public final class WTraderJsonTradeGenerator {
             case WTraderJsonTradeTypes.DIRECT_ITEM ->
                     createDirectItemOffer(random, trade).ifPresent(offers::add);
 
-            case WTraderJsonTradeTypes.POOL_ROLL -> {
-                int count = Math.max(1, trade.countOrDefault(1));
-
-                for (int i = 0;
-                     i < count && offers.size() < totalTrades;
-                     i++) {
-                    createPoolRollOffer(
-                            random,
-                            trade.categoryFilterMode,
-                            trade.categoriesOrEmpty(),
-                            trade.tagFilterMode,
-                            trade.tagsOrEmpty(),
-                            lootTableStackProvider
-                    ).ifPresent(offers::add);
-                }
-            }
+            case WTraderJsonTradeTypes.POOL_ROLL ->
+                    addPoolRolls(random, offers, totalTrades, trade.countOrDefault(1),
+                            trade.categoryFilterMode, trade.categoriesOrEmpty(),
+                            trade.tagFilterMode, trade.tagsOrEmpty(), lootTableStackProvider);
 
             case WTraderJsonTradeTypes.GENERATED_MAP ->
                     createGeneratedMapOffer(
@@ -330,15 +309,22 @@ public final class WTraderJsonTradeGenerator {
         );
     }
 
-    private static Optional<MerchantOffer> createPoolRollOffer(
+    private record PoolMatch(TradePoolJson pool, List<TradeEntryJson> entries) {}
+
+    // Eligibility is constant within this slot. Roll the pool, entry, loot and price anew each time.
+    private static void addPoolRolls(
             RandomSource random,
+            MerchantOffers offers,
+            int totalTrades,
+            int count,
             String categoryFilterMode,
             List<String> categories,
             String tagFilterMode,
             List<String> tags,
             LootTableStackProvider lootTableStackProvider
     ) {
-        List<TradePoolJson> matchingPools = new ArrayList<>();
+        List<PoolMatch> matchingPools = new ArrayList<>();
+        int examined = 0;
 
         for (TradePoolJson pool : WTraderJsonRegistry.tradePools().values()) {
             if (pool == null) {
@@ -362,43 +348,26 @@ public final class WTraderJsonTradeGenerator {
                 continue;
             }
 
-            if (matchingEntries(pool, tagFilterMode, tags).isEmpty()) {
-                continue;
+            if (PerformanceDiagnostics.ENABLED) examined += pool.entriesOrEmpty().size();
+            List<TradeEntryJson> entries = matchingEntries(pool, tagFilterMode, tags);
+            if (!entries.isEmpty()) matchingPools.add(new PoolMatch(pool, entries));
+        }
+        PerformanceDiagnostics.poolFilter(examined);
+
+        int rolls = Math.max(1, count);
+        for (int i = 0; i < rolls && offers.size() < totalTrades; i++) {
+            Optional<PoolMatch> picked = WTraderWeightedPicker.pick(random, matchingPools,
+                    match -> match.pool().categoryWeightOrDefault(0));
+            if (picked.isEmpty()) {
+                LegendaryDungeons.LOGGER.warn(
+                        "[WTrader JSON] No trade pools matched category filter {} {} and tag filter {} {}.",
+                        categoryFilterMode, categories, tagFilterMode, tags);
+                return;
             }
-
-            matchingPools.add(pool);
+            PoolMatch match = picked.get();
+            createOfferFromResolvedPool(random, match.pool(), match.entries(), lootTableStackProvider)
+                    .ifPresent(offers::add);
         }
-
-        Optional<TradePoolJson> pickedPool = WTraderWeightedPicker.pick(
-                random,
-                matchingPools,
-                pool -> pool.categoryWeightOrDefault(0)
-        );
-
-        if (pickedPool.isEmpty()) {
-            LegendaryDungeons.LOGGER.warn(
-                    "[WTrader JSON] No trade pools matched category filter {} {} and tag filter {} {}.",
-                    categoryFilterMode,
-                    categories,
-                    tagFilterMode,
-                    tags
-            );
-            return Optional.empty();
-        }
-
-        TradePoolJson pool = pickedPool.get();
-        List<TradeEntryJson> entries = matchingEntries(
-                pool,
-                tagFilterMode,
-                tags
-        );
-
-        return createOfferFromResolvedPool(
-                random,
-                pool,
-                entries,
-                lootTableStackProvider
-        );
     }
 
     private static Optional<MerchantOffer> createOfferFromResolvedPool(
@@ -493,6 +462,10 @@ public final class WTraderJsonTradeGenerator {
                 continue;
             }
 
+            if (tags.isEmpty()) {
+                matching.add(entry);
+                continue;
+            }
             List<String> combinedTags = new ArrayList<>();
             combinedTags.addAll(pool.tagsOrEmpty());
             combinedTags.addAll(entry.tagsOrEmpty());

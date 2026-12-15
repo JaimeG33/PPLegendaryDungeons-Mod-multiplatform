@@ -5,6 +5,7 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.phys.AABB;
 import porker.pp_legendarydungeons.LegendaryDungeons;
 import porker.pp_legendarydungeons.features.FeatureContext;
+import porker.pp_legendarydungeons.server.PerformanceDiagnostics;
 
 import java.util.List;
 import java.util.Set;
@@ -41,6 +42,7 @@ public final class CustomMobFeature {
     public static void check(FeatureContext context) {
         AABB searchBox = context.featureMarker().getBoundingBox().inflate(DUNGEON_ENEMY_MARKER_DISTANCE);
 
+        long start = PerformanceDiagnostics.start();
         List<ArmorStand> enemyMarkers = context.level().getEntitiesOfClass(
                 ArmorStand.class,
                 searchBox,
@@ -50,6 +52,7 @@ public final class CustomMobFeature {
                                 && armorStand.distanceToSqr(context.featureMarker()) <= DUNGEON_ENEMY_MARKER_DISTANCE_SQUARED
         );
 
+        PerformanceDiagnostics.secondaryScan(start);
         for (ArmorStand enemyMarker : enemyMarkers) {
             boolean spawned = spawnForMarker(context, enemyMarker);
 

@@ -53,6 +53,7 @@ public final class ServerTickScheduler {
         ItemGimmickTicker.tick(server, tickCount);
         SecretTicker.tick(server, tickCount);
         ChartingQueue.tick(server, startOfTick);
+        if (PerformanceDiagnostics.ENABLED && tickCount % 20 == 0) PerformanceDiagnostics.tick(server);
     }
 
     /**
@@ -61,6 +62,7 @@ public final class ServerTickScheduler {
      */
     public static void reset() {
         tickCount = 0L;
+        PerformanceDiagnostics.reset();
         ChartingQueue.stop();
     }
 }

@@ -26,12 +26,14 @@ public final class MoveControllerBlock extends BaseEntityBlock {
     private static final MapCodec<MoveControllerBlock> CODEC = simpleCodec(MoveControllerBlock::new);
 
     static final BooleanProperty DIRECTIONAL = BooleanProperty.create("directional");
+    // Facing alone cannot distinguish left from right in an asymmetric mirrored room.
+    static final BooleanProperty MIRRORED = BooleanProperty.create("mirrored");
     static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
 
     public MoveControllerBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(SPENT, false)
-                .setValue(DIRECTIONAL, false).setValue(FACING, Direction.NORTH));
+                .setValue(DIRECTIONAL, false).setValue(FACING, Direction.NORTH).setValue(MIRRORED, false));
     }
 
     @Override
@@ -41,7 +43,7 @@ public final class MoveControllerBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(SPENT, DIRECTIONAL, FACING);
+        builder.add(SPENT, DIRECTIONAL, FACING, MIRRORED);
     }
 
     @Override
@@ -51,7 +53,8 @@ public final class MoveControllerBlock extends BaseEntityBlock {
 
     @Override
     protected BlockState mirror(BlockState state, Mirror mirror) {
-        return state.setValue(FACING, mirror.mirror(state.getValue(FACING)));
+        if (mirror == Mirror.NONE) return state;
+        return state.setValue(FACING, mirror.mirror(state.getValue(FACING))).cycle(MIRRORED);
     }
 
     // The first row above a directional controller may itself be a solid wall.

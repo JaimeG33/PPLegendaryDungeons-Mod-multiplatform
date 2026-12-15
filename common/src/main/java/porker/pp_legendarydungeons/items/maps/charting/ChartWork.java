@@ -40,10 +40,11 @@ public final class ChartWork {
     private static final Map<UUID, UUID> RESERVED = new HashMap<>();
 
     enum Method {
-        TABLE(5), TRADER(10), CARTOGRAPHER(15), LEGACY(5);
+        // Vanilla XP from zero to levels 5, 10 and 15 respectively (L² + 6L).
+        TABLE(55), TRADER(160), CARTOGRAPHER(315), LEGACY(55);
 
-        final int levels;
-        Method(int levels) { this.levels = levels; }
+        final int points;
+        Method(int points) { this.points = points; }
     }
 
     private final UUID id;
@@ -257,12 +258,10 @@ public final class ChartWork {
                     ? SoundEvents.VILLAGER_YES : SoundEvents.WANDERING_TRADER_YES, SoundSource.NEUTRAL, 0.7F, 1.0F);
         }
         release(server);
-        int xp = ChartRewards.award(player, method.levels, originalId);
+        ChartRewards.award(player, method.points, originalId);
         player.getInventory().setChanged();
         player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT,
                 SoundSource.PLAYERS, 0.8F, 1.0F);
-        player.displayClientMessage(xp == 0 ? message("complete") :
-                Component.translatable(UnchartedMapItem.translationKey("reward"), xp), true);
     }
 
     private void release(MinecraftServer server) {

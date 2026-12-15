@@ -15,7 +15,9 @@ public enum DungeonRule {
     PC_USE("PC Blocks"),
     HEALER_USE("Healer Blocks"),
     PORTABLE_PC_USE("Portable PC"),
-    PORTABLE_HEALER_USE("Portable Healer");
+    PORTABLE_HEALER_USE("Portable Healer"),
+    // Append only. Packed overrides in existing saves use two bits per ordinal.
+    GRAVEL_BREAKING("Gravel");
 
     private final String displayName;
 

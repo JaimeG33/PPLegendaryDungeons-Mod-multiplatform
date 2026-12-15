@@ -17,6 +17,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import porker.pp_legendarydungeons.blocks.SuspiciousStoneBlock;
+import porker.pp_legendarydungeons.server.PerformanceDiagnostics;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -73,10 +74,12 @@ public final class EnvironmentalMoves {
                     continue;
                 }
                 for (BlockPos pos : chunk.getBlockEntitiesPos()) {
-                    if (pos.getY() >= box.minY() - radius && pos.getY() <= box.maxY() + radius
+                    if (pos.getX() >= box.minX() - radius && pos.getX() <= box.maxX() + radius
+                            && pos.getY() >= box.minY() - radius && pos.getY() <= box.maxY() + radius
+                            && pos.getZ() >= box.minZ() - radius && pos.getZ() <= box.maxZ() + radius
                             && chunk.getBlockState(pos).getBlock() instanceof MoveControllerBlock
                             && chunk.getBlockEntity(pos) instanceof MoveController controller
-                            && !controller.spent()) {
+                            && !controller.spent() && controller.validBoxes()) {
                         found.add(controller);
                     }
                 }
@@ -85,27 +88,37 @@ public final class EnvironmentalMoves {
         return found;
     }
 
-    private static boolean close(MoveController controller, PokemonEntity pokemon) {
+    private static boolean close(MoveController controller, BoundingBox input, PokemonEntity pokemon) {
         BlockPos marker = controller.marker();
-        return marker.distToCenterSqr(pokemon.position()) <= RANGE * RANGE
-                && pokemon.level().hasChunksAt(marker.offset(-RANGE, -RANGE, -RANGE), marker.offset(RANGE, RANGE, RANGE))
-                && pokemon.level().clip(new ClipContext(pokemon.getEyePosition(), marker.getCenter(),
+        if (input == null) {
+            if (marker.distToCenterSqr(pokemon.position()) > RANGE * RANGE
+                    || !pokemon.level().hasChunksAt(marker.offset(-RANGE, -RANGE, -RANGE),
+                    marker.offset(RANGE, RANGE, RANGE))) return false;
+        } else {
+            // Use the Pokémon's feet, even when a larger hitbox overlaps the edge.
+            if (!input.isInside(pokemon.blockPosition())) return false;
+            BlockPos eye = BlockPos.containing(pokemon.getEyePosition());
+            BoundingBox path = BoundingBox.fromCorners(eye, marker);
+            if (!pokemon.level().hasChunksAt(new BlockPos(path.minX(), path.minY(), path.minZ()),
+                    new BlockPos(path.maxX(), path.maxY(), path.maxZ()))) return false;
+        }
+        return pokemon.level().clip(new ClipContext(pokemon.getEyePosition(), marker.getCenter(),
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, pokemon)).getType() == HitResult.Type.MISS;
     }
 
     private static void sent(PokemonEntity pokemon) {
         ServerPlayer owner = pokemon.getPokemon().getOwnerPlayer();
         if (dig == null || !eligible(owner, pokemon)) return;
-        nearby(owner.serverLevel(), pokemon.blockPosition(), RANGE + 1).stream()
-                .filter(c -> close(c, pokemon))
+        nearby(owner.serverLevel(), pokemon.blockPosition(), DigBox.REACH).stream()
                 .filter(c -> c.getBlockPos().distToCenterSqr(owner.position()) <= 16 * 16)
+                .filter(c -> close(c, c.inputBounds(), pokemon))
                 .min(Comparator.comparingDouble(c -> c.marker().distToCenterSqr(pokemon.position())))
                 .ifPresent(c -> activate(owner, c, pokemon));
     }
 
     private static void clicked(ServerPlayer player, BlockPos pos, BlockState state) {
         ServerLevel level = player.serverLevel();
-        List<MoveController> matching = nearby(level, pos, MoveController.MAX_DEPTH).stream()
+        List<MoveController> matching = nearby(level, pos, DigBox.REACH).stream()
                 .filter(c -> c.owns(pos, state)).toList();
         if (matching.size() != 1 || dig == null) {
             unavailable(player);
@@ -113,8 +126,10 @@ public final class EnvironmentalMoves {
         }
         MoveController controller = matching.getFirst();
         BlockPos origin = controller.marker();
-        level.getEntitiesOfClass(PokemonEntity.class, new AABB(origin).inflate(RANGE),
-                p -> close(controller, p) && eligible(player, p)).stream()
+        BoundingBox input = controller.inputBounds();
+        AABB search = input == null ? new AABB(origin).inflate(RANGE) : AABB.of(input);
+        level.getEntitiesOfClass(PokemonEntity.class, search,
+                p -> close(controller, input, p) && eligible(player, p)).stream()
                 .min(Comparator.comparingDouble(p -> origin.distToCenterSqr(p.position())))
                 .ifPresentOrElse(p -> activate(player, controller, p), () ->
                         player.displayClientMessage(Component.translatable("move.pp_legendarydungeons.hint"), true));
@@ -124,14 +139,22 @@ public final class EnvironmentalMoves {
         player.displayClientMessage(Component.translatable("move.pp_legendarydungeons.unavailable"), true);
     }
 
-    private static boolean conflict(MoveController controller, List<MoveController> nearby,
+    private static boolean conflict(MoveController controller, BoundingBox area, List<MoveController> nearby,
                                     Map<BlockPos, BlockState> targets) {
+        int checks = 0;
         for (MoveController other : nearby) {
             if (other == controller) continue;
+            BoundingBox competing = other.bounds();
+            if (!competing.intersects(area)) continue;
             for (var target : targets.entrySet()) {
-                if (other.owns(target.getKey(), target.getValue())) return true;
+                if (PerformanceDiagnostics.ENABLED) checks++;
+                if (competing.isInside(target.getKey()) && other.matches(target.getValue())) {
+                    PerformanceDiagnostics.digConflict(checks, true);
+                    return true;
+                }
             }
         }
+        PerformanceDiagnostics.digConflict(checks, false);
         return false;
     }
 
@@ -139,12 +162,21 @@ public final class EnvironmentalMoves {
         if (controller.active()) return;
         ServerLevel level = player.serverLevel();
         BlockPos origin = controller.getBlockPos();
-        var neighbors = nearby(level, controller.bounds(), MoveController.MAX_DEPTH, true);
-        if (!neighbors.contains(controller) || !controller.begin(level)) {
+        long start = PerformanceDiagnostics.start();
+        BoundingBox area = controller.bounds();
+        var neighbors = nearby(level, area, DigBox.REACH, true);
+        if (!neighbors.contains(controller)) {
             unavailable(player);
             return;
         }
-        if (conflict(controller, neighbors, controller.targets())) {
+        boolean started = controller.begin(level, area);
+        var targets = controller.targets();
+        PerformanceDiagnostics.digScan(start, area, targets.size());
+        if (!started) {
+            unavailable(player);
+            return;
+        }
+        if (conflict(controller, area, neighbors, targets)) {
             controller.reset();
             unavailable(player);
             return;
@@ -157,17 +189,27 @@ public final class EnvironmentalMoves {
         if (!controller.active() || controller.spent()) return;
         BlockPos origin = controller.getBlockPos();
         int remaining = controller.remaining(level);
-        var neighbors = nearby(level, controller.bounds(), MoveController.MAX_DEPTH, true);
-        if (remaining > 0 || !neighbors.contains(controller)) {
-            level.scheduleTick(origin, controller.getBlockState().getBlock(), remaining > 0 ? remaining : 40);
+        if (remaining > 0) {
+            level.scheduleTick(origin, controller.getBlockState().getBlock(), remaining);
+            return;
+        }
+        BoundingBox area = controller.bounds();
+        var neighbors = nearby(level, area, DigBox.REACH, true);
+        if (!neighbors.contains(controller)) {
+            level.scheduleTick(origin, controller.getBlockState().getBlock(), 40);
             return;
         }
 
         var targets = controller.targets();
-        if (dig != null && !conflict(controller, neighbors, targets)
-                && targets.entrySet().stream().allMatch(e -> level.getBlockState(e.getKey()) == e.getValue())
-                && dig.apply(level, origin, targets)) {
-            level.setBlockAndUpdate(origin, controller.getBlockState().setValue(MoveControllerBlock.SPENT, true));
+        if (dig != null && !conflict(controller, area, neighbors, targets)
+                && targets.entrySet().stream().allMatch(e -> area.isInside(e.getKey())
+                        && level.getBlockState(e.getKey()) == e.getValue())) {
+            long start = PerformanceDiagnostics.start();
+            boolean success = dig.apply(level, origin, targets);
+            PerformanceDiagnostics.excavation(start, success ? targets.size() : 0);
+            if (success) {
+                level.setBlockAndUpdate(origin, controller.getBlockState().setValue(MoveControllerBlock.SPENT, true));
+            }
         }
         controller.reset();
     }

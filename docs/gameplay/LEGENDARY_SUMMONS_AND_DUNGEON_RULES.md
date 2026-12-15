@@ -79,6 +79,8 @@ docs/gameplay/DUNGEON_POKEMON_ENCOUNTERS.md
 
 ## Dungeon-rule system
 
+See [Update 3](../development/UPDATE_3.md) for per-room Gravel settings, Adventure-mode design and existing world compatibility.
+
 Dungeon rules are attached to active dungeon instances rather than global
 gamerules. The system can control:
 

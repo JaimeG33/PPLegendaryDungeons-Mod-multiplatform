@@ -5,6 +5,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import porker.pp_legendarydungeons.LegendaryDungeons;
 import porker.pp_legendarydungeons.features.FeatureContext;
+import porker.pp_legendarydungeons.server.PerformanceDiagnostics;
 import porker.pp_legendarydungeons.features.dungeon_combat.DungeonCombatCommands;
 import porker.pp_legendarydungeons.features.dungeon_combat.DungeonCombatSpawns;
 
@@ -19,11 +20,13 @@ public final class DungeonPokemonFeature {
 
     public static void check(FeatureContext context) {
         ArmorStand anchor = context.featureMarker();
+        long start = PerformanceDiagnostics.start();
         var markers = context.level().getEntitiesOfClass(ArmorStand.class,
                 anchor.getBoundingBox().inflate(MARKER_DISTANCE),
                 marker -> marker.isAlive() && isCombatMarker(marker)
                         && marker.distanceToSqr(anchor) <= MARKER_DISTANCE * MARKER_DISTANCE);
 
+        PerformanceDiagnostics.secondaryScan(start);
         for (ArmorStand marker : markers) {
             if (!context.processedCombatMarkers().add(marker.getUUID())) {
                 continue;

@@ -19,6 +19,8 @@ Test outside protected dungeons. Vanilla gravel remains subject to the existing 
 
 ## Builder settings
 
+The original room uses directional dimensions and a four-block activation distance. For independent, rotation-aware stone and Pokémon areas, see [Two independent boxes](D.md#two-independent-boxes). Neither override is required for this room.
+
 The controller replaces one deepslate floor block at (16,2,5). Its facing points **into** the room. Depth includes the controller plane at distance zero and extends 15 blocks forward. HalfWidth extends six blocks on each side. The local bounds are X=1–16, Y=1–10, Z=−1–11. Keep the extra side column clear of other event 1 stones in groups 1–3. Keep chunks within 16 horizontal blocks of the bounds loaded for conflict checks. Ordinary controllers retain their radius setting.
 
 Operator presets for this room follow. Place the controller with the air block above and behind it clear. For the patterned entrance, use pick block on a face to copy its exact preset.

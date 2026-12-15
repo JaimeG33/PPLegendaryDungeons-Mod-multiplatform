@@ -10,6 +10,7 @@ import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.util.Unit;
 import net.minecraft.util.profiling.ProfilerFiller;
 import porker.pp_legendarydungeons.LegendaryDungeons;
+import porker.pp_legendarydungeons.server.PerformanceDiagnostics;
 
 import java.io.Reader;
 import java.util.LinkedHashMap;
@@ -48,6 +49,7 @@ public final class WTraderJsonReloadListener
     }
 
     public static void reload(ResourceManager resourceManager) {
+        long start = PerformanceDiagnostics.start();
         Map<ResourceLocation, TradePoolJson> tradePools = loadTradePools(resourceManager);
         Map<ResourceLocation, TraderProfileJson> traderProfiles = loadTraderProfiles(resourceManager);
         Map<ResourceLocation, SelectionTableJson> selectionTables = loadSelectionTables(resourceManager);
@@ -76,7 +78,12 @@ public final class WTraderJsonReloadListener
                 MapMetadataJsonRegistry.mapGroupCount()
         );
 
-        WTraderJsonGeneratorSmokeTest.logSmokeTest();
+        PerformanceDiagnostics.loading("trader and map data", start);
+        if (Boolean.getBoolean("pp_legendarydungeons.traderSmokeTest")) {
+            long sampleStart = PerformanceDiagnostics.start();
+            WTraderJsonGeneratorSmokeTest.logSmokeTest();
+            PerformanceDiagnostics.loading("trader samples", sampleStart);
+        }
     }
 
     private static Map<ResourceLocation, TradePoolJson> loadTradePools(ResourceManager resourceManager) {

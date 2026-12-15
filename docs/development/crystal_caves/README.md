@@ -22,6 +22,8 @@ In Survival, expect one common or royal geode respectively. Use it away from the
 
 ## First Dig passage
 
+For exact passage dimensions and a separate Pokémon detection area, use the [controller box guide](D.md#two-independent-boxes). It includes a 10 × 2 × 5 example and rotation checks.
+
 Use a clear area with no other controller nearby. Place the controller level with the floor, with air above it. Build a two-high wall one block in front of the controller using the first stone stack. Put the second stack at the edges, outside the walking route.
 
 ```mcfunction

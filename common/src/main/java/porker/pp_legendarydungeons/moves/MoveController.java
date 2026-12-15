@@ -13,6 +13,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import porker.pp_legendarydungeons.LegendaryDungeons;
 import porker.pp_legendarydungeons.blocks.SuspiciousStoneBlock;
 import porker.pp_legendarydungeons.setup.ModBlockEntities;
 
@@ -21,7 +22,7 @@ import java.util.Map;
 
 public final class MoveController extends BlockEntity {
     static final int MAX_RADIUS = 6;
-    static final int MAX_DEPTH = 16;
+    private static final int MAX_DEPTH = DigBox.REACH;
     private static final int MAX_SIDE = 8;
     private int depth = MAX_DEPTH;
     private int halfWidth = MAX_RADIUS;
@@ -31,6 +32,11 @@ public final class MoveController extends BlockEntity {
     private int groups = 255;
     private int radius = MAX_RADIUS;
     private int duration = 30;
+    private DigBox affectedBox;
+    private DigBox inputBox;
+    private boolean validBoxes = true;
+    // Keep the exact builder settings, including invalid tags for inspection and repair.
+    private final CompoundTag boxSettings = new CompoundTag();
     private long due;
     private final Map<BlockPos, BlockState> pending = new LinkedHashMap<>();
 
@@ -55,8 +61,17 @@ public final class MoveController extends BlockEntity {
         return MoveControllerBlock.marker(worldPosition, getBlockState());
     }
 
+    boolean validBoxes() {
+        return validBoxes;
+    }
+
+    BoundingBox inputBounds() {
+        return inputBox == null ? null : inputBox.resolve(worldPosition, getBlockState());
+    }
+
     BoundingBox bounds() {
         BlockState state = getBlockState();
+        if (affectedBox != null) return affectedBox.resolve(worldPosition, state);
         if (!state.getValue(MoveControllerBlock.DIRECTIONAL)) {
             return BoundingBox.fromCorners(worldPosition.offset(-radius, -radius, -radius),
                     worldPosition.offset(radius, radius, radius));
@@ -68,10 +83,10 @@ public final class MoveController extends BlockEntity {
     }
 
     boolean owns(BlockPos pos, BlockState state) {
-        return matches(state) && bounds().isInside(pos);
+        return validBoxes && matches(state) && bounds().isInside(pos);
     }
 
-    private boolean matches(BlockState state) {
+    boolean matches(BlockState state) {
         return state.getBlock() instanceof SuspiciousStoneBlock
                 && state.getValue(SuspiciousStoneBlock.EVENT) == event
                 && (groups & (1 << (state.getValue(SuspiciousStoneBlock.GROUP) - 1))) != 0;
@@ -79,8 +94,8 @@ public final class MoveController extends BlockEntity {
 
     // Only gather on activation. Freeze the actual states so edits during Dig cannot
     // cause a newly placed or reconfigured stone to be removed.
-    boolean begin(ServerLevel server) {
-        BoundingBox box = bounds();
+    boolean begin(ServerLevel server, BoundingBox box) {
+        if (!validBoxes) return false;
         for (BlockPos pos : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(),
                 box.maxX(), box.maxY(), box.maxZ())) {
             BlockState state = server.getBlockState(pos);
@@ -114,6 +129,7 @@ public final class MoveController extends BlockEntity {
         tag.putInt("Groups", groups);
         tag.putInt("Radius", radius);
         tag.putInt("Duration", duration);
+        tag.merge(boxSettings);
         if (getBlockState().getValue(MoveControllerBlock.DIRECTIONAL)) {
             tag.putInt("Depth", depth);
             tag.putInt("HalfWidth", halfWidth);
@@ -142,14 +158,40 @@ public final class MoveController extends BlockEntity {
         halfWidth = tag.contains("HalfWidth") ? Mth.clamp(tag.getInt("HalfWidth"), 0, MAX_SIDE) : MAX_RADIUS;
         below = tag.contains("Below") ? Mth.clamp(tag.getInt("Below"), 0, MAX_SIDE) : 1;
         above = tag.contains("Above") ? Mth.clamp(tag.getInt("Above"), 0, MAX_SIDE) : MAX_SIDE;
+        validBoxes = true;
+        affectedBox = loadBox(tag, "AffectedBox");
+        inputBox = loadBox(tag, "InputBox");
         due = tag.getLong("Due");
         pending.clear();
+        if (!validBoxes || !tag.contains("Pending", Tag.TAG_LIST)) return;
+        BoundingBox box = bounds();
         ListTag list = tag.getList("Pending", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
             CompoundTag entry = list.getCompound(i);
             BlockPos pos = worldPosition.offset(BlockPos.of(entry.getLong("Offset")));
             BlockState state = NbtUtils.readBlockState(registries.lookupOrThrow(Registries.BLOCK), entry);
-            if (owns(pos, state)) pending.put(pos, state);
+            // Never restore a partial passage if the box or group mask was edited mid-Dig.
+            if (!box.isInside(pos) || !matches(state)) {
+                pending.clear();
+                due = 0;
+                return;
+            }
+            pending.put(pos, state);
         }
+    }
+
+    private DigBox loadBox(CompoundTag tag, String key) {
+        Tag value = tag.get(key);
+        if (value == null) {
+            boxSettings.remove(key);
+            return null;
+        }
+        boxSettings.put(key, value.copy());
+        DigBox box = DigBox.read(value);
+        if (box == null) {
+            validBoxes = false;
+            LegendaryDungeons.LOGGER.warn("[Dig] Invalid {} at {}. Controller disabled until corrected.", key, worldPosition);
+        }
+        return box;
     }
 }

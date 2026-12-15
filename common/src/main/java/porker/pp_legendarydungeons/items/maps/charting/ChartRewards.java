@@ -14,16 +14,15 @@ final class ChartRewards extends SavedData {
             new Factory<>(ChartRewards::new, ChartRewards::load, null);
     private final Set<Integer> upgraded = new HashSet<>();
 
-    static int award(ServerPlayer player, int levels, Integer originalId) {
+    static void award(ServerPlayer player, int points, Integer originalId) {
         if (originalId != null) {
             ChartRewards data = player.serverLevel().getServer().overworld().getDataStorage()
                     .computeIfAbsent(FACTORY, "pp_legendarydungeons_chart_rewards");
-            if (!data.upgraded.add(originalId)) return 0;
+            if (!data.upgraded.add(originalId)) return;
             data.setDirty();
-            levels -= ChartWork.Method.TABLE.levels;
+            points -= ChartWork.Method.TABLE.points;
         }
-        player.giveExperienceLevels(levels);
-        return levels;
+        player.giveExperiencePoints(points);
     }
 
     private static ChartRewards load(CompoundTag tag, HolderLookup.Provider registries) {

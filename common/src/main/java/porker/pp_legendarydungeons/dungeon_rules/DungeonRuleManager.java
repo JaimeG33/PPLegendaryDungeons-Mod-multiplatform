@@ -15,12 +15,13 @@ import porker.pp_legendarydungeons.dungeon_rules.instance.DungeonRuleSavedData;
 import porker.pp_legendarydungeons.dungeon_rules.instance.DungeonZoneRecord;
 import porker.pp_legendarydungeons.dungeon_rules.preset.DungeonRulePreset;
 import porker.pp_legendarydungeons.dungeon_rules.preset.DungeonRulePresetRegistry;
+import porker.pp_legendarydungeons.server.PerformanceDiagnostics;
 
-import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -38,15 +39,20 @@ public final class DungeonRuleManager {
     private static final Map<String, DungeonRuleZone> ACTIVE_ZONES = new HashMap<>();
     private static final Map<String, String> RESOLVED_INSTANCE_BY_ZONE = new HashMap<>();
 
+    private static MinecraftServer initializedServer;
+
     private DungeonRuleManager() {
     }
 
     public static void bootstrap(MinecraftServer server) {
+        long start = PerformanceDiagnostics.start();
         clearRuntimeIndexesOnly();
 
         for (DungeonZoneRecord record : DungeonRuleSavedData.get(server).allZones()) {
             refreshZoneRecord(server, record);
         }
+        initializedServer = server;
+        PerformanceDiagnostics.bootstrap(server, start);
     }
 
     public static String instanceId(ServerLevel level, BlockPos parentPos) {
@@ -68,47 +74,48 @@ public final class DungeonRuleManager {
             return;
         }
 
+        long start = PerformanceDiagnostics.start();
         ResourceLocation presetId = parent.getPresetResourceLocation();
         String instanceId = instanceId(level, parent.getBlockPos());
 
-        DungeonRuleSavedData.get(level.getServer()).upsertParent(
-                instanceId,
-                level.dimension(),
-                parent.getBlockPos(),
-                presetId,
-                parent.getLinkChannel(),
-                parent.isEnabled(),
-                parent.getRuleOverrides()
-        );
+        MinecraftServer server = level.getServer();
+        DungeonRuleSavedData data = DungeonRuleSavedData.get(server);
+        DungeonInstanceRecord old = data.get(instanceId).orElse(null);
+        boolean sameKey = old != null && old.dimensionId().equals(level.dimension().location().toString())
+                && old.parentPos().equals(parent.getBlockPos()) && old.presetId().equals(presetId.toString())
+                && old.linkChannel() == parent.getLinkChannel();
+        boolean unchanged = sameKey && old.enabled() == parent.isEnabled()
+                && old.parentOverrides().toPackedInt() == parent.getRuleOverrides().toPackedInt();
+        if (!unchanged) {
+            PerformanceDiagnostics.configured(true, old == null);
+            data.upsertParent(instanceId, level.dimension(), parent.getBlockPos(), presetId,
+                    parent.getLinkChannel(), parent.isEnabled(), parent.getRuleOverrides());
+        }
 
-        refreshMatchingSavedZones(
-                level.getServer(),
-                level.dimension(),
-                presetId,
-                parent.getLinkChannel()
-        );
+        if (initializedServer != server) {
+            // Early chunk loads can precede SERVER_STARTED. Never trust persisted links alone.
+            refreshCandidates(server, data, instanceId, level, parent);
+        } else if (unchanged) {
+            PerformanceDiagnostics.skipped(true);
+        } else if (sameKey) {
+            refreshChildren(server, data, instanceId);
+        } else {
+            refreshCandidates(server, data, instanceId, level, parent);
+        }
+        PerformanceDiagnostics.registration(start, true);
     }
 
     public static void refreshParent(DungeonRuleParentBlockEntity parent) {
-        if (!(parent.getLevel() instanceof ServerLevel level)) {
-            return;
-        }
-
         registerParent(parent);
-        onInstanceStateChanged(
-                level.getServer(),
-                instanceId(level, parent.getBlockPos())
-        );
     }
 
     public static void removeParent(ServerLevel level, BlockPos parentPos) {
-        String instanceId = instanceId(level, parentPos);
-        DungeonRuleSavedData data = DungeonRuleSavedData.get(level.getServer());
-
-        if (data.removeParent(instanceId)) {
-            for (DungeonZoneRecord record : data.allZones()) {
-                refreshZoneRecord(level.getServer(), record);
-            }
+        String id = instanceId(level, parentPos);
+        MinecraftServer server = level.getServer();
+        DungeonRuleSavedData data = DungeonRuleSavedData.get(server);
+        var affected = initializedServer == server ? data.children(id) : data.allZones();
+        if (data.removeParent(id)) {
+            for (DungeonZoneRecord record : affected) refreshZoneRecord(server, record);
         }
     }
 
@@ -117,14 +124,25 @@ public final class DungeonRuleManager {
             return;
         }
 
+        long start = PerformanceDiagnostics.start();
         String key = zoneKey(level, zoneBlockEntity.getBlockPos());
         LOADED_ZONE_SOURCES.put(key, zoneBlockEntity);
 
-        DungeonZoneRecord record = DungeonRuleSavedData
-                .get(level.getServer())
-                .upsertZone(key, level.dimension(), zoneBlockEntity);
+        MinecraftServer server = level.getServer();
+        DungeonRuleSavedData data = DungeonRuleSavedData.get(server);
+        DungeonZoneRecord record = data.getZone(key).orElse(null);
+        boolean unchanged = record != null && record.matches(level.dimension().location().toString(), zoneBlockEntity);
+        if (!unchanged) {
+            PerformanceDiagnostics.configured(false, record == null);
+            record = data.upsertZone(key, level.dimension(), zoneBlockEntity);
+        }
 
-        refreshZoneRecord(level.getServer(), record);
+        if (unchanged && initializedServer == server && consistent(data, record)) {
+            PerformanceDiagnostics.skipped(false);
+        } else {
+            refreshZoneRecord(server, record);
+        }
+        PerformanceDiagnostics.registration(start, false);
     }
 
     /**
@@ -148,24 +166,25 @@ public final class DungeonRuleManager {
     }
 
     public static void refreshZone(DungeonRuleZoneBlockEntity zoneBlockEntity) {
-        if (!(zoneBlockEntity.getLevel() instanceof ServerLevel level)) {
-            return;
-        }
+        registerZone(zoneBlockEntity);
+    }
 
-        String key = zoneKey(level, zoneBlockEntity.getBlockPos());
-        LOADED_ZONE_SOURCES.put(key, zoneBlockEntity);
-
-        DungeonZoneRecord record = DungeonRuleSavedData
-                .get(level.getServer())
-                .upsertZone(key, level.dimension(), zoneBlockEntity);
-
-        refreshZoneRecord(level.getServer(), record);
+    private static boolean consistent(DungeonRuleSavedData data, DungeonZoneRecord record) {
+        String id = record.resolvedInstanceId();
+        String key = record.zoneKey();
+        if (!Objects.equals(id, RESOLVED_INSTANCE_BY_ZONE.getOrDefault(key, ""))) return false;
+        DungeonRuleZone active = ACTIVE_ZONES.get(key);
+        if (id.isEmpty()) return active == null;
+        DungeonInstanceRecord parent = data.get(id).orElse(null);
+        return parent != null && (parent.rulesAreActive()
+                ? active != null && active.instanceId().equals(id) : active == null);
     }
 
     private static void refreshZoneRecord(
             MinecraftServer server,
             DungeonZoneRecord record
     ) {
+        PerformanceDiagnostics.zoneRefresh();
         ResourceKey<Level> dimension = dimensionKey(record.dimensionId());
         removeActiveZone(dimension, record.zoneKey());
         RESOLVED_INSTANCE_BY_ZONE.remove(record.zoneKey());
@@ -212,17 +231,23 @@ public final class DungeonRuleManager {
                 .parentOverrides()
                 .resolve(preset.defaultRules());
 
-        EnumSet<DungeonRule> resolvedRules = record
-                .ruleOverrides()
-                .resolve(parentRules);
+        DungeonRuleSet overrides = record.ruleOverrides();
+        EnumSet<DungeonRule> resolvedRules = overrides.resolve(parentRules);
+        // Room-only override. Existing rooms inherit their final breaking decision.
+        if (overrides.get(DungeonRule.GRAVEL_BREAKING).resolve(resolvedRules.contains(DungeonRule.BLOCK_BREAKING))) {
+            resolvedRules.add(DungeonRule.GRAVEL_BREAKING);
+        } else {
+            resolvedRules.remove(DungeonRule.GRAVEL_BREAKING);
+        }
 
+        var bounds = record.bounds();
         DungeonRuleZone runtimeZone = new DungeonRuleZone(
                 record.zoneKey(),
                 instance.instanceId(),
                 dimension,
                 record.anchorPos(),
-                record.minPos(),
-                record.maxPos(),
+                bounds.minPos(),
+                bounds.maxPos(),
                 record.priority(),
                 resolvedRules
         );
@@ -294,33 +319,31 @@ public final class DungeonRuleManager {
     }
 
     public static void onInstanceStateChanged(MinecraftServer server, String instanceId) {
-        for (DungeonZoneRecord record : DungeonRuleSavedData.get(server).allZones()) {
-            if (instanceId.equals(record.resolvedInstanceId())) {
-                refreshZoneRecord(server, record);
-            }
-        }
+        long start = PerformanceDiagnostics.start();
+        refreshChildren(server, DungeonRuleSavedData.get(server), instanceId);
+        PerformanceDiagnostics.stateRefresh(start);
     }
 
-    private static void refreshMatchingSavedZones(
-            MinecraftServer server,
-            ResourceKey<Level> dimension,
-            ResourceLocation presetId,
-            int linkChannel
-    ) {
-        for (DungeonZoneRecord record : DungeonRuleSavedData.get(server).allZones()) {
-            if (!record.dimensionId().equals(dimension.location().toString())) {
-                continue;
-            }
+    private static void refreshChildren(MinecraftServer server, DungeonRuleSavedData data, String id) {
+        var affected = initializedServer == server ? data.children(id) : data.allZones();
+        for (DungeonZoneRecord zone : affected) refreshZoneRecord(server, zone);
+    }
 
-            if (!record.presetId().equals(presetId)) {
-                continue;
+    // A new or reconfigured key can claim waiting zones or displace a more distant parent.
+    // Include former children even when the preset or channel no longer matches.
+    private static void refreshCandidates(MinecraftServer server, DungeonRuleSavedData data,
+            String id, ServerLevel level, DungeonRuleParentBlockEntity parent) {
+        String dimension = level.dimension().location().toString();
+        ResourceLocation preset = parent.getPresetResourceLocation();
+        var candidates = initializedServer == server ? data.affectedZones(id) : data.allZones();
+        for (DungeonZoneRecord zone : candidates) {
+            double range = zone.maximumParentDistance();
+            if (id.equals(zone.resolvedInstanceId())
+                    || (zone.dimensionId().equals(dimension) && zone.linkChannel() == parent.getLinkChannel()
+                    && zone.presetId().equals(preset)
+                    && parent.getBlockPos().distSqr(zone.anchorPos()) <= range * range)) {
+                refreshZoneRecord(server, zone);
             }
-
-            if (record.linkChannel() != linkChannel) {
-                continue;
-            }
-
-            refreshZoneRecord(server, record);
         }
     }
 
@@ -361,6 +384,7 @@ public final class DungeonRuleManager {
             index.clear();
         }
 
+        initializedServer = null;
         INDEXES.clear();
         ACTIVE_ZONES.clear();
         RESOLVED_INSTANCE_BY_ZONE.clear();

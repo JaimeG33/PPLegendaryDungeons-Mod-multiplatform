@@ -185,6 +185,8 @@ public final class DungeonRuleZoneScreen extends Screen {
             int x = panelLeft
                     + column * (ruleButtonWidth + SMALL_GAP);
             int y = ruleStartY + row * 20;
+            // Keep the existing panel height. The room-only switch shares the footer.
+            if (rule == DungeonRule.GRAVEL_BREAKING) y = contentTop + 190;
 
             addRenderableWidget(
                     Button.builder(
@@ -206,12 +208,8 @@ public final class DungeonRuleZoneScreen extends Screen {
         }
 
         int footerY = contentTop + 190;
-        int actionWidth = Math.min(
-                140,
-                (panelWidth - 8) / 2
-        );
-        int actionLeft = panelLeft
-                + (panelWidth - actionWidth * 2 - 8) / 2;
+        int actionWidth = ruleButtonWidth;
+        int actionLeft = panelLeft + actionWidth + SMALL_GAP;
 
         addRenderableWidget(
                 Button.builder(
@@ -232,7 +230,7 @@ public final class DungeonRuleZoneScreen extends Screen {
                         previewMessage(),
                         button -> togglePreview()
                 ).bounds(
-                        actionLeft + actionWidth + 8,
+                        actionLeft + actionWidth + SMALL_GAP,
                         footerY,
                         actionWidth,
                         WIDGET_HEIGHT
@@ -357,6 +355,7 @@ public final class DungeonRuleZoneScreen extends Screen {
             case HEALER_USE -> "Healer";
             case PORTABLE_PC_USE -> "Port PC";
             case PORTABLE_HEALER_USE -> "Port Heal";
+            case GRAVEL_BREAKING -> "Gravel";
         };
     }
 

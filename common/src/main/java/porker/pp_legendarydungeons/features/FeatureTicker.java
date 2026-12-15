@@ -6,6 +6,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.phys.AABB;
 import porker.pp_legendarydungeons.dungeon_rules.DungeonRulePlayerTracker;
+import porker.pp_legendarydungeons.server.PerformanceDiagnostics;
 
 import java.util.HashSet;
 import java.util.List;
@@ -64,6 +65,7 @@ public final class FeatureTicker {
 
             AABB searchBox = player.getBoundingBox().inflate(PLAYER_TRIGGER_DISTANCE);
 
+            long start = PerformanceDiagnostics.start();
             List<ArmorStand> featureMarkers = level.getEntitiesOfClass(
                     ArmorStand.class,
                     searchBox,
@@ -74,11 +76,13 @@ public final class FeatureTicker {
                                     <= PLAYER_TRIGGER_DISTANCE_SQUARED
             );
 
+            PerformanceDiagnostics.featureScan(start);
             for (ArmorStand featureMarker : featureMarkers) {
                 if (!processedFeatureMarkers.add(featureMarker.getUUID())) {
                     continue;
                 }
 
+                PerformanceDiagnostics.anchor();
                 FeatureContext context = new FeatureContext(level, player, featureMarker, processedCombatMarkers);
                 FeatureService.checkFeatures(context);
             }

@@ -131,6 +131,7 @@ public final class DungeonRuleParentScreen extends Screen {
 
         for (int index = 0; index < rules.length; index++) {
             DungeonRule rule = rules[index];
+            if (rule == DungeonRule.GRAVEL_BREAKING) continue;
             int column = index % RULE_COLUMNS;
             int row = index / RULE_COLUMNS;
             int x = panelLeft
@@ -291,6 +292,7 @@ public final class DungeonRuleParentScreen extends Screen {
             case HEALER_USE -> "Healer";
             case PORTABLE_PC_USE -> "Port PC";
             case PORTABLE_HEALER_USE -> "Port Heal";
+            case GRAVEL_BREAKING -> "Gravel";
         };
     }
 

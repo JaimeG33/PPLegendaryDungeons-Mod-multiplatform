@@ -72,6 +72,9 @@ public final class DungeonRuleSet {
         CompoundTag tag = new CompoundTag();
 
         for (Map.Entry<DungeonRule, RuleDecision> entry : decisions.entrySet()) {
+            if (entry.getKey() == DungeonRule.GRAVEL_BREAKING && entry.getValue() == RuleDecision.INHERIT) {
+                continue;
+            }
             tag.putString(NBT_PREFIX + entry.getKey().name(), entry.getValue().name());
         }
 

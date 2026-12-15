@@ -31,8 +31,9 @@ public final class DigAction {
         for (var entry : targets.entrySet()) {
             BlockPos pos = entry.getKey();
             BlockState stone = entry.getValue();
-            if (!(stone.getBlock() instanceof SuspiciousStoneBlock) || level.getBlockState(pos) != stone
-                    || !level.setBlock(pos, replacement(stone), STAGE)) {
+            BlockState result = stone.getBlock() instanceof SuspiciousStoneBlock
+                    && level.getBlockState(pos) == stone ? replacement(stone) : null;
+            if (result == null || !level.setBlock(pos, result, STAGE)) {
                 placed.forEach((changed, replacement) -> {
                     if (level.getBlockState(changed) == replacement) {
                         level.setBlock(changed, targets.get(changed), STAGE);
@@ -40,7 +41,7 @@ public final class DigAction {
                 });
                 return false;
             }
-            placed.put(pos, replacement(stone));
+            placed.put(pos, result);
         }
 
         // Defer neighboring physics until all replacements are in place.
