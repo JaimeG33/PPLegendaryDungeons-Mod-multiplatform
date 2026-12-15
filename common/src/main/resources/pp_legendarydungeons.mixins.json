@@ -12,12 +12,14 @@
     "dungeon_combat.EncounterHealthLossMixin",
     "dungeon_combat.EncounterProjectileMixin",
     "CrystalRubbleValidityMixin",
+    "lootr.LootrRubbleMixin",
+    "lootr.RubbleSyncMixin",
     "trades.NaturalWanderingTraderMixin",
     "worldgen.FixedJigsawRotationMixin",
     "worldgen.IceSpikeFeatureMixin",
     "worldgen.IcebergFeatureMixin"
   ],
-  "client": [],
+  "client": ["lootr.RubbleOverlayMixin"],
   "server": [],
   "injectors": {
     "defaultRequire": 1
