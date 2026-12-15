@@ -1,4 +1,9 @@
 {
   "replace": false,
-  "values": ["pp_legendarydungeons:crystal_rubble_pile"]
+  "values": [
+    "pp_legendarydungeons:crystal_rubble_pile",
+    "pp_legendarydungeons:rare_crystal_rubble_pile",
+    "pp_legendarydungeons:secret_crystal_rubble_pile",
+    "pp_legendarydungeons:royal_crystal_rubble_pile"
+  ]
 }

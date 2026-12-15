@@ -24,7 +24,7 @@ public final class LegendaryDungeonsClient {
         }
 
         initialized = true;
-        RenderTypeRegistry.register(RenderType.cutout(), ModBlocks.CRYSTAL_RUBBLE_PILE.get());
+        ModBlocks.RUBBLE_PILES.forEach(pile -> RenderTypeRegistry.register(RenderType.cutout(), pile.block().get()));
         AnimatedBlockEntityRenderers.register();
         DungeonRuleClientNetworking.register();
     }

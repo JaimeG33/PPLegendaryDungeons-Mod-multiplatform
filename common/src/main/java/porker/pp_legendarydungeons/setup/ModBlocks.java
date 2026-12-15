@@ -1,5 +1,6 @@
 package porker.pp_legendarydungeons.setup;
 
+import java.util.List;
 import dev.architectury.registry.registries.DeferredRegister;
 import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.core.registries.Registries;
@@ -110,25 +111,31 @@ public final class ModBlocks {
                     )
             );
 
-    public static final RegistrySupplier<BrushableBlock> CRYSTAL_RUBBLE_PILE =
-            BLOCKS.register("crystal_rubble_pile", () -> new BrushableBlock(
-                    Blocks.GRAVEL, SoundEvents.BRUSH_GRAVEL, SoundEvents.BRUSH_GRAVEL_COMPLETED,
-                    BlockBehaviour.Properties.ofFullCopy(Blocks.SUSPICIOUS_GRAVEL)
-                            .noOcclusion().noLootTable()
-            ));
+    public record RubblePile(String id, String table, RegistrySupplier<BrushableBlock> block,
+                             RegistrySupplier<BlockItem> item) {}
 
-    public static final RegistrySupplier<BlockItem> CRYSTAL_RUBBLE_PILE_ITEM =
-            ITEMS.register("crystal_rubble_pile", () -> new BlockItem(
-                    CRYSTAL_RUBBLE_PILE.get(), rubbleItemProperties()
-            ));
+    public static final List<RubblePile> RUBBLE_PILES = List.of(
+            rubble("crystal_rubble_pile", "dig_standard_rubble"),
+            rubble("rare_crystal_rubble_pile", "dig_standard_rubble2"),
+            rubble("secret_crystal_rubble_pile", "dig_secret_rubble"),
+            rubble("royal_crystal_rubble_pile", "dig_royal_rubble")
+    );
 
-    // Supply the default only on new items. Loaded, partially brushed blocks must
-    // keep their existing rolled item rather than acquiring a new loot table.
-    private static Item.Properties rubbleItemProperties() {
-        CompoundTag data = new CompoundTag();
-        data.putString("id", "minecraft:brushable_block");
-        data.putString("LootTable", LegendaryDungeons.MOD_ID + ":dungeons/crystal_caves/dig_standard_rubble");
-        return new Item.Properties().component(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(data));
+    private static RubblePile rubble(String id, String archaeology) {
+        String table = LegendaryDungeons.MOD_ID + ":dungeons/crystal_caves/" + archaeology;
+        RegistrySupplier<BrushableBlock> block = BLOCKS.register(id, () -> new BrushableBlock(
+                Blocks.GRAVEL, SoundEvents.BRUSH_GRAVEL, SoundEvents.BRUSH_GRAVEL_COMPLETED,
+                BlockBehaviour.Properties.ofFullCopy(Blocks.SUSPICIOUS_GRAVEL).noOcclusion().noLootTable()
+        ));
+        // Set the default on the item only. Never reset partially excavated blocks on load.
+        RegistrySupplier<BlockItem> item = ITEMS.register(id, () -> {
+            CompoundTag data = new CompoundTag();
+            data.putString("id", "minecraft:brushable_block");
+            data.putString("LootTable", table);
+            return new BlockItem(block.get(), new Item.Properties()
+                    .component(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(data)));
+        });
+        return new RubblePile(id, table, block, item);
     }
 
     public static final RegistrySupplier<SuspiciousStoneBlock> SUSPICIOUS_STONE =

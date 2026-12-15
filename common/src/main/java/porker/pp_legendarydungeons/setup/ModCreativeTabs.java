@@ -36,7 +36,7 @@ public final class ModCreativeTabs {
                             output.accept(ModGeodes.SECRET.get());
                             output.accept(ModGeodes.ROYAL.get());
                             output.accept(ModBlocks.DUNGEON_RULE_PARENT_ITEM.get());
-                            output.accept(ModBlocks.CRYSTAL_RUBBLE_PILE_ITEM.get());
+                            ModBlocks.RUBBLE_PILES.forEach(pile -> output.accept(pile.item().get()));
                             output.accept(ModBlocks.LOOSE_RUBBLE_ITEM.get());
                             output.accept(ModBlocks.MOVE_CONTROLLER_ITEM.get());
                             output.accept(ModBlocks.SUSPICIOUS_STONE_ITEM.get());

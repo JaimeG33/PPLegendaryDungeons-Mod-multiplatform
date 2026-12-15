@@ -58,6 +58,11 @@ dependencies {
     modRuntimeOnly(
         "maven.modrinth:SszvX85I:${property("mega_showdown_neoforge_version_id")}"
     )
+    if (providers.gradleProperty("lootr_dev_enabled").orNull.toBoolean()) {
+        val version = property("lootr_neoforge_version_id")
+        val localJar = file("run/lootr-dev/$version.jar")
+        modRuntimeOnly(if (localJar.isFile) files(localJar) else "maven.modrinth:EltpO5cN:$version")
+    }
     if (providers.gradleProperty("fight_or_flight_dev_enabled").orNull.toBoolean()) {
         modRuntimeOnly("maven.modrinth:9s6osm5g:${property("fight_or_flight_cloth_config_neoforge_version_id")}")
         modRuntimeOnly("maven.modrinth:cTdIg5HZ:${property("fight_or_flight_neoforge_version_id")}")

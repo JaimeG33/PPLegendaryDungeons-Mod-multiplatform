@@ -19,5 +19,8 @@
   "move.pp_legendarydungeons.start": "%s, use Dig!",
   "move.pp_legendarydungeons.unavailable": "This passage is not ready.",
   "block.pp_legendarydungeons.loose_rubble": "Loose Rubble",
-  "move.pp_legendarydungeons.complete": "The barrier crumbles!"
+  "move.pp_legendarydungeons.complete": "The barrier crumbles!",
+  "block.pp_legendarydungeons.rare_crystal_rubble_pile": "Rare Crystal Rubble Pile",
+  "block.pp_legendarydungeons.secret_crystal_rubble_pile": "Secret Crystal Rubble Pile",
+  "block.pp_legendarydungeons.royal_crystal_rubble_pile": "Royal Crystal Rubble Pile"
 }

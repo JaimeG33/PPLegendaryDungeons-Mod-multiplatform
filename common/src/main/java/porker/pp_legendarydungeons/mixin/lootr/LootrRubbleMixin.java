@@ -1,6 +1,7 @@
 package porker.pp_legendarydungeons.mixin.lootr;
 
 import org.spongepowered.asm.mixin.Mixin;
+import porker.pp_legendarydungeons.setup.ModBlocks;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Unique;
 import porker.pp_legendarydungeons.compat.lootr.RubbleAppearance;
@@ -9,15 +10,15 @@ import porker.pp_legendarydungeons.compat.lootr.RubbleAppearance;
 @Pseudo
 @Mixin(targets = "noobanidus.mods.lootr.common.block.entity.LootrBrushableBlockEntity", remap = false)
 public abstract class LootrRubbleMixin implements RubbleAppearance {
-    @Unique private boolean ppLegendaryDungeons$rubble;
+    @Unique private ModBlocks.RubblePile ppLegendaryDungeons$rubble;
 
     @Override
-    public boolean ppLegendaryDungeons$showRubble() {
+    public ModBlocks.RubblePile ppLegendaryDungeons$rubblePile() {
         return ppLegendaryDungeons$rubble;
     }
 
     @Override
-    public void ppLegendaryDungeons$showRubble(boolean value) {
+    public void ppLegendaryDungeons$setRubblePile(ModBlocks.RubblePile value) {
         ppLegendaryDungeons$rubble = value;
     }
 }

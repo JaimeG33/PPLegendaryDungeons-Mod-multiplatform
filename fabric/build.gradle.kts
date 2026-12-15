@@ -47,8 +47,23 @@ dependencies {
 
     // Development convenience only; not bundled into the published mod.
     modRuntimeOnly("maven.modrinth:modmenu:11.0.3")
-    if (providers.gradleProperty("fight_or_flight_dev_enabled").orNull.toBoolean()) {
+    val lootr = providers.gradleProperty("lootr_dev_enabled").orNull.toBoolean()
+    val fightOrFlight = providers.gradleProperty("fight_or_flight_dev_enabled").orNull.toBoolean()
+    if (lootr) {
+        val version = property("lootr_fabric_version_id")
+        // This Fabric Lootr build uses Loom 1.14.7 for Minecraft 1.21.1.
+        // Loom 1.11 reads a string project property to warn instead of aborting.
+        val loomVersionCheck = "loom.ignoreDependencyLoomVersionValidation"
+        if (version == "nar56EsW" && !project.hasProperty(loomVersionCheck)) {
+            project.extensions.extraProperties.set(loomVersionCheck, "true")
+        }
+        val localJar = file("run/lootr-dev/$version.jar")
+        modRuntimeOnly(if (localJar.isFile) files(localJar) else "maven.modrinth:EltpO5cN:$version")
+    }
+    if (lootr || fightOrFlight) {
         modRuntimeOnly("maven.modrinth:9s6osm5g:${property("fight_or_flight_cloth_config_fabric_version_id")}")
+    }
+    if (fightOrFlight) {
         modRuntimeOnly("maven.modrinth:cTdIg5HZ:${property("fight_or_flight_fabric_version_id")}")
     }
 

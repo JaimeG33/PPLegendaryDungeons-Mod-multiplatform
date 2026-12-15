@@ -10,9 +10,9 @@ The earlier review covered 0.11.4 for [Fabric](https://modrinth.com/mod/cobblemo
 
 ### First implementation pass
 
-The development branch installs the pinned 0.11.4 jar for each loader through Gradle. Each launch also includes the matching Cloth Config 15.0.140 build ([Fabric](https://modrinth.com/mod/cloth-config/version/HpMb5wGb), [NeoForge](https://modrinth.com/mod/cloth-config/version/izKINKFg)). The published Fight or Flight jars use Cloth Config's Auto Config classes during initialization. Reload the IntelliJ Gradle project to pick up these runtime dependencies.
+Fight or Flight is off by default. Enable it for a specific run with `-Pfight_or_flight_dev_enabled=true` to load the pinned 0.11.4 jar through Gradle. Each launch also includes the matching Cloth Config 15.0.140 build ([Fabric](https://modrinth.com/mod/cloth-config/version/HpMb5wGb), [NeoForge](https://modrinth.com/mod/cloth-config/version/izKINKFg)). The published Fight or Flight jars use Cloth Config's Auto Config classes during initialization. Reload the IntelliJ Gradle project to pick up these runtime dependencies.
 
-Set `fight_or_flight_dev_enabled=false` in `gradle.properties` or pass `-Pfight_or_flight_dev_enabled=false` to the Gradle launch task to exercise the absent-mod case. Both development dependencies are controlled by that switch. The production dungeon mod declares neither as a required dependency.
+Set `fight_or_flight_dev_enabled=false` in `gradle.properties` or pass `-Pfight_or_flight_dev_enabled=false` to the Gradle launch task to exercise the absent-mod case. On Fabric, Lootr also requires Cloth Config, so disabling Fight or Flight alone leaves Cloth Config available when Lootr is enabled. The production dungeon mod declares neither as a required dependency.
 
 The conditional hooks check the installed version and the shipped method signatures before applying. For enrolled, unowned Pokémon they reject independent target claims, combat starts and panic decisions. They also suppress the reviewed automatic battle utility calls. Capture continues through Cobblemon's own rules when Fight or Flight would use its aggression check to veto a ball.
 

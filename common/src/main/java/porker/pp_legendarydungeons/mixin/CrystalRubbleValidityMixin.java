@@ -18,10 +18,12 @@ public abstract class CrystalRubbleValidityMixin {
     private void ppLegendaryDungeons$acceptCrystalRubble(
             BlockState state, CallbackInfoReturnable<Boolean> result
     ) {
-        if ((Object) this == BlockEntityType.BRUSHABLE_BLOCK
-                && ModBlocks.CRYSTAL_RUBBLE_PILE.isPresent()
-                && state.is(ModBlocks.CRYSTAL_RUBBLE_PILE.get())) {
-            result.setReturnValue(true);
+        if ((Object) this != BlockEntityType.BRUSHABLE_BLOCK) return;
+        for (var pile : ModBlocks.RUBBLE_PILES) {
+            if (pile.block().isPresent() && state.is(pile.block().get())) {
+                result.setReturnValue(true);
+                return;
+            }
         }
     }
 }

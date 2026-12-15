@@ -2,31 +2,26 @@ package porker.pp_legendarydungeons.compat.lootr;
 
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.storage.loot.LootTable;
-import porker.pp_legendarydungeons.LegendaryDungeons;
-
-import java.util.Set;
+import porker.pp_legendarydungeons.setup.ModBlocks;
 
 /** Implemented only by Lootr's brushable entity, if present. */
 public interface RubbleAppearance {
     String UPDATE_KEY = "pp_legendarydungeons:crystal_rubble";
-    Set<String> TABLES = Set.of(
-            "dungeons/crystal_caves/dig_standard_rubble",
-            "dungeons/crystal_caves/dig_standard_rubble2",
-            "dungeons/crystal_caves/dig_secret_rubble",
-            "dungeons/crystal_caves/dig_royal_rubble"
-    );
-
     // Lootr 1.21.1 provides this public method. Older implementations can opt out.
     default ResourceKey<LootTable> getInfoLootTable() {
         return null;
     }
 
-    default boolean ppLegendaryDungeons$isRubbleTable() {
+    default String ppLegendaryDungeons$rubbleId() {
         ResourceKey<LootTable> table = getInfoLootTable();
-        return table != null && LegendaryDungeons.MOD_ID.equals(table.location().getNamespace())
-                && TABLES.contains(table.location().getPath());
+        if (table == null) return "";
+        String name = table.location().toString();
+        for (var pile : ModBlocks.RUBBLE_PILES) {
+            if (pile.table().equals(name)) return pile.id();
+        }
+        return "";
     }
 
-    boolean ppLegendaryDungeons$showRubble();
-    void ppLegendaryDungeons$showRubble(boolean value);
+    ModBlocks.RubblePile ppLegendaryDungeons$rubblePile();
+    void ppLegendaryDungeons$setRubblePile(ModBlocks.RubblePile pile);
 }

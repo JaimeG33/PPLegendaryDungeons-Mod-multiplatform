@@ -2,6 +2,12 @@
 
 Use `codex/crystal-integration` for all six workstreams together. The update is available through items and blocks for manual placement. Existing structure templates, pools, structure sets and worldgen definitions are untouched. Natural cave generation remains disabled. No game launch, build or automated test was performed.
 
+## Client setup
+
+Both development clients load Lootr 1.21.1-1.11.38.127 by default. Reload Gradle after changing the switches. Use `-Plootr_dev_enabled=false` for a run without Lootr. Fight or Flight defaults to off independently. Fabric still needs Cloth Config for Lootr. The loader scripts use local verified jars under each project's ignored `run/lootr-dev` directory when available and resolve the pinned Modrinth versions otherwise.
+
+The pinned Fabric Lootr jar was built with Loom 1.14.7. While that version of Lootr is enabled, Fabric uses Loom 1.11's warning mode for dependency Loom versions. A "Mod was built with a newer version of Loom" message can still appear during a successful sync. This setting applies across the Fabric module. Turning off Lootr or changing its Fabric version ID restores the normal check. NeoForge is unchanged.
+
 ## First excavation
 
 In a disposable area on either loader, leave three by three blocks of clear space on a solid floor. Place a pile in the center. The surrounding rocks and crystals are model geometry. Brush the exposed top of the central block.
@@ -9,7 +15,7 @@ In a disposable area on either loader, leave three by three blocks of clear spac
 ```mcfunction
 /give @s pp_legendarydungeons:crystal_rubble_pile
 /give @s minecraft:brush
-/give @s pp_legendarydungeons:crystal_rubble_pile[minecraft:block_entity_data={id:"minecraft:brushable_block",LootTable:"pp_legendarydungeons:dungeons/crystal_caves/dig_royal_rubble"}]
+/give @s pp_legendarydungeons:royal_crystal_rubble_pile
 ```
 
 In Survival, expect one common or royal geode respectively. Use it away from the pile to receive treasure and salvage. Without conversion, the excavation is shared and leaves gravel. With Lootr, verify the actual conversion first, then brush with two players. A converted pile's shell is tied to the four archaeology tables. The first person to pick up the ejected item may differ from the person who brushed it.

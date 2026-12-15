@@ -4,8 +4,8 @@ Merged A and B. No compaction observed. Static inspection only, no compilation, 
 
 ## Integration
 
-- The block tag `lootr:convert/gravels` adds Crystal Rubble Pile to Lootr's normal conversion candidates. The source is a vanilla brushable entity. Lootr handles conversion, table and seed transfer, claims, resets and brushing. No second claim store or required Lootr dependency.
-- When Lootr converts the block, its own suspicious gravel occupies the center. An optional mixin marks Lootr brushables, and their normal update tags carry one cosmetic bit for the four B archaeology tables. The client draws the baked pile's rocks and crystals around that center while Lootr handles the revealed item and opened appearance.
+- The block tag `lootr:convert/gravels` adds all four Crystal Rubble Piles to Lootr's normal conversion candidates. The source is a vanilla brushable entity. Lootr handles conversion, table and seed transfer, claims, resets and brushing. No second claim store or required Lootr dependency.
+- When Lootr converts the block, its own suspicious gravel occupies the center. An optional mixin marks Lootr brushables, and their normal update tags carry the matching pile ID for the four B archaeology tables. The client draws the baked pile's rocks and crystals around that center while Lootr handles the revealed item and opened appearance.
 - The marker follows the table because replacement loses the source block ID. Any Lootr brushable with one of these four tables shows the shell. Arbitrary third-party tables still work as Lootr permits but lose the shell on conversion. A resource pack changing the model should keep the central gravel sprite as particle texture and the decorative faces unculled.
 - Unconverted piles use A's shared vanilla behavior. Conversion can be delayed by chunk state, Lootr settings, exclusions or competing packs. Confirm conversion before testing with multiple players. Changing settings does not revert previously converted blocks. Actual item pickup still follows Lootr's physical ejection behavior.
 

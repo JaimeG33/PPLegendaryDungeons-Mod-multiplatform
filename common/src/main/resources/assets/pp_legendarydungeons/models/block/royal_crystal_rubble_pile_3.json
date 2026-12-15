@@ -1,0 +1,7 @@
+{
+  "parent": "pp_legendarydungeons:block/royal_crystal_rubble_pile",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "gravel": "minecraft:block/suspicious_gravel_3"
+  }
+}

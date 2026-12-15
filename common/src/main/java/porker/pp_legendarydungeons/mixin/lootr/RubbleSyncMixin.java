@@ -1,6 +1,7 @@
 package porker.pp_legendarydungeons.mixin.lootr;
 
 import net.minecraft.core.HolderLookup;
+import porker.pp_legendarydungeons.setup.ModBlocks;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -12,15 +13,16 @@ import porker.pp_legendarydungeons.compat.lootr.RubbleAppearance;
 
 /**
  * Lootr's brushable calls both vanilla super methods while syncing. Send only
- * the decorative flag, leaving Lootr in charge of private player rewards.
+ * the decorative variant, leaving Lootr in charge of private player rewards.
  */
 @Mixin(BlockEntity.class)
 public abstract class RubbleSyncMixin {
     @Inject(method = "getUpdateTag", at = @At("RETURN"))
     private void ppLegendaryDungeons$sendRubble(HolderLookup.Provider registries,
                                                 CallbackInfoReturnable<CompoundTag> result) {
-        if (this instanceof RubbleAppearance appearance && appearance.ppLegendaryDungeons$isRubbleTable()) {
-            result.getReturnValue().putBoolean(RubbleAppearance.UPDATE_KEY, true);
+        if (this instanceof RubbleAppearance appearance) {
+            String id = appearance.ppLegendaryDungeons$rubbleId();
+            if (!id.isEmpty()) result.getReturnValue().putString(RubbleAppearance.UPDATE_KEY, id);
         }
     }
 
@@ -28,7 +30,9 @@ public abstract class RubbleSyncMixin {
     private void ppLegendaryDungeons$readRubble(CompoundTag tag, HolderLookup.Provider registries,
                                                CallbackInfo callback) {
         if (this instanceof RubbleAppearance appearance) {
-            appearance.ppLegendaryDungeons$showRubble(tag.getBoolean(RubbleAppearance.UPDATE_KEY));
+            String id = tag.getString(RubbleAppearance.UPDATE_KEY);
+            appearance.ppLegendaryDungeons$setRubblePile(ModBlocks.RUBBLE_PILES.stream()
+                    .filter(pile -> pile.id().equals(id)).findFirst().orElse(null));
         }
     }
 }

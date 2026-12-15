@@ -15,7 +15,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import porker.pp_legendarydungeons.compat.lootr.RubbleAppearance;
-import porker.pp_legendarydungeons.setup.ModBlocks;
 
 /** Draw only the static shell around Lootr's own gravel, after normal distance culling. */
 @Mixin(BlockEntityRenderDispatcher.class)
@@ -24,11 +23,11 @@ public abstract class RubbleOverlayMixin {
     private static void ppLegendaryDungeons$drawRubble(BlockEntityRenderer<?> renderer, BlockEntity entity,
                                                        float partialTick, PoseStack poses,
                                                        MultiBufferSource buffers, CallbackInfo callback) {
-        if (!(entity instanceof RubbleAppearance appearance) || !appearance.ppLegendaryDungeons$showRubble()
+        if (!(entity instanceof RubbleAppearance appearance) || appearance.ppLegendaryDungeons$rubblePile() == null
                 || entity.getLevel() == null) {
             return;
         }
-        var state = ModBlocks.CRYSTAL_RUBBLE_PILE.get().defaultBlockState();
+        var state = appearance.ppLegendaryDungeons$rubblePile().block().get().defaultBlockState();
         var model = Minecraft.getInstance().getBlockRenderer().getBlockModel(state);
         var vertices = buffers.getBuffer(Sheets.cutoutBlockSheet());
         int light = LevelRenderer.getLightColor(entity.getLevel(), entity.getBlockPos().above());
