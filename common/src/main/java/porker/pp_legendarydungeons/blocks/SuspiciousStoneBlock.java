@@ -2,6 +2,7 @@ package porker.pp_legendarydungeons.blocks;
 
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,6 +17,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
@@ -38,6 +41,8 @@ public final class SuspiciousStoneBlock extends Block {
 
     public enum Appearance implements StringRepresentable {
         DEEPSLATE(Blocks.DEEPSLATE),
+        DEEPSLATE_X(Blocks.DEEPSLATE),
+        DEEPSLATE_Z(Blocks.DEEPSLATE),
         COBBLED_DEEPSLATE(Blocks.COBBLED_DEEPSLATE),
         SMOOTH_BASALT(Blocks.SMOOTH_BASALT),
         COBBLESTONE(Blocks.COBBLESTONE),
@@ -52,6 +57,14 @@ public final class SuspiciousStoneBlock extends Block {
             this.block = block;
         }
 
+        public BlockState displayedState() {
+            return switch (this) {
+                case DEEPSLATE_X -> block.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.X);
+                case DEEPSLATE_Z -> block.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.Z);
+                default -> block.defaultBlockState();
+            };
+        }
+
         public Block block() {
             return block;
         }
@@ -63,7 +76,7 @@ public final class SuspiciousStoneBlock extends Block {
     }
 
     public enum Result implements StringRepresentable {
-        AIR, GRAVEL, BURST, KEEP;
+        AIR, GRAVEL, BURST, KEEP, FALLING_GRAVEL;
 
         @Override
         public String getSerializedName() {
@@ -99,6 +112,16 @@ public final class SuspiciousStoneBlock extends Block {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(APPEARANCE, EVENT, GROUP, RESULT);
+    }
+
+    @Override
+    protected BlockState rotate(BlockState state, Rotation rotation) {
+        if (rotation != Rotation.CLOCKWISE_90 && rotation != Rotation.COUNTERCLOCKWISE_90) return state;
+        return switch (state.getValue(APPEARANCE)) {
+            case DEEPSLATE_X -> state.setValue(APPEARANCE, Appearance.DEEPSLATE_Z);
+            case DEEPSLATE_Z -> state.setValue(APPEARANCE, Appearance.DEEPSLATE_X);
+            default -> state;
+        };
     }
 
     @Override

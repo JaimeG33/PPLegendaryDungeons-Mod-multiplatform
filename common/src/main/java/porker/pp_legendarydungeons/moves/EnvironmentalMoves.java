@@ -12,9 +12,10 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import porker.pp_legendarydungeons.blocks.SuspiciousStoneBlock;
 
 import java.util.ArrayList;
@@ -58,17 +59,21 @@ public final class EnvironmentalMoves {
 
     // Use Minecraft's loaded chunk index. Never fetch unloaded chunks. The larger
     // preflight query also covers all possible competing controller positions.
-    private static List<MoveController> nearby(ServerLevel level, BlockPos center, int radius, boolean requireAll) {
+    private static List<MoveController> nearby(ServerLevel level, BlockPos center, int radius) {
+        return nearby(level, BoundingBox.fromCorners(center, center), radius, false);
+    }
+
+    private static List<MoveController> nearby(ServerLevel level, BoundingBox box, int radius, boolean requireAll) {
         List<MoveController> found = new ArrayList<>();
-        for (int x = (center.getX() - radius) >> 4; x <= (center.getX() + radius) >> 4; x++) {
-            for (int z = (center.getZ() - radius) >> 4; z <= (center.getZ() + radius) >> 4; z++) {
+        for (int x = (box.minX() - radius) >> 4; x <= (box.maxX() + radius) >> 4; x++) {
+            for (int z = (box.minZ() - radius) >> 4; z <= (box.maxZ() + radius) >> 4; z++) {
                 LevelChunk chunk = level.getChunkSource().getChunkNow(x, z);
                 if (chunk == null) {
                     if (requireAll) return List.of();
                     continue;
                 }
                 for (BlockPos pos : chunk.getBlockEntitiesPos()) {
-                    if (Math.abs(pos.getY() - center.getY()) <= radius
+                    if (pos.getY() >= box.minY() - radius && pos.getY() <= box.maxY() + radius
                             && chunk.getBlockState(pos).getBlock() instanceof MoveControllerBlock
                             && chunk.getBlockEntity(pos) instanceof MoveController controller
                             && !controller.spent()) {
@@ -81,7 +86,7 @@ public final class EnvironmentalMoves {
     }
 
     private static boolean close(MoveController controller, PokemonEntity pokemon) {
-        BlockPos marker = controller.getBlockPos().above();
+        BlockPos marker = controller.marker();
         return marker.distToCenterSqr(pokemon.position()) <= RANGE * RANGE
                 && pokemon.level().hasChunksAt(marker.offset(-RANGE, -RANGE, -RANGE), marker.offset(RANGE, RANGE, RANGE))
                 && pokemon.level().clip(new ClipContext(pokemon.getEyePosition(), marker.getCenter(),
@@ -91,23 +96,23 @@ public final class EnvironmentalMoves {
     private static void sent(PokemonEntity pokemon) {
         ServerPlayer owner = pokemon.getPokemon().getOwnerPlayer();
         if (dig == null || !eligible(owner, pokemon)) return;
-        nearby(owner.serverLevel(), pokemon.blockPosition(), RANGE + 1, false).stream()
+        nearby(owner.serverLevel(), pokemon.blockPosition(), RANGE + 1).stream()
                 .filter(c -> close(c, pokemon))
                 .filter(c -> c.getBlockPos().distToCenterSqr(owner.position()) <= 16 * 16)
-                .min(Comparator.comparingDouble(c -> c.getBlockPos().above().distToCenterSqr(pokemon.position())))
+                .min(Comparator.comparingDouble(c -> c.marker().distToCenterSqr(pokemon.position())))
                 .ifPresent(c -> activate(owner, c, pokemon));
     }
 
     private static void clicked(ServerPlayer player, BlockPos pos, BlockState state) {
         ServerLevel level = player.serverLevel();
-        List<MoveController> matching = nearby(level, pos, MoveController.MAX_RADIUS, false).stream()
+        List<MoveController> matching = nearby(level, pos, MoveController.MAX_DEPTH).stream()
                 .filter(c -> c.owns(pos, state)).toList();
         if (matching.size() != 1 || dig == null) {
             unavailable(player);
             return;
         }
         MoveController controller = matching.getFirst();
-        BlockPos origin = controller.getBlockPos().above();
+        BlockPos origin = controller.marker();
         level.getEntitiesOfClass(PokemonEntity.class, new AABB(origin).inflate(RANGE),
                 p -> close(controller, p) && eligible(player, p)).stream()
                 .min(Comparator.comparingDouble(p -> origin.distToCenterSqr(p.position())))
@@ -134,7 +139,7 @@ public final class EnvironmentalMoves {
         if (controller.active()) return;
         ServerLevel level = player.serverLevel();
         BlockPos origin = controller.getBlockPos();
-        var neighbors = nearby(level, origin, MoveController.MAX_RADIUS * 2, true);
+        var neighbors = nearby(level, controller.bounds(), MoveController.MAX_DEPTH, true);
         if (!neighbors.contains(controller) || !controller.begin(level)) {
             unavailable(player);
             return;
@@ -152,7 +157,7 @@ public final class EnvironmentalMoves {
         if (!controller.active() || controller.spent()) return;
         BlockPos origin = controller.getBlockPos();
         int remaining = controller.remaining(level);
-        var neighbors = nearby(level, origin, MoveController.MAX_RADIUS * 2, true);
+        var neighbors = nearby(level, controller.bounds(), MoveController.MAX_DEPTH, true);
         if (remaining > 0 || !neighbors.contains(controller)) {
             level.scheduleTick(origin, controller.getBlockState().getBlock(), remaining > 0 ? remaining : 40);
             return;

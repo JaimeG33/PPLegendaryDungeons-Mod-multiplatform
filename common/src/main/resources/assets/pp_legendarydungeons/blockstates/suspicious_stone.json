@@ -1,6 +1,8 @@
 {
   "variants": {
     "appearance=deepslate": {"model": "minecraft:block/deepslate"},
+    "appearance=deepslate_x": {"model": "minecraft:block/deepslate", "x": 90, "y": 90},
+    "appearance=deepslate_z": {"model": "minecraft:block/deepslate", "x": 90},
     "appearance=cobbled_deepslate": {"model": "minecraft:block/cobbled_deepslate"},
     "appearance=smooth_basalt": {"model": "minecraft:block/smooth_basalt"},
     "appearance=cobblestone": {"model": "minecraft:block/cobblestone"},

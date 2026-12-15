@@ -19,7 +19,7 @@ import java.util.Map;
 /** One synchronous Dig completion on the server thread, after controller validation. */
 public final class DigAction {
     private static final int STAGE = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
-    private static final int MAX_BURSTS = 32;
+    private static final int MAX_BURSTS = 64;
 
     private DigAction() {}
 
@@ -52,7 +52,7 @@ public final class DigAction {
             entry.getValue().updateNeighbourShapes(level, pos, Block.UPDATE_CLIENTS);
             if (stone.getValue(SuspiciousStoneBlock.RESULT) == SuspiciousStoneBlock.Result.BURST
                     && bursts++ < MAX_BURSTS) {
-                BlockState texture = stone.getValue(SuspiciousStoneBlock.APPEARANCE).block().defaultBlockState();
+                BlockState texture = stone.getValue(SuspiciousStoneBlock.APPEARANCE).displayedState();
                 level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, texture),
                         pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
                         14, 0.35, 0.35, 0.35, 0.08);
@@ -75,7 +75,8 @@ public final class DigAction {
         return switch (stone.getValue(SuspiciousStoneBlock.RESULT)) {
             case AIR, BURST -> Blocks.AIR.defaultBlockState();
             case GRAVEL -> ModBlocks.LOOSE_RUBBLE.get().defaultBlockState();
-            case KEEP -> stone.getValue(SuspiciousStoneBlock.APPEARANCE).block().defaultBlockState();
+            case FALLING_GRAVEL -> Blocks.GRAVEL.defaultBlockState();
+            case KEEP -> stone.getValue(SuspiciousStoneBlock.APPEARANCE).displayedState();
         };
     }
 }
