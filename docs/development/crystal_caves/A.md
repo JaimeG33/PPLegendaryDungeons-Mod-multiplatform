@@ -16,6 +16,6 @@ When using a structure block, load `pp_legendarydungeons:dungeon/specific/crysta
 
 ## Manual checks on both loaders
 
-1. In a dark room, verify light level 8 at a fresh pile. Compare it with the unlit decoration. Check the models for duplicate slabs or exposed ore.
+1. In a dark room, verify light level 8 at a fresh pile. Compare it with the unlit decoration. Check that the model has no duplicate slabs or sliced ore faces. The original 3 × 3 structure floors contain real ore blocks in both template sets. Expect none for Common, three emerald for Rare, two Dusk Stone for Secret and three diamond for Royal.
 2. Without Lootr conversion, brush the center halfway, let progress reset, then finish. Expect one matching geode, no crystals and no emitted light. Verify that reloading the chunk leaves the same empty pile and brushing it again yields nothing.
 3. Repeat with each tier and check that ordinary suspicious gravel still behaves normally. For converted piles, follow [the Lootr checks](F.md).
