@@ -1,9 +1,14 @@
-
 {
   "block.pp_legendarydungeons.dungeon_rule_parent": "Dungeon Rule Parent",
   "block.pp_legendarydungeons.dungeon_rule_zone": "Dungeon Rule Zone",
   "block.pp_legendarydungeons.crystal_heart": "Crystal Heart A",
   "block.pp_legendarydungeons.crystal_heart_b": "Crystal Heart B",
   "block.pp_legendarydungeons.crystal_heart_c": "Crystal Heart C",
-  "itemGroup.pp_legendarydungeons.main": "PP Legendary Dungeons"
+  "itemGroup.pp_legendarydungeons.main": "PP Legendary Dungeons",
+  "item.pp_legendarydungeons.common_geode": "Common Geode",
+  "item.pp_legendarydungeons.rare_geode": "Rare Geode",
+  "item.pp_legendarydungeons.secret_geode": "Secret Geode",
+  "item.pp_legendarydungeons.royal_geode": "Royal Geode",
+  "item.pp_legendarydungeons.geode.hint": "Use to crack open and recover treasure.",
+  "item.pp_legendarydungeons.geode.unavailable": "Missing geode loot table. Check the server log."
 }
