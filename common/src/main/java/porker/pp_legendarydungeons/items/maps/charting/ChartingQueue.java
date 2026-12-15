@@ -20,6 +20,8 @@ import porker.pp_legendarydungeons.items.maps.charting.UnchartedMapItem.Request;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.CompletionException;
 
 /** Server-thread only. Share computation, never stacks, claims, or saved map IDs. */
 public final class ChartingQueue {
@@ -33,7 +35,7 @@ public final class ChartingQueue {
 
     private record Result(BlockPos target, ResourceLocation structure, byte[] colors) {}
 
-    private record Carrier(ServerPlayer player, ItemStack stack) {
+    private record Carrier(ServerPlayer player, ItemStack stack, ChartWork work) {
         // inventoryTick's slot number is local to its compartment (offhand uses 0).
         int slot() {
             if (player.isRemoved() || !player.isAlive()) return -1;
@@ -58,6 +60,7 @@ public final class ChartingQueue {
             CustomData.update(DataComponents.CUSTOM_DATA, map, data -> {
                 data.remove(UnchartedMapItem.REQUEST);
                 UnchartedMapItem.clearProgress(data);
+                if (work.hidden()) data.putInt(MapTooltip.HIDDEN, map.get(DataComponents.MAP_ID).id());
                 data.putString(MapTooltip.STRUCTURE, result.structure().toString());
                 data.putInt(MapGimmickData.TARGET_X_KEY, saved.centerX);
                 data.putInt(MapGimmickData.TARGET_Z_KEY, saved.centerZ);
@@ -67,9 +70,12 @@ public final class ChartingQueue {
 
             // Commit the usable map independently of optional datapack text.
             player.getInventory().setItem(slot, map);
-            player.getInventory().setChanged();
-            player.displayClientMessage(UnchartedMapItem.message("complete"), true);
-            ItemGimmickService.process(new ItemGimmickContext(player, slot, map));
+            work.complete(player, null);
+            try {
+                ItemGimmickService.process(new ItemGimmickContext(player, slot, map));
+            } catch (RuntimeException ex) {
+                LegendaryDungeons.LOGGER.warn("[Maps] Delivered chart with deferred tooltip", ex);
+            }
         }
     }
 
@@ -81,6 +87,10 @@ public final class ChartingQueue {
         long workNanos;
 
         Job(int resumeAt) { this.resumeAt = resumeAt; }
+
+        void release() {
+            if (search != null) search.release();
+        }
 
         Result advance(ServerLevel level, Request request, long deadline, int steps) {
             Result cached = CACHE.get(request);
@@ -115,14 +125,27 @@ public final class ChartingQueue {
         }
     }
 
-    static void observe(Request request, ServerPlayer player, ItemStack stack, int cursor) {
-        JOBS.computeIfAbsent(request, ignored -> new Job(cursor)).carriers.add(new Carrier(player, stack));
+    static void observe(Request request, ServerPlayer player, ItemStack stack, int cursor, ChartWork work) {
+        if (!work.ready() && CACHE.containsKey(request)) return;
+        JOBS.computeIfAbsent(request, ignored -> new Job(cursor)).carriers.add(new Carrier(player, stack, work));
     }
 
     public static void tick(MinecraftServer server, long startOfTick) {
+        try {
+            process(server, startOfTick);
+        } finally {
+            ChartWork.endTick(server);
+        }
+    }
+
+    private static void process(MinecraftServer server, long startOfTick) {
         if (JOBS.isEmpty()) return;
         // Only stacks actually carried this tick can receive a result. No offline player references.
-        JOBS.values().removeIf(job -> job.carriers.isEmpty());
+        JOBS.values().removeIf(job -> {
+            if (!job.carriers.isEmpty()) return false;
+            job.release();
+            return true;
+        });
         long now = System.nanoTime();
         boolean busy = now - startOfTick >= 45_000_000L;
         long deadline = now + (busy ? 0 : BUDGET);
@@ -146,15 +169,28 @@ public final class ChartingQueue {
                         JOBS.put(request, job);
                     } else {
                         // Any other holders will get a cache hit on their next inventory tick.
-                        job.carriers.getFirst().deliver(level, request, result);
+                        for (var carrier : job.carriers) {
+                            if (carrier.work().ready() && carrier.slot() >= 0) {
+                                carrier.deliver(level, request, result);
+                                break;
+                            }
+                        }
                         LegendaryDungeons.LOGGER.debug("[Maps] Charted {} in {} us of server work, cache hit={}",
                                 request.destination(), job.workNanos / 1000, job.search == null);
+                    }
+                } catch (DungeonSearch.Unavailable | CancellationException | CompletionException ex) {
+                    LegendaryDungeons.LOGGER.debug("[Maps] Interrupted structure check for {}", request.destination(), ex);
+                    for (var carrier : job.carriers) {
+                        if (carrier.slot() >= 0) carrier.work().retry(carrier.player(), carrier.stack(),
+                                job.search == null ? job.resumeAt : job.search.cursor());
                     }
                 } catch (RuntimeException ex) {
                     LegendaryDungeons.LOGGER.warn("[Maps] Charting failed for {}", request.destination(), ex);
                     for (var carrier : job.carriers) {
-                        if (carrier.slot() >= 0) UnchartedMapItem.fail(carrier.player(), carrier.stack());
+                        if (carrier.slot() >= 0) carrier.work().fail(carrier.player(), carrier.stack(), "unavailable");
                     }
+                } finally {
+                    if (!JOBS.containsKey(request)) job.release();
                 }
                 if (System.nanoTime() >= deadline) break;
             }
@@ -166,7 +202,13 @@ public final class ChartingQueue {
     }
 
     public static void clear() {
+        JOBS.values().forEach(Job::release);
         JOBS.clear();
         CACHE.clear();
+    }
+
+    public static void stop() {
+        clear();
+        ChartWork.clear();
     }
 }

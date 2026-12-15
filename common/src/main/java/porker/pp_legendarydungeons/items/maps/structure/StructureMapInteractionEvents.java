@@ -17,6 +17,7 @@ import net.minecraft.world.item.component.CustomData;
 import porker.pp_legendarydungeons.LegendaryDungeons;
 import porker.pp_legendarydungeons.items.maps.profile.MapProfileService;
 import porker.pp_legendarydungeons.items.maps.charting.UnchartedMapItem;
+import porker.pp_legendarydungeons.items.maps.charting.ChartWork;
 
 import java.util.Optional;
 
@@ -65,10 +66,8 @@ public final class StructureMapInteractionEvents {
             Entity entity,
             InteractionHand hand
     ) {
-        if (!(entity instanceof ArmorStand holder)
-                || player.isSpectator()) {
-            return EventResult.pass();
-        }
+        if (player.isSpectator()) return EventResult.pass();
+        if (!(entity instanceof ArmorStand holder)) return ChartWork.interact(player, entity, hand);
 
         ItemStack displayedStack =
                 holder.getItemBySlot(EquipmentSlot.MAINHAND);

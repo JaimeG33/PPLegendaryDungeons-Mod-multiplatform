@@ -16,11 +16,12 @@
     "lootr.RubbleSyncMixin",
     "trades.NaturalWanderingTraderMixin",
     "maps.ChartChunkAccess",
+    "maps.FilledChartMixin",
     "worldgen.FixedJigsawRotationMixin",
     "worldgen.IceSpikeFeatureMixin",
     "worldgen.IcebergFeatureMixin"
   ],
-  "client": ["lootr.RubbleOverlayMixin"],
+  "client": ["lootr.RubbleOverlayMixin", "maps.ChartRenderMixin", "maps.ChartGlintMixin"],
   "server": [],
   "injectors": {
     "defaultRequire": 1

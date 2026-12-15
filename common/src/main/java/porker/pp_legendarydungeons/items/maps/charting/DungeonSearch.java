@@ -4,7 +4,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ChunkResult;
+import net.minecraft.server.level.ChunkLevel;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkAccess;
@@ -14,6 +16,7 @@ import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStruct
 import porker.pp_legendarydungeons.mixin.maps.ChartChunkAccess;
 
 import java.util.concurrent.CompletableFuture;
+import java.util.UUID;
 
 /**
  * One already-selected dungeon with one random-spread placement and skip_existing_chunks=false.
@@ -21,6 +24,13 @@ import java.util.concurrent.CompletableFuture;
  * structure to use for a different placement algorithm or a multi-structure tag.
  */
 final class DungeonSearch {
+    // The vanilla UNKNOWN ticket lasts just one tick. Keep only structure starts available
+    // while the future runs. Each independent job must release only its own ticket.
+    private static final TicketType<UUID> CHART = TicketType.create("pp_dungeon_chart", UUID::compareTo, 660);
+    private static final int START_LEVEL = ChunkLevel.byStatus(ChunkStatus.STRUCTURE_STARTS);
+    private final UUID ticketId = UUID.randomUUID();
+    private final ChartChunkAccess chunks;
+    private ChunkPos retained;
     private final ResourceLocation structureId;
     private final Structure structure;
     private final RandomSpreadStructurePlacement placement;
@@ -29,11 +39,11 @@ final class DungeonSearch {
     private final int limit;
     private CompletableFuture<ChunkResult<ChunkAccess>> pending;
     private long pendingSince;
-    private int unloads;
     private int index;
     private BlockPos found;
 
     DungeonSearch(ServerLevel level, UnchartedMapItem.Request request, int resumeAt) {
+        chunks = (ChartChunkAccess) level.getChunkSource();
         if (!level.getServer().getWorldData().worldGenOptions().generateStructures()) {
             throw new IllegalStateException("Structure generation is disabled");
         }
@@ -87,27 +97,38 @@ final class DungeonSearch {
                 source.z + dz * placement.spacing());
     }
 
+    void release() {
+        if (retained != null) {
+            chunks.ppLegendaryDungeons$distanceManager().removeTicket(CHART, retained, START_LEVEL, ticketId);
+            retained = null;
+        }
+        pending = null;
+    }
+
+    static final class Unavailable extends RuntimeException {
+        Unavailable(String reason) { super(reason); }
+    }
+
     /** At most one candidate or one nonblocking completion per call, on the server thread. */
     void step(ServerLevel level) {
         if (pending != null) {
             if (!pending.isDone()) {
                 if (level.getGameTime() - pendingSince > 600) {
-                    throw new IllegalStateException("Timed out waiting for structure starts");
+                    throw new Unavailable("Timed out waiting for structure starts");
                 }
                 return;
             }
-            ChunkAccess chunk = pending.getNow(null).orElse(null);
-            pending = null;
-            if (chunk == null) {
-                if (++unloads >= 3) throw new IllegalStateException("Structure start chunk unavailable");
-                return; // retry the same position if its temporary ticket expired
-            }
-            unloads = 0;
-            var start = chunk.getStartForStructure(structure);
-            if (start != null && start.isValid()) {
-                found = placement.getLocatePos(start.getChunkPos());
-            } else {
-                index++;
+            try {
+                ChunkAccess chunk = pending.getNow(null).orElse(null);
+                if (chunk == null) throw new Unavailable("Structure start chunk unavailable");
+                var start = chunk.getStartForStructure(structure);
+                if (start != null && start.isValid()) {
+                    found = placement.getLocatePos(start.getChunkPos());
+                } else {
+                    index++;
+                }
+            } finally {
+                release();
             }
             return;
         }
@@ -118,8 +139,9 @@ final class DungeonSearch {
             case START_PRESENT -> found = placement.getLocatePos(pos);
             case CHUNK_LOAD_NEEDED -> {
                 pendingSince = level.getGameTime();
-                pending = ((ChartChunkAccess) level.getChunkSource())
-                        .ppLegendaryDungeons$requestChunk(pos.x, pos.z, ChunkStatus.STRUCTURE_STARTS, true);
+                chunks.ppLegendaryDungeons$distanceManager().addTicket(CHART, pos, START_LEVEL, ticketId);
+                retained = pos;
+                pending = chunks.ppLegendaryDungeons$requestChunk(pos.x, pos.z, ChunkStatus.STRUCTURE_STARTS, true);
             }
         }
     }

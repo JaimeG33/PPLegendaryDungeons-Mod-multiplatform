@@ -1,15 +1,18 @@
 package porker.pp_legendarydungeons.items.maps.charting;
 
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemLore;
 import porker.pp_legendarydungeons.items.maps.MapCoordinateHelper;
+import porker.pp_legendarydungeons.items.maps.MapCoordinates;
 import porker.pp_legendarydungeons.items.maps.MapGimmickData;
 import porker.pp_legendarydungeons.items.maps.MapLoreEntry;
 import porker.pp_legendarydungeons.items.maps.MapLoreGimmick;
@@ -27,6 +30,9 @@ import java.util.Optional;
 /** A confirmed destination never needs another locate to recover missing text after a reload. */
 public final class MapTooltip {
     public static final String PENDING = "pp_map_text_pending";
+    // The original map ID survives vanilla copying and locking. Only newly self-charted
+    // dungeon maps carry this marker, so existing completed maps remain unchanged.
+    public static final String HIDDEN = "pp_chart_hidden_origin";
     static final String STRUCTURE = "pp_map_structure";
     private static final String START = "pp_chart_text_start";
     private static final String LENGTH = "pp_chart_text_length";
@@ -45,10 +51,54 @@ public final class MapTooltip {
         return matches.size() == 1 ? Optional.of(matches.getFirst()) : Optional.empty();
     }
 
+    private static void appendEstimate(List<Component> lines, Optional<MapCoordinates> coordinates, boolean hidden) {
+        if (!hidden) {
+            MapLoreGimmick.appendCoordinates(lines, coordinates);
+            return;
+        }
+        lines.add(Component.empty());
+        for (String key : List.of("uncertain", "expert_hint")) {
+            lines.add(UnchartedMapItem.message(key).copy().withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+        }
+    }
+
+    /** Replace only the hint. No locate, map allocation or metadata lookup on an upgrade. */
+    static boolean reveal(ItemStack stack, CompoundTag data) {
+        var coordinates = MapCoordinateHelper.getStoredCoordinates(data);
+        if (!data.contains(HIDDEN) || coordinates.isEmpty()) return false;
+        var lines = new ArrayList<>(stack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines());
+        int first = -1;
+        for (int i = 0; i + 1 < lines.size(); i++) {
+            if (isHint(lines.get(i), "uncertain") && isHint(lines.get(i + 1), "expert_hint")) {
+                first = i;
+                break;
+            }
+        }
+        if (first < 0) return false;
+        var estimate = new ArrayList<Component>();
+        MapLoreGimmick.appendCoordinates(estimate, coordinates);
+        // The separator and any provisional text range stay in place.
+        lines.set(first, estimate.get(1));
+        lines.set(first + 1, estimate.get(2));
+        stack.set(DataComponents.LORE, new ItemLore(lines));
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+            tag.remove(HIDDEN);
+            tag.putBoolean(MapGimmickData.COORDS_REVEALED_KEY, true);
+            UnchartedMapItem.clearProgress(tag);
+        });
+        return true;
+    }
+
+    private static boolean isHint(Component line, String key) {
+        return line.getContents() instanceof TranslatableContents text
+                && text.getKey().equals(UnchartedMapItem.translationKey(key));
+    }
+
     public static boolean finish(ServerLevel level, ItemStack stack, CompoundTag data) {
         var coordinates = MapCoordinateHelper.getStoredCoordinates(data);
         if (coordinates.isEmpty()) return false;
 
+        boolean hidden = data.contains(HIDDEN);
         // Reuse the existing formatters. Replace only our provisional lines on metadata recovery.
         var addition = new ArrayList<Component>();
         boolean complete;
@@ -57,15 +107,16 @@ public final class MapTooltip {
             var group = RandomMapRegistry.getGroup(data.getString(RandomMapGimmickData.GROUP_KEY));
             target = group.flatMap(g -> identify(level, data, g));
             complete = target.isPresent();
-            RandomMapLoreGimmick.appendLines(addition, group.orElseGet(() -> new RandomMapGroup(
-                    "", stack.getHoverName().getString(), List.of(), List.of())), target, coordinates);
+            RandomMapLoreGimmick.appendDescription(addition, group.orElseGet(() -> new RandomMapGroup(
+                    "", stack.getHoverName().getString(), List.of(), List.of())), target);
         } else {
             target = Optional.empty();
             var entry = MapLoreRegistry.get(data.getString(MapGimmickData.MAP_TARGET_KEY));
             complete = entry.isPresent();
-            MapLoreGimmick.appendLines(addition, entry.orElseGet(() -> new MapLoreEntry(
-                    "", List.of(UnchartedMapItem.message("missing")))), coordinates);
+            addition.addAll(entry.orElseGet(() -> new MapLoreEntry(
+                    "", List.of(UnchartedMapItem.message("missing")))).descriptionLines());
         }
+        appendEstimate(addition, coordinates, hidden);
         var lines = new ArrayList<Component>(stack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines());
         int start = data.contains(START) ? data.getInt(START) : lines.size();
         int previous = data.getInt(LENGTH);
@@ -74,7 +125,7 @@ public final class MapTooltip {
         if (lines.size() - previous + addition.size() > ItemLore.MAX_LINES) {
             // An oversized pack description must not cost the player their coordinates.
             addition.clear();
-            MapLoreGimmick.appendCoordinates(addition, coordinates);
+            appendEstimate(addition, coordinates, hidden);
             if (lines.size() - previous + addition.size() > ItemLore.MAX_LINES) return false;
             complete = false;
         }
@@ -84,7 +135,7 @@ public final class MapTooltip {
         stack.set(DataComponents.LORE, new ItemLore(lines));
         boolean resolved = complete;
         CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
-            tag.putBoolean(MapGimmickData.COORDS_REVEALED_KEY, true);
+            tag.putBoolean(MapGimmickData.COORDS_REVEALED_KEY, !hidden);
             if (resolved) {
                 tag.remove(PENDING);
                 target.ifPresent(hit -> {

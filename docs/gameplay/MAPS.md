@@ -3,15 +3,37 @@
 ## Finding a dungeon
 
 New Sky Pillar Explorer Maps and Random Legendary Dungeon Maps start uncharted.
-Hold one in your main hand and right-click a cartography table. No material is
-consumed. Keep the map anywhere in your player inventory while you explore.
-The table can be left immediately.
+Hold one in your main hand and right-click a table or an expert. No materials
+or emeralds are required. Keep the map in your inventory while you explore.
+
+| Who deciphers the map | How work starts | Tooltip | XP levels |
+|---|---|---|---|
+| You | Use a cartography table | Hint to seek an expert | 5 |
+| Wandering trader | Ask any available wandering trader | Approximate X and Z | 10 |
+| Cartographer | Ask an available adult cartographer who can reach their claimed table | Approximate X and Z | 15 |
+
+A cartographer can help outside normal work hours while awake, safe and
+available. Follow the floating map to see where they go. If they cannot reach
+their table within about 30 seconds, clear the path or ask another expert.
+Once they begin work, you can leave. Losing the table or expert after that
+point does not change the reward or coordinate visibility.
+
+The carried map glints while the request is active. Look directly at the
+floating map above the table or expert for its status. Nearby players can
+hear the work. Even a known destination takes about three seconds.
+
+Take a self-charted map to either expert to reveal its saved estimate without
+a second search. A trader adds 5 levels, a cartographer adds 10. The player
+carrying the map when work finishes gets the levels. Copies can be deciphered
+independently, but only the first upgrade of the original map or its copies
+grants the extra levels.
 
 The destination search starts from the original loot location and dimension.
 Returning home, passing the map to a friend, using another table or changing
 dimensions cannot reroll it. A stored or dropped map pauses. A carried map
-resumes automatically after pickup, login or server restart. If the search
-fails, keep the item and use it on a table again to retry.
+resumes automatically after pickup, login or server restart. If a distant
+chunk becomes unavailable, the search retries after one second and then two
+seconds. After three unsuccessful attempts, use the map again to retry.
 
 The finished item is a normal filled explorer map with a terrain outline,
 a target X and player tracking. The approximate coordinates in the tooltip
@@ -39,7 +61,8 @@ Use matching seeds, datapacks and discovery positions on Fabric and NeoForge.
    `/loot give @s loot pp_legendarydungeons:maps/random/find_random_dungeon`.
    Neither should search on acquisition. Travel far away and click a table
    with each. Check the same original destination, two map IDs, preview,
-   tracking, X, rarity, descriptions, styling and approximate coordinates.
+   tracking, X, rarity, descriptions, styling, expert hint and 5 levels each.
+   Check that the estimate stays hidden after the inventory scan and reload.
    Check normal cartography with another item.
 2. Compare the same seed against the previous version in a separate world
    copy. Verify tower position, ceiling clearance, rotation, connected pieces
@@ -59,3 +82,13 @@ Use matching seeds, datapacks and discovery positions on Fabric and NeoForge.
    map after changing dimensions. Compare slow server ticks during acquisition,
    first charting and repeated requests. Enable debug logging for `[Maps]`
    timings separately from normal play measurements.
+6. Compare a fresh trader search (+10) and cartographer search (+15) with
+   upgrades of two different table maps (+5 and +10). Check levels with
+   `/experience query @s levels`. Verify the original map ID and estimate
+   survive an upgrade. Try upgrading a copy after restart and check for zero
+   additional XP. Try clicking the expert repeatedly during work.
+7. Test a blocked workstation for 30 seconds, a broken workstation, a busy
+   cartographer, a wandering trader without a table and a departing expert.
+   Check trading still works with an ordinary item. With a second player,
+   check the floating map, sighted label, glint, nearby sounds, removal on
+   completion or pause, and simultaneous table and expert searches.

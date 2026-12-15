@@ -61,6 +61,6 @@ public final class ServerTickScheduler {
      */
     public static void reset() {
         tickCount = 0L;
-        ChartingQueue.clear();
+        ChartingQueue.stop();
     }
 }

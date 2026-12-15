@@ -27,6 +27,7 @@ public final class ItemGimmickService {
             return false;
         }
 
+        if (customData.contains(MapTooltip.HIDDEN) && !customData.contains(MapTooltip.PENDING)) return false;
         CompoundTag tag = customData.copyTag();
 
         if (tag.contains(MapTooltip.PENDING)) return MapTooltip.finish(context.player().serverLevel(), stack, tag);

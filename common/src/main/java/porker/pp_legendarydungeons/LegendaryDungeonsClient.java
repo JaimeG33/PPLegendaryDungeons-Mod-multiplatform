@@ -5,6 +5,7 @@ import net.minecraft.client.renderer.RenderType;
 import porker.pp_legendarydungeons.setup.ModBlocks;
 import porker.pp_legendarydungeons.client.animated_blocks.AnimatedBlockEntityRenderers;
 import porker.pp_legendarydungeons.dungeon_rules.client.DungeonRuleClientNetworking;
+import porker.pp_legendarydungeons.client.maps.ChartEffects;
 
 /**
  * Loader-neutral client initialization boundary.
@@ -27,5 +28,6 @@ public final class LegendaryDungeonsClient {
         ModBlocks.RUBBLE_PILES.forEach(pile -> RenderTypeRegistry.register(RenderType.cutout(), pile.block().get()));
         AnimatedBlockEntityRenderers.register();
         DungeonRuleClientNetworking.register();
+        ChartEffects.register();
     }
 }

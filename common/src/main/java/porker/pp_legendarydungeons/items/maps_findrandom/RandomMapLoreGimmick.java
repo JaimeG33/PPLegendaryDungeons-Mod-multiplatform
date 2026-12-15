@@ -211,6 +211,12 @@ public final class RandomMapLoreGimmick {
 
     public static void appendLines(List<Component> lines, RandomMapGroup group,
                                    Optional<RandomMapTarget> resolvedTarget, Optional<MapCoordinates> coordinates) {
+        appendDescription(lines, group, resolvedTarget);
+        MapLoreGimmick.appendCoordinates(lines, coordinates);
+    }
+
+    public static void appendDescription(List<Component> lines, RandomMapGroup group,
+                                         Optional<RandomMapTarget> resolvedTarget) {
         lines.add(Component.literal(group.displayName())
                 .withStyle(ChatFormatting.GOLD));
         lines.addAll(group.fallbackDescriptionLines());
@@ -229,7 +235,5 @@ public final class RandomMapLoreGimmick {
             lines.add(Component.literal("Specific destination could not be identified.")
                     .withStyle(ChatFormatting.DARK_GRAY));
         }
-
-        MapLoreGimmick.appendCoordinates(lines, coordinates);
     }
 }

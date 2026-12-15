@@ -50,6 +50,7 @@ public final class ExplorationMaps {
     public static void register() {
         ITEMS.register();
         FUNCTIONS.register();
+        ChartEffectPayload.registerServer();
         InteractionEvent.RIGHT_CLICK_BLOCK.register((player, hand, pos, face) -> {
             ItemStack stack = player.getItemInHand(hand);
             if (hand != InteractionHand.MAIN_HAND || player.isSpectator() || !stack.is(CHART.get())
@@ -57,7 +58,7 @@ public final class ExplorationMaps {
                 return EventResult.pass();
             }
             if (player instanceof ServerPlayer serverPlayer) {
-                UnchartedMapItem.activate(serverPlayer, stack);
+                ChartWork.atTable(serverPlayer, stack, pos);
             }
             return EventResult.interruptTrue();
         });

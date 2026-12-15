@@ -154,6 +154,12 @@ second. Structure-start futures are polled without waiting. The latest search
 checkpoint is saved every 32 rejected candidates and at success. After a pause
 up to 31 checks may repeat and unfinished previews are redrawn.
 
+Each pending check holds its own temporary ticket at `STRUCTURE_STARTS`.
+An unavailable, interrupted or timed-out chunk retries at the same candidate
+after 20 and 40 ticks. An invalid tag or unsupported placement fails directly.
+The method, expert, workstation and retry count belong to the carried item
+under `pp_chart_work`. They are excluded from the shared search cache key.
+
 Identical active requests share work. Up to 64 successful results are cached
 per server session, with independent saved maps for each item. Server stop and
 metadata reload clear jobs and cached results. The ordinary random tables and
@@ -161,6 +167,14 @@ charted maps keep `pp_map_structure` for matching against each target's tag.
 Missing or ambiguous metadata retains the working map and coordinates.
 `pp_map_text_pending` lets the inventory pass replace provisional lines when
 the definitions are restored, without repeating a structure search.
+
+New self-charted maps store their original map ID in `pp_chart_hidden_origin`.
+The saved `pp_target_x` and `pp_target_z` remain available while the tooltip
+shows an expert hint. The inventory scan honors this marker even during
+metadata recovery. Expert improvements replace the two translated hint lines,
+preserve other lore and remove the marker. The overworld saved data
+`pp_legendarydungeons_chart_rewards` records original IDs that have received
+an upgrade reward, including upgrades through copied or locked maps.
 
 ## Legacy random-map retries
 

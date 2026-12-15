@@ -24,9 +24,9 @@ import java.util.List;
 /** The stack is the save record. Trading, dropping and storing it require no owner database. */
 public final class UnchartedMapItem extends Item {
     static final String REQUEST = "pp_dungeon_chart";
-    static final String ACTIVE = "pp_charting";
+    public static final String ACTIVE = "pp_charting";
     private static final String FAILED = "pp_chart_failed";
-    private static final String CURSOR = "pp_chart_cursor";
+    static final String CURSOR = "pp_chart_cursor";
 
     public UnchartedMapItem() {
         super(new Properties().stacksTo(1));
@@ -73,45 +73,25 @@ public final class UnchartedMapItem extends Item {
                 && Request.read(stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag()) != null;
     }
 
-    static void activate(ServerPlayer player, ItemStack stack) {
-        if (!isPrepared(stack)) {
-            player.displayClientMessage(message("invalid"), true);
-            return;
-        }
-        if (stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).contains(ACTIVE)) {
-            player.displayClientMessage(message("active"), true);
-            return;
-        }
-        CustomData.update(DataComponents.CUSTOM_DATA, stack, data -> {
-            data.remove(FAILED);
-            data.putBoolean(ACTIVE, true);
-        });
-        player.displayClientMessage(message("active"), true);
+    static String translationKey(String key) {
+        return "item.pp_legendarydungeons.uncharted_dungeon_map." + key;
     }
 
-    static Component message(String key) {
-        return Component.translatable("item.pp_legendarydungeons.uncharted_dungeon_map." + key);
+    public static Component message(String key) {
+        return Component.translatable(translationKey(key));
     }
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         CustomData data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
-        String status = data.contains(ACTIVE) ? "active" : data.contains(FAILED) ? "failed" : "hint";
+        String status = data.contains(ChartWork.WAITING) ? "waiting" :
+                data.contains(ACTIVE) ? "active" : data.contains(FAILED) ? "failed" : "hint";
         lines.add(message(status).copy().withStyle(ChatFormatting.YELLOW));
     }
 
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
-        if (!(entity instanceof ServerPlayer player)) return;
-        var data = stack.get(DataComponents.CUSTOM_DATA);
-        if (data == null || !data.contains(ACTIVE)) return;
-        CompoundTag tag = data.copyTag();
-        Request request = Request.read(tag);
-        if (request == null) {
-            fail(player, stack);
-            return;
-        }
-        ChartingQueue.observe(request, player, stack, Math.max(0, tag.getInt(CURSOR)));
+        if (entity instanceof ServerPlayer player) ChartWork.observe(player, stack);
     }
 
     static void checkpoint(ItemStack stack, int cursor) {
@@ -122,13 +102,15 @@ public final class UnchartedMapItem extends Item {
         data.remove(CURSOR);
         data.remove(ACTIVE);
         data.remove(FAILED);
+        data.remove(ChartWork.WORK);
+        data.remove(ChartWork.WAITING);
     }
 
-    static void fail(ServerPlayer player, ItemStack stack) {
+    static void fail(ServerPlayer player, ItemStack stack, String reason) {
         CustomData.update(DataComponents.CUSTOM_DATA, stack, data -> {
             clearProgress(data);
-            data.putBoolean(FAILED, true);
+            if (stack.is(ExplorationMaps.CHART.get())) data.putBoolean(FAILED, true);
         });
-        player.displayClientMessage(message("failed"), true);
+        player.displayClientMessage(message(reason), true);
     }
 }
