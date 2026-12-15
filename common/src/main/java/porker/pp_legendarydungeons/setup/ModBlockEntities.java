@@ -4,6 +4,7 @@ import dev.architectury.registry.registries.DeferredRegister;
 import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import porker.pp_legendarydungeons.moves.MoveController;
 import porker.pp_legendarydungeons.LegendaryDungeons;
 import porker.pp_legendarydungeons.blocks.entity.DungeonRuleParentBlockEntity;
 import porker.pp_legendarydungeons.blocks.entity.DungeonRuleZoneBlockEntity;
@@ -53,6 +54,10 @@ public final class ModBlockEntities {
                             )
                             .build(null)
             );
+
+    public static final RegistrySupplier<BlockEntityType<MoveController>> MOVE_CONTROLLER =
+            BLOCK_ENTITY_TYPES.register("move_controller", () -> BlockEntityType.Builder
+                    .of(MoveController::new, ModBlocks.MOVE_CONTROLLER.get()).build(null));
 
     private static boolean registered = false;
 
