@@ -1,25 +1,25 @@
 package porker.pp_legendarydungeons.setup;
 
-import java.util.List;
 import dev.architectury.registry.registries.DeferredRegister;
 import dev.architectury.registry.registries.RegistrySupplier;
-import net.minecraft.core.registries.Registries;
+import java.util.List;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.BrushableBlock;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BrushableBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import porker.pp_legendarydungeons.LegendaryDungeons;
-import porker.pp_legendarydungeons.moves.MoveControllerBlock;
+import porker.pp_legendarydungeons.blocks.CrystalRubbleBlock;
 import porker.pp_legendarydungeons.blocks.SuspiciousStoneBlock;
 import porker.pp_legendarydungeons.blocks.animated_blocks.crystal_heart.CrystalHeartBlock;
 import porker.pp_legendarydungeons.blocks.dungeon_rules.DungeonRuleParentBlock;
 import porker.pp_legendarydungeons.blocks.dungeon_rules.DungeonRuleZoneBlock;
+import porker.pp_legendarydungeons.moves.MoveControllerBlock;
 
 /**
  * Shared Architectury registration for the dungeon controller blocks, animated
@@ -111,11 +111,18 @@ public final class ModBlocks {
                     )
             );
 
+    public static final RegistrySupplier<Block> DEPLETED_RUBBLE = BLOCKS.register("depleted_rubble_pile",
+            () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.GRAVEL).noOcclusion().noLootTable()));
+    public static final RegistrySupplier<BlockItem> DEPLETED_RUBBLE_ITEM = ITEMS.register("depleted_rubble_pile",
+            () -> new BlockItem(DEPLETED_RUBBLE.get(), new Item.Properties()));
+
     public record RubblePile(String id, String table, RegistrySupplier<BrushableBlock> block,
                              RegistrySupplier<BlockItem> item) {}
 
+    public static final RubblePile CRYSTAL_RUBBLE = rubble("crystal_rubble_pile", "dig_standard_rubble");
+    // Old blocks and items still resolve in saves. New builds use one block with a LootTable.
     public static final List<RubblePile> RUBBLE_PILES = List.of(
-            rubble("crystal_rubble_pile", "dig_standard_rubble"),
+            CRYSTAL_RUBBLE,
             rubble("rare_crystal_rubble_pile", "dig_standard_rubble2"),
             rubble("secret_crystal_rubble_pile", "dig_secret_rubble"),
             rubble("royal_crystal_rubble_pile", "dig_royal_rubble")
@@ -123,10 +130,7 @@ public final class ModBlocks {
 
     private static RubblePile rubble(String id, String archaeology) {
         String table = LegendaryDungeons.MOD_ID + ":dungeons/crystal_caves/" + archaeology;
-        RegistrySupplier<BrushableBlock> block = BLOCKS.register(id, () -> new BrushableBlock(
-                Blocks.GRAVEL, SoundEvents.BRUSH_GRAVEL, SoundEvents.BRUSH_GRAVEL_COMPLETED,
-                BlockBehaviour.Properties.ofFullCopy(Blocks.SUSPICIOUS_GRAVEL).noOcclusion().noLootTable()
-        ));
+        RegistrySupplier<BrushableBlock> block = BLOCKS.register(id, CrystalRubbleBlock::new);
         // Set the default on the item only. Never reset partially excavated blocks on load.
         RegistrySupplier<BlockItem> item = ITEMS.register(id, () -> {
             CompoundTag data = new CompoundTag();

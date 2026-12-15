@@ -26,6 +26,7 @@ public final class LegendaryDungeonsClient {
 
         initialized = true;
         ModBlocks.RUBBLE_PILES.forEach(pile -> RenderTypeRegistry.register(RenderType.cutout(), pile.block().get()));
+        RenderTypeRegistry.register(RenderType.cutout(), ModBlocks.DEPLETED_RUBBLE.get());
         AnimatedBlockEntityRenderers.register();
         DungeonRuleClientNetworking.register();
         ChartEffects.register();

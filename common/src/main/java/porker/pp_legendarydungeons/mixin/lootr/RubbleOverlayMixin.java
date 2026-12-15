@@ -14,7 +14,9 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import porker.pp_legendarydungeons.blocks.CrystalRubbleBlock;
 import porker.pp_legendarydungeons.compat.lootr.RubbleAppearance;
+import porker.pp_legendarydungeons.setup.ModBlocks;
 
 /** Draw only the static shell around Lootr's own gravel, after normal distance culling. */
 @Mixin(BlockEntityRenderDispatcher.class)
@@ -23,12 +25,16 @@ public abstract class RubbleOverlayMixin {
     private static void ppLegendaryDungeons$drawRubble(BlockEntityRenderer<?> renderer, BlockEntity entity,
                                                        float partialTick, PoseStack poses,
                                                        MultiBufferSource buffers, CallbackInfo callback) {
-        if (!(entity instanceof RubbleAppearance appearance) || appearance.ppLegendaryDungeons$rubblePile() == null
-                || entity.getLevel() == null) {
-            return;
-        }
-        var state = appearance.ppLegendaryDungeons$rubblePile().block().get().defaultBlockState();
-        var model = Minecraft.getInstance().getBlockRenderer().getBlockModel(state);
+        if (!(entity instanceof RubbleAppearance appearance) || entity.getLevel() == null) return;
+        // Older converted piles only have the archaeology-table hint in their update tag.
+        var host = entity.getBlockState();
+        if (!(host.hasProperty(CrystalRubbleBlock.RUBBLE) && host.getValue(CrystalRubbleBlock.RUBBLE))
+                && appearance.ppLegendaryDungeons$rubblePile() == null) return;
+        var client = Minecraft.getInstance();
+        boolean depleted = client.player != null && appearance.hasClientOpened(client.player);
+        var state = depleted ? ModBlocks.DEPLETED_RUBBLE.get().defaultBlockState()
+                : ModBlocks.CRYSTAL_RUBBLE.block().get().defaultBlockState();
+        var model = client.getBlockRenderer().getBlockModel(state);
         var vertices = buffers.getBuffer(Sheets.cutoutBlockSheet());
         int light = LevelRenderer.getLightColor(entity.getLevel(), entity.getBlockPos().above());
         // The model uses its particle sprite for the central gravel cube, with

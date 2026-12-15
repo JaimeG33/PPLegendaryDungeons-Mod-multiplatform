@@ -1,31 +1,21 @@
-# A · Crystal Rubble Pile
+# Crystal rubble for builders
 
-Built on 2fe62b2 in codex/crystal-a. No context compaction observed. Static review only. No builds, automated tests, Minecraft launches or edits to existing structure or worldgen assets.
+Creative offers one lit, brushable Crystal Rubble Pile and one unlit, decorative Depleted Rubble Pile. Both have the same stone shell and a single center block for collision. Leave a 3 x 3 footprint on solid ground. The crystals and slabs are model geometry.
 
-## What changed
-
-* The creative tab includes four independently placeable piles. Each BrushableBlock uses vanilla gravel sounds, falling, brush progress, reset, item reveal, ejection and conversion to ordinary gravel.
-* A narrow BlockEntityType.isValid mixin permits the vanilla brushable entity on this extra block. No custom entity loop, display entities or armor stands are needed.
-* One baked model combines two slabs, three deepslate rocks, two amethyst clusters, a bud and a central brushable cube. The middle rock is centered at 110% scale to conceal the gravel through all four dust stages. The large bud points out from the east face. Rare, Secret and Royal show the template ore positions as thin emerald, Dusk Stone and diamond details. No terrain is replaced. Secret and Royal have a north-facing cluster and different rock offsets.
-* This is the amethyst prototype. The decorative edges have no collision, drops or individual interactions. Leave a clear 3×3 footprint on solid ground to avoid clipping. Aim the brush at the top center.
-
-## Manual checks for both loaders
-
-Give yourself a pile or use the mod tab. The commands below give Common, Rare, Secret and Royal in order. Each item carries its own default archaeology table. The original common ID still works. Use the item for placement, since a bare /setblock bypasses item defaults.
+The creative pile defaults to Common. These presets give Common, Rare, Secret and Royal in order, followed by the empty decoration. Existing tier-specific block IDs are retained for saves.
 
 ```mcfunction
 /give @s pp_legendarydungeons:crystal_rubble_pile
-/give @s pp_legendarydungeons:rare_crystal_rubble_pile
-/give @s pp_legendarydungeons:secret_crystal_rubble_pile
-/give @s pp_legendarydungeons:royal_crystal_rubble_pile
-/give @s minecraft:brush
+/give @s pp_legendarydungeons:crystal_rubble_pile[minecraft:block_entity_data={id:"minecraft:brushable_block",LootTable:"pp_legendarydungeons:dungeons/crystal_caves/dig_standard_rubble2"}]
+/give @s pp_legendarydungeons:crystal_rubble_pile[minecraft:block_entity_data={id:"minecraft:brushable_block",LootTable:"pp_legendarydungeons:dungeons/crystal_caves/dig_secret_rubble"}]
+/give @s pp_legendarydungeons:crystal_rubble_pile[minecraft:block_entity_data={id:"minecraft:brushable_block",LootTable:"pp_legendarydungeons:dungeons/crystal_caves/dig_royal_rubble"}]
+/give @s pp_legendarydungeons:depleted_rubble_pile
 ```
 
-1. Check the rock silhouette, crystal transparency and alignment on the floor. Inspect from several sides and across a chunk boundary.
-2. Brush halfway, pause until reset, unload and return, then finish. Check item reveal, one reward and ordinary gravel left behind. Confirm another player cannot reclaim the shared reward. Breaking an untouched pile should grant no archaeology reward.
-3. Repeat for each tier. Check the geode emerges through the cover during brushing. A alone uses historical fragments. With B merged expect the matching geodes.
-4. Confirm ordinary suspicious gravel and sand still brush correctly.
+When using a structure block, load `pp_legendarydungeons:dungeon/specific/crystal_caves/details/royal_rubble_pile` or its `details/arp/royal_rubble_pile` counterpart. The four filenames in each folder are `standard_rubble_pile1`, `standard_rubble_pile2`, `secret_rubble_pile` and `royal_rubble_pile`. Each preserves its original jigsaw and loot table. No entities are needed.
 
-## Lootr
+## Manual checks on both loaders
 
-See [F](F.md) for conversion and multiplayer checks. A custom `minecraft:block_entity_data` component with `id:"minecraft:brushable_block"` and `LootTable` overrides the item default. After Lootr conversion the appearance follows the selected table.
+1. In a dark room, verify light level 8 at a fresh pile. Compare it with the unlit decoration. Check the models for duplicate slabs or exposed ore.
+2. Without Lootr conversion, brush the center halfway, let progress reset, then finish. Expect one matching geode, no crystals and no emitted light. Verify that reloading the chunk leaves the same empty pile and brushing it again yields nothing.
+3. Repeat with each tier and check that ordinary suspicious gravel still behaves normally. For converted piles, follow [the Lootr checks](F.md).

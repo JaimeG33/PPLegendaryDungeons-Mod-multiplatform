@@ -1,6 +1,6 @@
 # Crystal Caves prototype • maintainer handoff
 
-Use `codex/crystal-integration` for all six workstreams together. The update is available through items and blocks for manual placement. Existing structure templates, pools, structure sets and worldgen definitions are untouched. Natural cave generation remains disabled. No game launch, build or automated test was performed.
+The main branch includes the six prototype systems. The eight rubble detail templates use the new shared model. Their original NBT files are [archived outside the runtime resources](legacy_rubble/). Natural cave generation remains disabled.
 
 ## Client setup
 
@@ -15,10 +15,12 @@ In a disposable area on either loader, leave three by three blocks of clear spac
 ```mcfunction
 /give @s pp_legendarydungeons:crystal_rubble_pile
 /give @s minecraft:brush
-/give @s pp_legendarydungeons:royal_crystal_rubble_pile
+/give @s pp_legendarydungeons:crystal_rubble_pile[minecraft:block_entity_data={id:"minecraft:brushable_block",LootTable:"pp_legendarydungeons:dungeons/crystal_caves/dig_royal_rubble"}]
 ```
 
-In Survival, expect one common or royal geode respectively. Use it away from the pile to receive treasure and salvage. Without conversion, the excavation is shared and leaves gravel. With Lootr, verify the actual conversion first, then brush with two players. A converted pile's shell is tied to the four archaeology tables. The first person to pick up the ejected item may differ from the person who brushed it.
+In Survival, expect one common or royal geode respectively. Use it away from the pile for treasure and salvage. Shared excavation leaves unlit rocks. A Lootr-converted pile stays lit and shows rocks only to players whose claim Lootr marks as opened. The first person to pick up the ejected item may differ from the person who brushed it. See [builder presets](A.md) and [multiplayer checks](F.md).
+
+Gradle generates temporary inventory art during common resource processing. Suspicious Stone uses a checkerboard, and the move controller uses bedrock. Four geode images have red backgrounds. The two opaque rule icons have red frames. PNGs ending in `_legacy.png` are the original sources. To retire a red marker, add a final PNG at the same path without `_legacy`.
 
 ## First Dig passage
 
