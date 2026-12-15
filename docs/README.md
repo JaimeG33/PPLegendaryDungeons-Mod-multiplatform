@@ -30,7 +30,7 @@ Run a full release build from the repository root:
 | Java | `21` |
 | Cobblemon | `1.8.4+1.21.1` |
 | Development Mega Showdown | `1.3.3+1.8.4+1.21.1-release` |
-| Loader-accepted Mega Showdown | `>=1.3.0 <1.4.0` |
+| Loader-accepted Mega Showdown | `>=1.3.0 <1.5.0` ([1.4 verification pending](COMPATIBILITY.md)) |
 | Architectury API | `13.0.8` |
 | Fabric Loader | `0.17.3` |
 | Fabric API | `0.116.7+1.21.1` |

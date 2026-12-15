@@ -2,7 +2,7 @@
 
 December 15, 2026 · Minecraft 1.21.1 · Fabric and NeoForge
 
-**Recommendation.** Keep the development environment reproducible with exact versions. Allow players to choose compatible patch releases. The main candidate for broader support is Mega Showdown 1.4. The version changes below are proposals only.
+**Implementation update.** The build now pins Architectury Loom 1.11.458 and Architectury Plugin 3.4.164. Fabric declares Java 21 and Loader 0.17.2 as minimums. Both manifests admit Mega Showdown 1.4 for [manual verification](../RELEASE_CHECKLIST.md). Development stays on 1.3.3. The original review follows.
 
 ## Player requirements
 

@@ -1,4 +1,17 @@
-# Release Checklist — 1.1.3
+# Release checklist
+
+## Crystal Caves dependency checks
+
+- Refresh Gradle with Architectury Loom 1.11.458 and Architectury Plugin 3.4.164.
+- Check the packaged Fabric manifest for Java `>=21` and Fabric Loader `>=0.17.2`.
+  Check Mega Showdown for `>=1.3.0 <1.5.0` on Fabric and `[1.3.0,1.5.0)` on NeoForge.
+- On each loader, compare Cobblemon 1.8.4 with Mega Showdown 1.3.3 and
+  [the matching 1.4 build](COMPATIBILITY.md) in separate runs. Check startup,
+  world load, dungeon loot, maps, trades, Dig and multiplayer brushing.
+  Record results before advertising 1.4 compatibility.
+- Retain the 1.8.2 and 1.3.0 hotfix pair below for regression checks.
+
+# Archived release checklist — 1.1.3
 
 ## Publication scope
 
