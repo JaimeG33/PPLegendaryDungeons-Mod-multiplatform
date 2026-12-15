@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "pp_legendarydungeons:loose_rubble",
     "minecraft:decorated_pot",
     "minecraft:torch",
     "minecraft:wall_torch",
