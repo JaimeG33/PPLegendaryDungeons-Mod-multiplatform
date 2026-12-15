@@ -9,6 +9,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import porker.pp_legendarydungeons.LegendaryDungeons;
+import porker.pp_legendarydungeons.moves.MoveControllerBlock;
 import porker.pp_legendarydungeons.blocks.SuspiciousStoneBlock;
 import porker.pp_legendarydungeons.blocks.animated_blocks.crystal_heart.CrystalHeartBlock;
 import porker.pp_legendarydungeons.blocks.dungeon_rules.DungeonRuleParentBlock;
@@ -111,6 +112,12 @@ public final class ModBlocks {
 
     public static final RegistrySupplier<BlockItem> SUSPICIOUS_STONE_ITEM =
             ITEMS.register("suspicious_stone", () -> new BlockItem(SUSPICIOUS_STONE.get(), new Item.Properties()));
+
+    public static final RegistrySupplier<MoveControllerBlock> MOVE_CONTROLLER =
+            BLOCKS.register("move_controller", () -> new MoveControllerBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BEDROCK).noLootTable()));
+
+    public static final RegistrySupplier<BlockItem> MOVE_CONTROLLER_ITEM =
+            ITEMS.register("move_controller", () -> new BlockItem(MOVE_CONTROLLER.get(), new Item.Properties()));
 
     private static boolean registered = false;
 

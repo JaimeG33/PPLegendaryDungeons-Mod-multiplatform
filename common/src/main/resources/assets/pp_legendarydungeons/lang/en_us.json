@@ -1,11 +1,15 @@
 
 {
+  "block.pp_legendarydungeons.move_controller": "Environmental Move Controller",
+  "move.pp_legendarydungeons.hint": "Send out a Pok√©mon with Dig near the dust, or bring one close and interact with an empty hand.",
+  "move.pp_legendarydungeons.start": "%s, use Dig!",
+  "move.pp_legendarydungeons.unavailable": "This passage is not ready.",
   "block.pp_legendarydungeons.dungeon_rule_parent": "Dungeon Rule Parent",
   "block.pp_legendarydungeons.dungeon_rule_zone": "Dungeon Rule Zone",
   "block.pp_legendarydungeons.crystal_heart": "Crystal Heart A",
   "block.pp_legendarydungeons.crystal_heart_b": "Crystal Heart B",
   "block.pp_legendarydungeons.crystal_heart_c": "Crystal Heart C",
   "block.pp_legendarydungeons.suspicious_stone": "Suspicious Stone",
-  "block.pp_legendarydungeons.suspicious_stone.preset": "%1$s ï Event %2$s ï Group %3$s ï %4$s",
+  "block.pp_legendarydungeons.suspicious_stone.preset": "%1$s | Event %2$s | Group %3$s | %4$s",
   "itemGroup.pp_legendarydungeons.main": "PP Legendary Dungeons"
 }
