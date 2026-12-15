@@ -2,6 +2,7 @@ package porker.pp_legendarydungeons.dungeon_rules.events;
 
 import dev.architectury.event.EventResult;
 import dev.architectury.event.events.common.BlockEvent;
+import dev.architectury.platform.Platform;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -36,7 +37,11 @@ public final class DungeonRuleBlockEvents {
         registered = true;
 
         BlockEvent.BREAK.register(DungeonRuleBlockEvents::onBreakBlock);
-        BlockEvent.PLACE.register(DungeonRuleBlockEvents::onPlaceBlock);
+        // NeoForge also fires PLACE for in-place changes. Its bridge needs the
+        // original block snapshot, which Architectury's PLACE callback omits.
+        if (!Platform.isNeoForge()) {
+            BlockEvent.PLACE.register(DungeonRuleBlockEvents::onPlaceBlock);
+        }
     }
 
     private static EventResult onBreakBlock(
@@ -67,7 +72,7 @@ public final class DungeonRuleBlockEvents {
         return EventResult.pass();
     }
 
-    private static EventResult onPlaceBlock(
+    public static EventResult onPlaceBlock(
             Level level,
             BlockPos pos,
             BlockState state,
@@ -80,11 +85,6 @@ public final class DungeonRuleBlockEvents {
             return EventResult.pass();
         }
 
-        /*
-         * Architectury supplies the actual future block state and placement
-         * position. This is more precise than checking only the BlockItem's
-         * default block and the originally clicked position.
-         */
         if (DungeonRuleManager.isRuleEnforced(
                 serverLevel,
                 pos,

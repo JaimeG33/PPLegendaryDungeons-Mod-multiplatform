@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
+    "minecraft:fire",
+    "minecraft:soul_fire",
     "minecraft:torch",
     "minecraft:wall_torch",
     "minecraft:soul_torch",
