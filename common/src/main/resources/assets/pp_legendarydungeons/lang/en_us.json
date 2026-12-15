@@ -11,5 +11,7 @@
   "item.pp_legendarydungeons.secret_geode": "Secret Geode",
   "item.pp_legendarydungeons.royal_geode": "Royal Geode",
   "item.pp_legendarydungeons.geode.hint": "Use to crack open and recover treasure.",
-  "item.pp_legendarydungeons.geode.unavailable": "Missing geode loot table. Check the server log."
+  "item.pp_legendarydungeons.geode.unavailable": "Missing geode loot table. Check the server log.",
+  "block.pp_legendarydungeons.suspicious_stone": "Suspicious Stone",
+  "block.pp_legendarydungeons.suspicious_stone.preset": "%1$s | Event %2$s | Group %3$s | %4$s"
 }

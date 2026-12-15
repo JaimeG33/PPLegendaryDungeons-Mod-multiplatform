@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "appearance=deepslate": {"model": "minecraft:block/deepslate"},
+    "appearance=cobbled_deepslate": {"model": "minecraft:block/cobbled_deepslate"},
+    "appearance=smooth_basalt": {"model": "minecraft:block/smooth_basalt"},
+    "appearance=cobblestone": {"model": "minecraft:block/cobblestone"},
+    "appearance=stone": {"model": "minecraft:block/stone"},
+    "appearance=andesite": {"model": "minecraft:block/andesite"},
+    "appearance=tuff": {"model": "minecraft:block/tuff"},
+    "appearance=gravel": {"model": "minecraft:block/gravel"}
+  }
+}

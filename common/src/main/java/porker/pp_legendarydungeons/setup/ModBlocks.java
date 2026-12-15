@@ -14,6 +14,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import porker.pp_legendarydungeons.LegendaryDungeons;
+import porker.pp_legendarydungeons.blocks.SuspiciousStoneBlock;
 import porker.pp_legendarydungeons.blocks.animated_blocks.crystal_heart.CrystalHeartBlock;
 import porker.pp_legendarydungeons.blocks.dungeon_rules.DungeonRuleParentBlock;
 import porker.pp_legendarydungeons.blocks.dungeon_rules.DungeonRuleZoneBlock;
@@ -128,6 +129,14 @@ public final class ModBlocks {
         data.putString("LootTable", LegendaryDungeons.MOD_ID + ":dungeons/crystal_caves/dig_standard_rubble");
         return new Item.Properties().component(DataComponents.BLOCK_ENTITY_DATA, CustomData.of(data));
     }
+
+    public static final RegistrySupplier<SuspiciousStoneBlock> SUSPICIOUS_STONE =
+            BLOCKS.register("suspicious_stone", () -> new SuspiciousStoneBlock(
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.OBSIDIAN).noLootTable()
+            ));
+
+    public static final RegistrySupplier<BlockItem> SUSPICIOUS_STONE_ITEM =
+            ITEMS.register("suspicious_stone", () -> new BlockItem(SUSPICIOUS_STONE.get(), new Item.Properties()));
 
     private static boolean registered = false;
 
