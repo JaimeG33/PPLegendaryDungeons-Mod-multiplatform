@@ -31,6 +31,10 @@ public final class ModCreativeTabs {
                         ));
                         builder.displayItems((parameters, output) -> {
                             output.accept(ModBlocks.CRYSTAL_HEART_ITEM.get());
+                            output.accept(ModGeodes.COMMON.get());
+                            output.accept(ModGeodes.RARE.get());
+                            output.accept(ModGeodes.SECRET.get());
+                            output.accept(ModGeodes.ROYAL.get());
                             output.accept(ModBlocks.DUNGEON_RULE_PARENT_ITEM.get());
                             output.accept(ModBlocks.CRYSTAL_RUBBLE_PILE_ITEM.get());
                             output.accept(ModBlocks.DUNGEON_RULE_ZONE_ITEM.get());
