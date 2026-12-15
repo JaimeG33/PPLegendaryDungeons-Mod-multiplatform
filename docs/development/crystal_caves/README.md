@@ -1,0 +1,42 @@
+# Crystal Caves prototype • maintainer handoff
+
+Use `codex/crystal-integration` for all six workstreams together. The update is available through items and blocks for manual placement. Existing structure templates, pools, structure sets and worldgen definitions are untouched. Natural cave generation remains disabled. No game launch, build or automated test was performed.
+
+## First excavation
+
+In a disposable area on either loader, leave three by three blocks of clear space on a solid floor. Place a pile in the center. The surrounding rocks and crystals are model geometry. Brush the exposed top of the central block.
+
+```mcfunction
+/give @s pp_legendarydungeons:crystal_rubble_pile
+/give @s minecraft:brush
+/give @s pp_legendarydungeons:crystal_rubble_pile[minecraft:block_entity_data={id:"minecraft:brushable_block",LootTable:"pp_legendarydungeons:dungeons/crystal_caves/dig_royal_rubble"}]
+```
+
+In Survival, expect one common or royal geode respectively. Use it away from the pile to receive treasure and salvage. Without conversion, the excavation is shared and leaves gravel. With Lootr, verify the actual conversion first, then brush with two players. A converted pile's shell is tied to the four archaeology tables. The first person to pick up the ejected item may differ from the person who brushed it.
+
+## First Dig passage
+
+Use a clear area with no other controller nearby. Place the controller level with the floor, with air above it. Build a two-high wall one block in front of the controller using the first stone stack. Put the second stack at the edges, outside the walking route.
+
+```mcfunction
+/give @s pp_legendarydungeons:move_controller
+/give @s pp_legendarydungeons:suspicious_stone[minecraft:block_state={appearance:"deepslate",event:"1",group:"1",result:"air"}] 8
+/give @s pp_legendarydungeons:suspicious_stone[minecraft:block_state={appearance:"smooth_basalt",event:"1",group:"2",result:"gravel"}] 4
+```
+
+Send out a Pokémon with Dig equipped within four blocks of the dust. Alternatively, with your Pokémon already there, right-click a marked stone with an empty main hand. Expect a 30-tick delay, an open path, stationary loose rubble at the edges and no PP cost. The controller is spent after success. Replace it in Creative before a repeat trial.
+
+## Checkpoints
+
+The base was `2fe62b2`. Each workstream received the master context in a separate agent and worked in an isolated checkout. D used C, E used C and D, and F used the merged A and B. No context compaction was observed on these steps. GitHub checkpoints use the branch prefix `codex/crystal-` plus the lowercase workstream letter.
+
+| Step | Handoff | What to verify |
+| --- | --- | --- |
+| A | [Crystal Rubble Pile](A.md) | Model, center targeting, brushing, chunk reload |
+| B | [Geodes](B.md) | Four tiers, Luck, inventory overflow, Ancient Keys |
+| C | [Suspicious Stone](C.md) | Item presets, appearance, placement and pick-block |
+| D | [Move controller](D.md) | Ownership, group mask, reach, conflicting controllers |
+| E | [Dig](E.md) | Transformations, effects, protection and persistence |
+| F | [Lootr](F.md) | Both loaders with conversion enabled, disabled and absent |
+
+These are development checkpoints. A alone produces legacy fragments and D alone has no Dig action. Use the integrated branch for end-to-end checks. Record the loader, mod versions, commands and first unexpected behavior before adjusting settings. Future structure experiments must use separately named copies.
