@@ -119,6 +119,14 @@ public final class ModBlocks {
     public static final RegistrySupplier<BlockItem> MOVE_CONTROLLER_ITEM =
             ITEMS.register("move_controller", () -> new BlockItem(MOVE_CONTROLLER.get(), new Item.Properties()));
 
+    // A regular Block avoids falling entities and keeps the opened route clear.
+    public static final RegistrySupplier<Block> LOOSE_RUBBLE =
+            BLOCKS.register("loose_rubble", () -> new Block(
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.GRAVEL).strength(0.1F).noLootTable()));
+
+    public static final RegistrySupplier<BlockItem> LOOSE_RUBBLE_ITEM =
+            ITEMS.register("loose_rubble", () -> new BlockItem(LOOSE_RUBBLE.get(), new Item.Properties()));
+
     private static boolean registered = false;
 
     private ModBlocks() {

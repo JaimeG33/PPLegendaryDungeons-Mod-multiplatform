@@ -21,6 +21,7 @@ import porker.pp_legendarydungeons.features.wtraders.villager.VillagerTradeInjec
 import porker.pp_legendarydungeons.loot.LootTableInjectionRegistrar;
 import porker.pp_legendarydungeons.loot.pokemon.PokemonLootTableRegistrar;
 import porker.pp_legendarydungeons.pokemon.spawn.PokemonProfileReloadRegistrar;
+import porker.pp_legendarydungeons.moves.DigAction;
 import porker.pp_legendarydungeons.moves.EnvironmentalMoves;
 import porker.pp_legendarydungeons.server.ServerTickScheduler;
 import porker.pp_legendarydungeons.setup.ModBlockEntities;
@@ -92,6 +93,7 @@ public final class LegendaryDungeons {
         PokemonLootTableRegistrar.register();
         DungeonPokemonEventRegistrar.register();
 
+        EnvironmentalMoves.onDig(DigAction::excavate);
         EnvironmentalMoves.register();
         ServerTickScheduler.register();
     }

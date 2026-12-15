@@ -1,5 +1,7 @@
 
 {
+  "block.pp_legendarydungeons.loose_rubble": "Loose Rubble",
+  "move.pp_legendarydungeons.complete": "The barrier crumbles!",
   "block.pp_legendarydungeons.move_controller": "Environmental Move Controller",
   "move.pp_legendarydungeons.hint": "Send out a Pokémon with Dig near the dust, or bring one close and interact with an empty hand.",
   "move.pp_legendarydungeons.start": "%s, use Dig!",
