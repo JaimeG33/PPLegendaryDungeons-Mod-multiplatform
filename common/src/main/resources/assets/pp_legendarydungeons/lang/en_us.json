@@ -1,11 +1,11 @@
-
-{
-  "block.pp_legendarydungeons.dungeon_rule_parent": "Dungeon Rule Parent",
-  "block.pp_legendarydungeons.dungeon_rule_zone": "Dungeon Rule Zone",
-  "block.pp_legendarydungeons.crystal_heart": "Crystal Heart A",
-  "block.pp_legendarydungeons.crystal_heart_b": "Crystal Heart B",
-  "block.pp_legendarydungeons.crystal_heart_c": "Crystal Heart C",
-  "block.pp_legendarydungeons.suspicious_stone": "Suspicious Stone",
-  "block.pp_legendarydungeons.suspicious_stone.preset": "%1$s • Event %2$s • Group %3$s • %4$s",
-  "itemGroup.pp_legendarydungeons.main": "PP Legendary Dungeons"
-}
+
+{
+  "block.pp_legendarydungeons.dungeon_rule_parent": "Dungeon Rule Parent",
+  "block.pp_legendarydungeons.dungeon_rule_zone": "Dungeon Rule Zone",
+  "block.pp_legendarydungeons.crystal_heart": "Crystal Heart A",
+  "block.pp_legendarydungeons.crystal_heart_b": "Crystal Heart B",
+  "block.pp_legendarydungeons.crystal_heart_c": "Crystal Heart C",
+  "block.pp_legendarydungeons.suspicious_stone": "Suspicious Stone",
+  "block.pp_legendarydungeons.suspicious_stone.preset": "%1$s | Event %2$s | Group %3$s | %4$s",
+  "itemGroup.pp_legendarydungeons.main": "PP Legendary Dungeons"
+}
