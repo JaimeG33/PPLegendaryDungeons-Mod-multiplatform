@@ -16,6 +16,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import porker.pp_legendarydungeons.LegendaryDungeons;
 import porker.pp_legendarydungeons.items.maps.profile.MapProfileService;
+import porker.pp_legendarydungeons.items.maps.charting.UnchartedMapItem;
 
 import java.util.Optional;
 
@@ -134,9 +135,9 @@ public final class StructureMapInteractionEvents {
 
         ItemStack generatedMap = generated.get();
 
-        if (!generatedMap.is(Items.FILLED_MAP)) {
+        if (!generatedMap.is(Items.FILLED_MAP) && !UnchartedMapItem.isPrepared(generatedMap)) {
             LegendaryDungeons.LOGGER.warn(
-                    "[Structure Map] Profile {} generated {}, not a filled map, at {}.",
+                    "[Structure Map] Profile {} generated an invalid map {} at {}.",
                     profileId.get(),
                     generatedMap.getItem(),
                     holder.blockPosition()

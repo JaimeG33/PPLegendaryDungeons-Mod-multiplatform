@@ -88,13 +88,6 @@
   "name": "minecraft:map",
           "functions": [
             {
-              "function": "minecraft:exploration_map",
-              "destination": "pp_legendarydungeons:skypillar_tag",
-              "decoration": "target_x",
-              "zoom": 2,
-              "skip_existing_chunks": false
-            },
-            {
               "function": "minecraft:set_name",
               "name": {
                 "text": "Sky Pillar Explorer Map"
@@ -110,6 +103,13 @@
                   "pp_coords_revealed": false
                 }
               }
+            },
+            {
+              "function": "pp_legendarydungeons:prepare_map",
+              "destination": "pp_legendarydungeons:skypillar_tag",
+              "dungeon": true,
+              "zoom": 2,
+              "skip_existing_chunks": false
             }
           ]
 }

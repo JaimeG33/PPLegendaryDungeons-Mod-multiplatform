@@ -14,8 +14,8 @@ import java.util.Optional;
  * random group.</p>
  */
 public final class RandomMapResolver {
-    /** Radius is measured in chunks, not blocks. */
-    private static final int BASE_LOCATE_RADIUS_CHUNKS = 32;
+    /** Random-spread searches count placement rings, each scaled by that structure's spacing. */
+    private static final int BASE_LOCATE_RADIUS = 32;
 
     /**
      * Maximum allowed distance between the generated map center and a candidate
@@ -34,7 +34,7 @@ public final class RandomMapResolver {
             RandomMapGroup group,
             int attemptNumber
     ) {
-        int locateRadiusChunks = locateRadiusForAttempt(attemptNumber);
+        int locateRadius = locateRadiusForAttempt(attemptNumber);
         RandomMapResolution bestResolution = null;
 
         for (RandomMapTarget target : group.targets()) {
@@ -42,22 +42,25 @@ public final class RandomMapResolver {
                 BlockPos nearest = level.findNearestMapStructure(
                         target.structureTag(),
                         mapCenter,
-                        locateRadiusChunks,
+                        locateRadius,
                         false
                 );
 
                 if (nearest == null) {
                     LegendaryDungeons.LOGGER.debug(
-                            "[Random Map] Attempt {} found no structure for target {} using tag {} within {} chunks.",
+                            "[Random Map] Attempt {} found no structure for target {} using tag {} at radius {}.",
                             attemptNumber,
                             target.id(),
                             target.structureTagId(),
-                            locateRadiusChunks
+                            locateRadius
                     );
                     continue;
                 }
 
-                double distanceSquared = nearest.distSqr(mapCenter);
+                // Map coordinates describe the X/Z plane. Player elevation must not affect matching.
+                double dx = (double) nearest.getX() - mapCenter.getX();
+                double dz = (double) nearest.getZ() - mapCenter.getZ();
+                double distanceSquared = dx * dx + dz * dz;
 
                 if (distanceSquared > MAX_MATCH_DISTANCE_SQUARED) {
                     LegendaryDungeons.LOGGER.debug(
@@ -100,10 +103,10 @@ public final class RandomMapResolver {
      */
     public static int locateRadiusForAttempt(int attemptNumber) {
         if (attemptNumber <= 1) {
-            return BASE_LOCATE_RADIUS_CHUNKS;
+            return BASE_LOCATE_RADIUS;
         }
 
-        return saturatingDouble(BASE_LOCATE_RADIUS_CHUNKS);
+        return saturatingDouble(BASE_LOCATE_RADIUS);
     }
 
     private static int saturatingDouble(int value) {

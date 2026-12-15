@@ -4,6 +4,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 public final class ItemGimmickTicker {
     private static final int SCAN_INTERVAL_TICKS = 40;
@@ -31,7 +32,7 @@ public final class ItemGimmickTicker {
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
             ItemStack stack = inventory.getItem(slot);
 
-            if (stack.isEmpty()) {
+            if (!stack.is(Items.FILLED_MAP)) {
                 continue;
             }
 

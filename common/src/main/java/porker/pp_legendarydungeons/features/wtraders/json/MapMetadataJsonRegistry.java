@@ -2,6 +2,9 @@ package porker.pp_legendarydungeons.features.wtraders.json;
 
 import net.minecraft.resources.ResourceLocation;
 import porker.pp_legendarydungeons.LegendaryDungeons;
+import porker.pp_legendarydungeons.items.maps.MapLoreRegistry;
+import porker.pp_legendarydungeons.items.maps.charting.ChartingQueue;
+import porker.pp_legendarydungeons.items.maps_findrandom.RandomMapRegistry;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -34,6 +37,9 @@ public final class MapMetadataJsonRegistry {
         targetAliases = buildTargetAliases(mapTargets);
         groupAliases = buildGroupAliases(mapGroups);
         targetsByGroup = buildTargetsByGroup(mapTargets, mapGroups);
+        RandomMapRegistry.clear();
+        MapLoreRegistry.clear();
+        ChartingQueue.clear();
     }
 
     public static Optional<MapTargetJson> getTarget(ResourceLocation id) {

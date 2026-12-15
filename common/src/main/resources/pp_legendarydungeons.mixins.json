@@ -15,6 +15,7 @@
     "lootr.LootrRubbleMixin",
     "lootr.RubbleSyncMixin",
     "trades.NaturalWanderingTraderMixin",
+    "maps.ChartChunkAccess",
     "worldgen.FixedJigsawRotationMixin",
     "worldgen.IceSpikeFeatureMixin",
     "worldgen.IcebergFeatureMixin"

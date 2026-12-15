@@ -18,14 +18,16 @@ public final class MapLoreGimmick {
     private MapLoreGimmick() {
     }
 
-    public static boolean process(ItemGimmickContext context, CustomData customData) {
+    public static boolean process(ItemGimmickContext context, CustomData data) {
+        return process(context, data.copyTag());
+    }
+
+    public static boolean process(ItemGimmickContext context, CompoundTag tag) {
         ItemStack stack = context.stack();
 
         if (!stack.is(Items.FILLED_MAP)) {
             return false;
         }
-
-        CompoundTag tag = customData.copyTag();
 
         if (tag.getBoolean(MapGimmickData.COORDS_REVEALED_KEY)) {
             return false;
@@ -97,8 +99,16 @@ public final class MapLoreGimmick {
             lines.add(Component.empty());
         }
 
-        lines.addAll(entry.descriptionLines());
+        appendLines(lines, entry, coordinates);
+        if (lines.size() <= ItemLore.MAX_LINES) stack.set(DataComponents.LORE, new ItemLore(lines));
+    }
 
+    public static void appendLines(List<Component> lines, MapLoreEntry entry, Optional<MapCoordinates> coordinates) {
+        lines.addAll(entry.descriptionLines());
+        appendCoordinates(lines, coordinates);
+    }
+
+    public static void appendCoordinates(List<Component> lines, Optional<MapCoordinates> coordinates) {
         if (coordinates.isPresent()) {
             MapCoordinates coords = coordinates.get();
 
@@ -112,7 +122,5 @@ public final class MapLoreGimmick {
             lines.add(Component.literal("Approximate destination: Unknown")
                     .withStyle(ChatFormatting.DARK_GRAY));
         }
-
-        stack.set(DataComponents.LORE, new ItemLore(lines));
     }
 }

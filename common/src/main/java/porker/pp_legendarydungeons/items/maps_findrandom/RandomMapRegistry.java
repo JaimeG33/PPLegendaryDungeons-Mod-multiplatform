@@ -7,12 +7,18 @@ import porker.pp_legendarydungeons.features.wtraders.json.MapTargetJson;
 import porker.pp_legendarydungeons.items.maps.MapDescriptionComponents;
 
 import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 
 /**
  * Runtime accessor for datapack-defined random-map groups and targets.
  */
 public final class RandomMapRegistry {
+    private static final Map<ResourceLocation, RandomMapGroup> COMPILED = new HashMap<>();
+
+    public static void clear() { COMPILED.clear(); }
+
     private RandomMapRegistry() {
     }
 
@@ -23,6 +29,9 @@ public final class RandomMapRegistry {
         if (resolvedGroupId.isEmpty()) {
             return Optional.empty();
         }
+
+        RandomMapGroup cached = COMPILED.get(resolvedGroupId.get());
+        if (cached != null) return Optional.of(cached);
 
         Optional<MapGroupJson> group =
                 MapMetadataJsonRegistry.getGroup(resolvedGroupId.get());
@@ -38,14 +47,16 @@ public final class RandomMapRegistry {
                 .flatMap(Optional::stream)
                 .toList();
 
-        return Optional.of(new RandomMapGroup(
+        RandomMapGroup compiled = new RandomMapGroup(
                 resolvedGroupId.get().toString(),
                 group.get().displayName,
                 MapDescriptionComponents.fromJson(
                         group.get().descriptionLinesOrEmpty()
                 ),
                 targets
-        ));
+        );
+        COMPILED.put(resolvedGroupId.get(), compiled);
+        return Optional.of(compiled);
     }
 
     private static Optional<RandomMapTarget> toRuntimeTarget(

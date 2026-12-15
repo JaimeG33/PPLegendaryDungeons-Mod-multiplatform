@@ -8,6 +8,7 @@ import porker.pp_legendarydungeons.features.dungeon_combat.CombatProvocation;
 import porker.pp_legendarydungeons.features.dungeon_mobs.DungeonMobManager;
 import porker.pp_legendarydungeons.features.dungeon_pokemon.DungeonPokemonManager;
 import porker.pp_legendarydungeons.items.ItemGimmickTicker;
+import porker.pp_legendarydungeons.items.maps.charting.ChartingQueue;
 import porker.pp_legendarydungeons.secrets.SecretTicker;
 import porker.pp_legendarydungeons.summon.trigger.EntityLegendarySummonTicker;
 
@@ -21,6 +22,7 @@ import porker.pp_legendarydungeons.summon.trigger.EntityLegendarySummonTicker;
 public final class ServerTickScheduler {
     private static boolean registered = false;
     private static long tickCount = 0L;
+    private static long startOfTick;
 
     private ServerTickScheduler() {
     }
@@ -31,6 +33,7 @@ public final class ServerTickScheduler {
         }
 
         registered = true;
+        TickEvent.SERVER_PRE.register(server -> startOfTick = System.nanoTime());
         TickEvent.SERVER_POST.register(ServerTickScheduler::tick);
     }
 
@@ -49,6 +52,7 @@ public final class ServerTickScheduler {
         CombatProvocation.tick(server, tickCount);
         ItemGimmickTicker.tick(server, tickCount);
         SecretTicker.tick(server, tickCount);
+        ChartingQueue.tick(server, startOfTick);
     }
 
     /**
@@ -57,5 +61,6 @@ public final class ServerTickScheduler {
      */
     public static void reset() {
         tickCount = 0L;
+        ChartingQueue.clear();
     }
 }

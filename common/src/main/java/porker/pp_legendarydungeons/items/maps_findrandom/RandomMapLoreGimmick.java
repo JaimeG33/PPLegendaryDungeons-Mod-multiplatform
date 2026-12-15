@@ -7,12 +7,14 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.MapItem;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemLore;
 import porker.pp_legendarydungeons.LegendaryDungeons;
 import porker.pp_legendarydungeons.items.ItemGimmickContext;
 import porker.pp_legendarydungeons.items.maps.MapCoordinateHelper;
 import porker.pp_legendarydungeons.items.maps.MapCoordinates;
+import porker.pp_legendarydungeons.items.maps.MapLoreGimmick;
 import porker.pp_legendarydungeons.items.maps.MapResolutionRetry;
 
 import java.util.ArrayList;
@@ -29,14 +31,16 @@ public final class RandomMapLoreGimmick {
     private RandomMapLoreGimmick() {
     }
 
-    public static boolean process(ItemGimmickContext context, CustomData customData) {
+    public static boolean process(ItemGimmickContext context, CustomData data) {
+        return process(context, data.copyTag());
+    }
+
+    public static boolean process(ItemGimmickContext context, CompoundTag tag) {
         ItemStack stack = context.stack();
 
         if (!stack.is(Items.FILLED_MAP)) {
             return false;
         }
-
-        CompoundTag tag = customData.copyTag();
 
         if (tag.getBoolean(RandomMapGimmickData.COORDS_REVEALED_KEY)) {
             return false;
@@ -168,14 +172,14 @@ public final class RandomMapLoreGimmick {
         }
 
         MapCoordinates coords = coordinates.get();
-        BlockPos mapCenter = new BlockPos(
-                coords.x(),
-                context.player().blockPosition().getY(),
-                coords.z()
-        );
+        var current = context.player().serverLevel();
+        var saved = MapItem.getSavedData(context.stack(), current);
+        var level = saved == null ? current : current.getServer().getLevel(saved.dimension);
+        if (level == null) return Optional.empty();
+        BlockPos mapCenter = new BlockPos(coords.x(), 0, coords.z());
 
         return RandomMapResolver.resolve(
-                        context.player().serverLevel(),
+                        level,
                         mapCenter,
                         group,
                         attempt
@@ -201,6 +205,12 @@ public final class RandomMapLoreGimmick {
             lines.add(Component.empty());
         }
 
+        appendLines(lines, group, resolvedTarget, coordinates);
+        if (lines.size() <= ItemLore.MAX_LINES) stack.set(DataComponents.LORE, new ItemLore(lines));
+    }
+
+    public static void appendLines(List<Component> lines, RandomMapGroup group,
+                                   Optional<RandomMapTarget> resolvedTarget, Optional<MapCoordinates> coordinates) {
         lines.add(Component.literal(group.displayName())
                 .withStyle(ChatFormatting.GOLD));
         lines.addAll(group.fallbackDescriptionLines());
@@ -220,20 +230,6 @@ public final class RandomMapLoreGimmick {
                     .withStyle(ChatFormatting.DARK_GRAY));
         }
 
-        if (coordinates.isPresent()) {
-            MapCoordinates coords = coordinates.get();
-
-            lines.add(Component.empty());
-            lines.add(Component.literal("Approximate destination:")
-                    .withStyle(ChatFormatting.DARK_AQUA));
-            lines.add(Component.literal("X: " + coords.x() + ", Z: " + coords.z())
-                    .withStyle(ChatFormatting.AQUA));
-        } else {
-            lines.add(Component.empty());
-            lines.add(Component.literal("Approximate destination: Unknown")
-                    .withStyle(ChatFormatting.DARK_GRAY));
-        }
-
-        stack.set(DataComponents.LORE, new ItemLore(lines));
+        MapLoreGimmick.appendCoordinates(lines, coordinates);
     }
 }

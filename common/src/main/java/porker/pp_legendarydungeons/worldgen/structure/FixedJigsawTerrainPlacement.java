@@ -1,5 +1,6 @@
 package porker.pp_legendarydungeons.worldgen.structure;
 
+import com.google.common.base.Suppliers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
@@ -46,6 +47,23 @@ public final class FixedJigsawTerrainPlacement {
             int searchStep,
             DimensionPadding dimensionPadding
     ) {
+        // StructureCheck only needs the original validation point. Keep vanilla's lazy builder
+        // so a locate probe or rejected biome never expands child pieces or surveys the slope.
+        var pieces = Suppliers.memoize(() -> adjustedPieces(context, originalStub, projectedHeightmap,
+                sampledStartHeight, minimumClearanceBelowTop, searchRadius, searchStep, dimensionPadding));
+        return new Structure.GenerationStub(originalStub.position(), builder -> pieces.get().forEach(builder::addPiece));
+    }
+
+    private static List<StructurePiece> adjustedPieces(
+            Structure.GenerationContext context,
+            Structure.GenerationStub originalStub,
+            Optional<Heightmap.Types> projectedHeightmap,
+            int sampledStartHeight,
+            int minimumClearanceBelowTop,
+            int searchRadius,
+            int searchStep,
+            DimensionPadding dimensionPadding
+    ) {
         /*
          * Materialize the vanilla jigsaw generator exactly once. All later
          * movement is applied to the already-connected piece set as one unit.
@@ -58,7 +76,7 @@ public final class FixedJigsawTerrainPlacement {
         if (pieces.isEmpty()
                 || !(pieces.getFirst()
                 instanceof PoolElementStructurePiece rootPiece)) {
-            return materializedStub(originalStub.position(), pieces);
+            return pieces;
         }
 
         BoundingBox rootBounds = rootPiece.getBoundingBox();
@@ -153,7 +171,7 @@ public final class FixedJigsawTerrainPlacement {
          * becoming rarer because Minecraft samples a different 3D biome at the
          * lower Y value.
          */
-        return materializedStub(originalStub.position(), pieces);
+        return pieces;
     }
 
     private static void movePieceAndJunctions(
@@ -396,17 +414,6 @@ public final class FixedJigsawTerrainPlacement {
 
     private static int zCenter(BoundingBox bounds) {
         return (bounds.minZ() + bounds.maxZ()) / 2;
-    }
-
-    private static Structure.GenerationStub materializedStub(
-            BlockPos position,
-            List<StructurePiece> pieces
-    ) {
-        return new Structure.GenerationStub(
-                position,
-                targetBuilder ->
-                        pieces.forEach(targetBuilder::addPiece)
-        );
     }
 
     private record Candidate(

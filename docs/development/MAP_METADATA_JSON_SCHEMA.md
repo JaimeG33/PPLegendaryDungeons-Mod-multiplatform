@@ -102,12 +102,72 @@ Random map:
 
 Legacy bare IDs remain supported through the built-in `aliases` arrays.
 
-## Random-map retries
+## Generating a map
+
+Start with `minecraft:map`. Apply the existing name, rarity and custom data
+functions first. Use this ELD function **last** so later components cannot
+replace the search origin or recorded structure ID.
+
+```json
+{
+  "function": "pp_legendarydungeons:prepare_map",
+  "destination": "pp_legendarydungeons:skypillar_tag",
+  "dungeon": true,
+  "skip_existing_chunks": false,
+  "search_radius": 50,
+  "zoom": 2
+}
+```
+
+The decoration is always the vanilla target X. Zoom defaults to 2 and accepts
+0–4. The search radius defaults to 50 and accepts 0–100. Random-spread
+placements use rings of placement regions. Each region spans the structure
+set's spacing in chunks.
+
+With `dungeon: false`, the function performs the vanilla generator lookup
+immediately and keeps both coordinates and the selected structure ID.
+Retain the existing skip setting for each table. With `dungeon: true`, set
+`skip_existing_chunks` to false. The result is an unstackable
+`pp_legendarydungeons:uncharted_dungeon_map`. The item records the original
+dimension, loot origin, destination tag, zoom and radius. Use the loot table
+to obtain a usable chart. A bare item from `/give` lacks these settings.
+
+For a future underground Overworld dungeon, register world generation first.
+Provide one structure with one random-spread placement per dungeon destination
+tag. Set its metadata target's `structure_tag` to that tag, add the
+`pp_legendarydungeons:dungeons` group, and add the dedicated loot table and
+offer. Give each random dungeon a separate weighted entry in
+`maps/random/find_random_dungeon` with its own destination tag and matching
+`pp_random_map_resolved_target`. Keep the category name generic. The loot
+roll chooses once. The search uses structure starts, so no surface-height
+assumption is required. The explorer preview remains a surface outline.
+Multi-structure dungeon tags and other placement algorithms leave a retryable
+chart. Existing Crystal Caves resources are dormant.
+
+## Search and recovery
+
+The common server queue visits at most eight candidate steps or up to 32
+preview rows across the server per tick. Its 2 ms target is soft. Individual
+storage reads, structure checks and ticket scheduling can overrun it. After
+45 ms of prior tick work, the queue yields except for a small step once per
+second. Structure-start futures are polled without waiting. The latest search
+checkpoint is saved every 32 rejected candidates and at success. After a pause
+up to 31 checks may repeat and unfinished previews are redrawn.
+
+Identical active requests share work. Up to 64 successful results are cached
+per server session, with independent saved maps for each item. Server stop and
+metadata reload clear jobs and cached results. The ordinary random tables and
+charted maps keep `pp_map_structure` for matching against each target's tag.
+Missing or ambiguous metadata retains the working map and coordinates.
+`pp_map_text_pending` lets the inventory pass replace provisional lines when
+the definitions are restored, without repeating a structure search.
+
+## Legacy random-map retries
 
 An unresolved map receives up to three attempts:
 
-1. Normal 32-chunk locate radius.
-2. Six seconds later, a one-time saturated doubling to 64 chunks.
+1. Normal locate radius argument of 32.
+2. Six seconds later, a one-time saturated doubling to 64.
 3. Six seconds later, the same doubled radius; it is not doubled again.
 
 The saturating doubling returns `Integer.MAX_VALUE` instead of overflowing if a

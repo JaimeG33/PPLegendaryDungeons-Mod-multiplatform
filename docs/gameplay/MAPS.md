@@ -1,109 +1,61 @@
-# Maps and Random Map Resolution
+# Explorer maps and dungeon charting
 
-## Active map categories
+## Finding a dungeon
 
-The active random groups are:
+New Sky Pillar Explorer Maps and Random Legendary Dungeon Maps start uncharted.
+Hold one in your main hand and right-click a cartography table. No material is
+consumed. Keep the map anywhere in your player inventory while you explore.
+The table can be left immediately.
 
-```text
-dungeons
-misc
-research_outposts
-```
+The destination search starts from the original loot location and dimension.
+Returning home, passing the map to a friend, using another table or changing
+dimensions cannot reroll it. A stored or dropped map pauses. A carried map
+resumes automatically after pickup, login or server restart. If the search
+fails, keep the item and use it on a table again to retry.
 
-For release 1.0.0, the `dungeons` group contains only Sky Pillar. Crystal Caves is intentionally disabled.
+The finished item is a normal filled explorer map with a terrain outline,
+a target X and player tracking. The approximate coordinates in the tooltip
+are the map center. The X uses the structure's locate position. Random maps
+also show the group and identified destination. Existing completed maps
+need no conversion.
 
-## Functional map creation
+## Other maps
 
-Functional maps are produced by a loot table that starts with:
+Research outposts, miscellaneous structures and outside structures remain
+immediate. Their random maps keep the structure identity from the first
+search. Other dedicated explorer maps continue to use vanilla map generation.
+The inventory pass adds descriptions every 40 ticks. Previously issued and
+third-party random maps without a known target retain the older lookup fallback.
 
-```json
-{
-  "type": "minecraft:item",
-  "name": "minecraft:map"
-}
-```
+Sky Pillar is the only active legendary dungeon destination. Crystal Caves
+and Kyogre's ruins remain unreleased. See the [map metadata guide](../development/MAP_METADATA_JSON_SCHEMA.md)
+for adding a dungeon after its world generation is ready.
 
-and applies:
+## Manual checks for maintainers
 
-```json
-{
-  "function": "minecraft:exploration_map",
-  "destination": "pp_legendarydungeons:some_structure_tag",
-  "decoration": "target_x",
-  "zoom": 2,
-  "skip_existing_chunks": false
-}
-```
+Use matching seeds, datapacks and discovery positions on Fabric and NeoForge.
 
-Minecraft converts the blank map into a filled map with saved map data.
-
-## Item-gimmick metadata
-
-Dedicated target:
-
-```json
-"minecraft:custom_data": {
-  "pp_gimmick": "map_lore",
-  "pp_map_target": "skypillar",
-  "pp_coords_revealed": false
-}
-```
-
-Random group:
-
-```json
-"minecraft:custom_data": {
-  "pp_gimmick": "random_map_lore",
-  "pp_random_map_group": "dungeons",
-  "pp_coords_revealed": false,
-  "pp_random_map_resolved": true,
-  "pp_random_map_resolved_target": "skypillar"
-}
-```
-
-After the item reaches a player inventory, the item-gimmick ticker adds descriptions and approximate coordinates once, then sets `pp_coords_revealed`.
-
-## Current Random Legendary Dungeon Map
-
-For 1.0.0:
-
-```text
-Display category: Random Legendary Dungeon Map
-Resolved target: Sky Pillar
-Destination tag: pp_legendarydungeons:skypillar_tag
-```
-
-The generic category name remains useful even though only one dungeon is active. A future release can add another weighted map entry and another `RandomMapTarget`.
-
-## Broad-tag maps
-
-The misc and research-outpost maps use broader structure tags. Minecraft finds a qualifying target, and the resolver compares the filled map’s center with the targets listed in `RandomMapRegistry`.
-
-If no specific match is found, the map still receives category lore and coordinates.
-
-## Crystal Caves release state
-
-Disabled for 1.0.0:
-
-```text
-worldgen structure registration
-structure set
-structure tag
-RandomMapRegistry target
-LegendaryMapTarget entry
-WanderingTraderMapOffer entry
-active random-dungeon loot entry
-legacy voucher-map route
-```
-
-Allowed to remain dormant:
-
-```text
-template pools
-NBT structure pieces
-rubble functions
-crystal-heart functions
-unused development assets
-```
-
-Do not list dormant Crystal Caves content as a player-accessible 1.0.0 feature.
+1. Run `/loot give @s loot pp_legendarydungeons:maps/find_skypillar` and
+   `/loot give @s loot pp_legendarydungeons:maps/random/find_random_dungeon`.
+   Neither should search on acquisition. Travel far away and click a table
+   with each. Check the same original destination, two map IDs, preview,
+   tracking, X, rarity, descriptions, styling and approximate coordinates.
+   Check normal cartography with another item.
+2. Compare the same seed against the previous version in a separate world
+   copy. Verify tower position, ceiling clearance, rotation, connected pieces
+   and frozen adventurer placement. Check tower navigation before generating
+   the destination by visiting it. Running a locate command first warms caches.
+3. Move a chart between hands, drop, store, transfer, change dimensions,
+   log out, restart and reload data while charting. Check one result per item
+   even when repeatedly clicking. Test an unavailable destination and retry.
+   Remove and restore a description via a test pack. The map must still work,
+   and the restored text should appear once without replacing unrelated lore.
+4. Check outpost chest and brush rewards, trader and cartographer offers,
+   village loot and a frozen adventurer claim with a full inventory. Repeat
+   with two players sharing a search, with and without Lootr. Verify independent
+   claims wherever Lootr provides them and a single claim per armor stand.
+5. Try all three ordinary random groups, including forest and swamp Torterra.
+   Verify immediate maps, correct descriptions, no duplicate text and a legacy
+   map after changing dimensions. Compare slow server ticks during acquisition,
+   first charting and repeated requests. Enable debug logging for `[Maps]`
+   timings separately from normal play measurements.

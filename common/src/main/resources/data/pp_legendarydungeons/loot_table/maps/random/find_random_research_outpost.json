@@ -10,13 +10,6 @@
           "name": "minecraft:map",
           "functions": [
             {
-              "function": "minecraft:exploration_map",
-              "destination": "pp_legendarydungeons:random/research_outposts",
-              "decoration": "target_x",
-              "zoom": 2,
-              "skip_existing_chunks": true
-            },
-            {
               "function": "minecraft:set_name",
               "name": {
                 "text": "Random Abandoned Research Outpost Map"
@@ -33,6 +26,13 @@
                   "pp_random_map_resolved": false
                 }
               }
+            },
+            {
+              "function": "pp_legendarydungeons:prepare_map",
+              "destination": "pp_legendarydungeons:random/research_outposts",
+              "dungeon": false,
+              "zoom": 2,
+              "skip_existing_chunks": true
             }
           ]
         }
