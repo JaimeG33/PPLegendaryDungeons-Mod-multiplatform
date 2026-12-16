@@ -18,6 +18,7 @@ import porker.pp_legendarydungeons.blocks.SuspiciousStoneBlock;
 import porker.pp_legendarydungeons.setup.ModBlockEntities;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 public final class MoveController extends BlockEntity {
@@ -28,6 +29,9 @@ public final class MoveController extends BlockEntity {
     private int halfWidth = MAX_RADIUS;
     private int below = 1;
     private int above = MAX_SIDE;
+    private static final List<String> DEFAULT_MOVES = List.of("dig", "rocksmash");
+    private String action = "excavate";
+    private List<String> acceptedMoves = DEFAULT_MOVES;
     private int event = 1;
     private int groups = 255;
     private int radius = MAX_RADIUS;
@@ -36,7 +40,7 @@ public final class MoveController extends BlockEntity {
     private DigBox inputBox;
     private boolean validBoxes = true;
     // Keep the exact builder settings, including invalid tags for inspection and repair.
-    private final CompoundTag boxSettings = new CompoundTag();
+    private final CompoundTag settings = new CompoundTag();
     private long due;
     private final Map<BlockPos, BlockState> pending = new LinkedHashMap<>();
 
@@ -61,8 +65,16 @@ public final class MoveController extends BlockEntity {
         return MoveControllerBlock.marker(worldPosition, getBlockState());
     }
 
-    boolean validBoxes() {
-        return validBoxes;
+    String action() {
+        return action;
+    }
+
+    List<String> acceptedMoves() {
+        return acceptedMoves;
+    }
+
+    boolean configured() {
+        return validBoxes && !acceptedMoves.isEmpty() && EnvironmentalMoves.supports(action);
     }
 
     BoundingBox inputBounds() {
@@ -95,7 +107,7 @@ public final class MoveController extends BlockEntity {
     // Only gather on activation. Freeze the actual states so edits during Dig cannot
     // cause a newly placed or reconfigured stone to be removed.
     boolean begin(ServerLevel server, BoundingBox box) {
-        if (!validBoxes) return false;
+        if (!configured()) return false;
         for (BlockPos pos : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(),
                 box.maxX(), box.maxY(), box.maxZ())) {
             BlockState state = server.getBlockState(pos);
@@ -129,7 +141,7 @@ public final class MoveController extends BlockEntity {
         tag.putInt("Groups", groups);
         tag.putInt("Radius", radius);
         tag.putInt("Duration", duration);
-        tag.merge(boxSettings);
+        tag.merge(settings);
         if (getBlockState().getValue(MoveControllerBlock.DIRECTIONAL)) {
             tag.putInt("Depth", depth);
             tag.putInt("HalfWidth", halfWidth);
@@ -158,12 +170,25 @@ public final class MoveController extends BlockEntity {
         halfWidth = tag.contains("HalfWidth") ? Mth.clamp(tag.getInt("HalfWidth"), 0, MAX_SIDE) : MAX_RADIUS;
         below = tag.contains("Below") ? Mth.clamp(tag.getInt("Below"), 0, MAX_SIDE) : 1;
         above = tag.contains("Above") ? Mth.clamp(tag.getInt("Above"), 0, MAX_SIDE) : MAX_SIDE;
+        // Preserve explicit settings verbatim. Only missing fields inherit legacy defaults.
+        for (String key : List.of("Action", "AcceptedMoves")) {
+            if (tag.contains(key)) settings.put(key, tag.get(key).copy());
+            else settings.remove(key);
+        }
+        action = tag.contains("Action") ? tag.getString("Action") : "excavate";
+        acceptedMoves = tag.contains("AcceptedMoves")
+                ? tag.getList("AcceptedMoves", Tag.TAG_STRING).stream().map(Tag::getAsString)
+                        .map(String::trim).filter(id -> !id.isEmpty()).distinct().toList()
+                : DEFAULT_MOVES;
+        if (!EnvironmentalMoves.supports(action) || acceptedMoves.isEmpty()) {
+            LegendaryDungeons.LOGGER.warn("Invalid Action or AcceptedMoves at {}. Controller disabled.", worldPosition);
+        }
         validBoxes = true;
         affectedBox = loadBox(tag, "AffectedBox");
         inputBox = loadBox(tag, "InputBox");
         due = tag.getLong("Due");
         pending.clear();
-        if (!validBoxes || !tag.contains("Pending", Tag.TAG_LIST)) return;
+        if (!configured() || !tag.contains("Pending", Tag.TAG_LIST)) return;
         BoundingBox box = bounds();
         ListTag list = tag.getList("Pending", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
@@ -183,10 +208,10 @@ public final class MoveController extends BlockEntity {
     private DigBox loadBox(CompoundTag tag, String key) {
         Tag value = tag.get(key);
         if (value == null) {
-            boxSettings.remove(key);
+            settings.remove(key);
             return null;
         }
-        boxSettings.put(key, value.copy());
+        settings.put(key, value.copy());
         DigBox box = DigBox.read(value);
         if (box == null) {
             validBoxes = false;

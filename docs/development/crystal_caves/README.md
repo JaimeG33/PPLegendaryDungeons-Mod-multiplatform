@@ -34,7 +34,7 @@ Use a clear area with no other controller nearby. Place the controller level wit
 /give @s pp_legendarydungeons:suspicious_stone[minecraft:block_state={appearance:"smooth_basalt",event:"1",group:"2",result:"gravel"}] 4
 ```
 
-Send out a Pokémon with Dig equipped within four blocks of the dust. Alternatively, with your Pokémon already there, right-click a marked stone with an empty main hand. Expect a 30-tick delay, an open path, stationary loose rubble at the edges and no PP cost. The controller is spent after success. Replace it in Creative before a repeat trial.
+Send out a Pokémon with Dig or Rock Smash equipped within four blocks of the dust. Alternatively, with your Pokémon already there, right-click a marked stone with an empty main hand. Expect a 30-tick delay, an open path, stationary loose rubble at the edges and no PP cost. The controller is spent after success. Replace it in Creative before a repeat trial.
 
 ## Checkpoints
 

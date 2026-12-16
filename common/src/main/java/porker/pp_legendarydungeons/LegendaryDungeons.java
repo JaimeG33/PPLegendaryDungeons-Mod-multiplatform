@@ -97,7 +97,7 @@ public final class LegendaryDungeons {
         PokemonLootTableRegistrar.register();
         DungeonPokemonEventRegistrar.register();
 
-        EnvironmentalMoves.onDig(DigAction::excavate);
+        EnvironmentalMoves.registerAction("excavate", DigAction::excavate);
         EnvironmentalMoves.register();
         ServerTickScheduler.register();
     }

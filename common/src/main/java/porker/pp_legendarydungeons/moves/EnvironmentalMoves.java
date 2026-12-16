@@ -21,22 +21,32 @@ import porker.pp_legendarydungeons.server.PerformanceDiagnostics;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Objects;
 import java.util.Map;
 
 public final class EnvironmentalMoves {
     private static final int RANGE = 4;
-    private static DigAction dig;
+    private static final Map<String, Action> ACTIONS = new HashMap<>();
+
+    private record Match(MoveController controller, PokemonEntity pokemon, String move) {}
 
     private EnvironmentalMoves() {}
 
     @FunctionalInterface
-    public interface DigAction {
+    public interface Action {
         boolean apply(ServerLevel level, BlockPos controller, Map<BlockPos, BlockState> targets);
     }
 
-    public static void onDig(DigAction action) {
-        dig = action;
+    public static void registerAction(String id, Action action) {
+        if (ACTIONS.putIfAbsent(id, Objects.requireNonNull(action)) != null) {
+            throw new IllegalArgumentException("Duplicate environmental action " + id);
+        }
+    }
+
+    static boolean supports(String id) {
+        return ACTIONS.containsKey(id);
     }
 
     public static void register() {
@@ -53,9 +63,32 @@ public final class EnvironmentalMoves {
                 && pokemon.level() == owner.level() && pokemon.isAlive() && !pokemon.isRemoved()
                 && !pokemon.isBattling() && !pokemon.isBusy() && !pokemon.isBattleClone()
                 && pokemon.getBeamMode() == 0 && !pokemon.getPokemon().isFainted()
-                && pokemon.getPokemon().getOwnerPlayer() == owner
-                && pokemon.getPokemon().getMoveSet().getMoveTemplates().stream()
-                .anyMatch(move -> "dig".equals(move.getName()));
+                && pokemon.getPokemon().getOwnerPlayer() == owner;
+    }
+
+    private static Match match(MoveController controller, PokemonEntity pokemon, List<String> equipped) {
+        for (String id : controller.acceptedMoves()) {
+            if (equipped.contains(id)) return new Match(controller, pokemon, id);
+        }
+        return null;
+    }
+
+    private static List<String> equipped(PokemonEntity pokemon) {
+        return pokemon.getPokemon().getMoveSet().getMoveTemplates().stream()
+                .map(move -> move.getName()).toList();
+    }
+
+    private static Component moveName(String id) {
+        return Component.translatable("cobblemon.move." + id);
+    }
+
+    private static Component hint(MoveController controller) {
+        var names = Component.empty();
+        for (String id : controller.acceptedMoves()) {
+            if (!names.getSiblings().isEmpty()) names.append(Component.translatable("move.pp_legendarydungeons.or"));
+            names.append(moveName(id));
+        }
+        return Component.translatable("move.pp_legendarydungeons.hint", names);
     }
 
     // Use Minecraft's loaded chunk index. Never fetch unloaded chunks. The larger
@@ -79,7 +112,7 @@ public final class EnvironmentalMoves {
                             && pos.getZ() >= box.minZ() - radius && pos.getZ() <= box.maxZ() + radius
                             && chunk.getBlockState(pos).getBlock() instanceof MoveControllerBlock
                             && chunk.getBlockEntity(pos) instanceof MoveController controller
-                            && !controller.spent() && controller.validBoxes()) {
+                            && !controller.spent() && controller.configured()) {
                         found.add(controller);
                     }
                 }
@@ -108,19 +141,23 @@ public final class EnvironmentalMoves {
 
     private static void sent(PokemonEntity pokemon) {
         ServerPlayer owner = pokemon.getPokemon().getOwnerPlayer();
-        if (dig == null || !eligible(owner, pokemon)) return;
+        if (!eligible(owner, pokemon)) return;
+        var moves = equipped(pokemon);
         nearby(owner.serverLevel(), pokemon.blockPosition(), DigBox.REACH).stream()
                 .filter(c -> c.getBlockPos().distToCenterSqr(owner.position()) <= 16 * 16)
-                .filter(c -> close(c, c.inputBounds(), pokemon))
-                .min(Comparator.comparingDouble(c -> c.marker().distToCenterSqr(pokemon.position())))
-                .ifPresent(c -> activate(owner, c, pokemon));
+                .filter(c -> !c.active())
+                .map(c -> match(c, pokemon, moves))
+                .filter(Objects::nonNull)
+                .filter(m -> close(m.controller(), m.controller().inputBounds(), pokemon))
+                .min(Comparator.comparingDouble(m -> m.controller().marker().distToCenterSqr(pokemon.position())))
+                .ifPresent(m -> activate(owner, m));
     }
 
     private static void clicked(ServerPlayer player, BlockPos pos, BlockState state) {
         ServerLevel level = player.serverLevel();
         List<MoveController> matching = nearby(level, pos, DigBox.REACH).stream()
                 .filter(c -> c.owns(pos, state)).toList();
-        if (matching.size() != 1 || dig == null) {
+        if (matching.size() != 1) {
             unavailable(player);
             return;
         }
@@ -129,10 +166,12 @@ public final class EnvironmentalMoves {
         BoundingBox input = controller.inputBounds();
         AABB search = input == null ? new AABB(origin).inflate(RANGE) : AABB.of(input);
         level.getEntitiesOfClass(PokemonEntity.class, search,
-                p -> close(controller, input, p) && eligible(player, p)).stream()
-                .min(Comparator.comparingDouble(p -> origin.distToCenterSqr(p.position())))
-                .ifPresentOrElse(p -> activate(player, controller, p), () ->
-                        player.displayClientMessage(Component.translatable("move.pp_legendarydungeons.hint"), true));
+                p -> eligible(player, p)).stream()
+                .map(p -> match(controller, p, equipped(p)))
+                .filter(Objects::nonNull)
+                .filter(m -> close(controller, input, m.pokemon()))
+                .min(Comparator.comparingDouble(m -> origin.distToCenterSqr(m.pokemon().position())))
+                .ifPresentOrElse(m -> activate(player, m), () -> player.displayClientMessage(hint(controller), true));
     }
 
     private static void unavailable(ServerPlayer player) {
@@ -158,7 +197,8 @@ public final class EnvironmentalMoves {
         return false;
     }
 
-    private static void activate(ServerPlayer player, MoveController controller, PokemonEntity pokemon) {
+    private static void activate(ServerPlayer player, Match match) {
+        MoveController controller = match.controller();
         if (controller.active()) return;
         ServerLevel level = player.serverLevel();
         BlockPos origin = controller.getBlockPos();
@@ -181,7 +221,8 @@ public final class EnvironmentalMoves {
             unavailable(player);
             return;
         }
-        player.displayClientMessage(Component.translatable("move.pp_legendarydungeons.start", pokemon.getDisplayName()), true);
+        player.displayClientMessage(Component.translatable("move.pp_legendarydungeons.start",
+                match.pokemon().getDisplayName(), moveName(match.move())), true);
         level.playSound(null, origin, SoundEvents.GRAVEL_BREAK, SoundSource.BLOCKS, 1, 0.75f);
     }
 
@@ -201,11 +242,12 @@ public final class EnvironmentalMoves {
         }
 
         var targets = controller.targets();
-        if (dig != null && !conflict(controller, area, neighbors, targets)
+        Action action = ACTIONS.get(controller.action());
+        if (action != null && !conflict(controller, area, neighbors, targets)
                 && targets.entrySet().stream().allMatch(e -> area.isInside(e.getKey())
                         && level.getBlockState(e.getKey()) == e.getValue())) {
             long start = PerformanceDiagnostics.start();
-            boolean success = dig.apply(level, origin, targets);
+            boolean success = action.apply(level, origin, targets);
             PerformanceDiagnostics.excavation(start, success ? targets.size() : 0);
             if (success) {
                 level.setBlockAndUpdate(origin, controller.getBlockState().setValue(MoveControllerBlock.SPENT, true));
