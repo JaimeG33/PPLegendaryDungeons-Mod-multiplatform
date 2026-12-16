@@ -1,5 +1,7 @@
 package porker.pp_legendarydungeons.setup;
 
+import porker.pp_legendarydungeons.tidal.TidalCrystal;
+
 import dev.architectury.registry.registries.DeferredRegister;
 import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.core.registries.Registries;
@@ -19,6 +21,10 @@ public final class ModBlockEntities {
                     LegendaryDungeons.MOD_ID,
                     Registries.BLOCK_ENTITY_TYPE
             );
+
+    public static final RegistrySupplier<BlockEntityType<TidalCrystal>> TIDAL_CRYSTAL =
+            BLOCK_ENTITY_TYPES.register("tidal_crystal", () -> BlockEntityType.Builder
+                    .of(TidalCrystal::new, ModBlocks.TIDAL_CRYSTAL.get()).build(null));
 
     public static final RegistrySupplier<BlockEntityType<DungeonRuleParentBlockEntity>>
             DUNGEON_RULE_PARENT = BLOCK_ENTITY_TYPES.register(

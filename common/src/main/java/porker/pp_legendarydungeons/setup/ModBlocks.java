@@ -1,5 +1,7 @@
 package porker.pp_legendarydungeons.setup;
 
+import porker.pp_legendarydungeons.tidal.TidalCrystalBlock;
+
 import dev.architectury.registry.registries.DeferredRegister;
 import dev.architectury.registry.registries.RegistrySupplier;
 import java.util.List;
@@ -35,6 +37,12 @@ public final class ModBlocks {
 
     private static final DeferredRegister<Item> ITEMS =
             DeferredRegister.create(LegendaryDungeons.MOD_ID, Registries.ITEM);
+
+    public static final RegistrySupplier<TidalCrystalBlock> TIDAL_CRYSTAL = BLOCKS.register("tidal_crystal",
+            () -> new TidalCrystalBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BEDROCK)
+                    .sound(net.minecraft.world.level.block.SoundType.AMETHYST).lightLevel(state -> 7).noLootTable()));
+    public static final RegistrySupplier<BlockItem> TIDAL_CRYSTAL_ITEM = ITEMS.register("tidal_crystal",
+            () -> new BlockItem(TIDAL_CRYSTAL.get(), new Item.Properties()));
 
     public static final RegistrySupplier<DungeonRuleParentBlock> DUNGEON_RULE_PARENT =
             BLOCKS.register(

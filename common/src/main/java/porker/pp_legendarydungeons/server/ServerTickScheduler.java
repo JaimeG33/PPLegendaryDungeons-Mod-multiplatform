@@ -1,5 +1,7 @@
 package porker.pp_legendarydungeons.server;
 
+import porker.pp_legendarydungeons.tidal.Currents;
+
 import dev.architectury.event.events.common.TickEvent;
 import net.minecraft.server.MinecraftServer;
 import porker.pp_legendarydungeons.features.FeatureTicker;
@@ -33,6 +35,7 @@ public final class ServerTickScheduler {
         }
 
         registered = true;
+        Currents.register();
         TickEvent.SERVER_PRE.register(server -> startOfTick = System.nanoTime());
         TickEvent.SERVER_POST.register(ServerTickScheduler::tick);
     }
@@ -44,6 +47,7 @@ public final class ServerTickScheduler {
          * Preserve the existing subsystem order, then update only loaded
          * entities explicitly registered with the dungeon encounter managers.
          */
+        Currents.tick(server);
         EntityLegendarySummonTicker.tick(server, tickCount);
         FeatureTicker.tick(server, tickCount);
         DungeonPokemonManager.tick(server, tickCount);
@@ -63,6 +67,7 @@ public final class ServerTickScheduler {
     public static void reset() {
         tickCount = 0L;
         PerformanceDiagnostics.reset();
+        Currents.reset();
         ChartingQueue.stop();
     }
 }

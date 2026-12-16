@@ -1,5 +1,7 @@
 package porker.pp_legendarydungeons;
 
+import porker.pp_legendarydungeons.tidal.TidalClient;
+
 import dev.architectury.registry.client.rendering.RenderTypeRegistry;
 import net.minecraft.client.renderer.RenderType;
 import porker.pp_legendarydungeons.setup.ModBlocks;
@@ -29,6 +31,7 @@ public final class LegendaryDungeonsClient {
         RenderTypeRegistry.register(RenderType.cutout(), ModBlocks.DEPLETED_RUBBLE.get());
         AnimatedBlockEntityRenderers.register();
         DungeonRuleClientNetworking.register();
+        TidalClient.register();
         ChartEffects.register();
     }
 }
