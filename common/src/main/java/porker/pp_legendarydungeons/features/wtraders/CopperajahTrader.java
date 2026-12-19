@@ -3,6 +3,7 @@ package porker.pp_legendarydungeons.features.wtraders;
 import com.cobblemon.mod.common.entity.PoseType;
 import com.cobblemon.mod.common.entity.pokemon.PokemonEntity;
 import com.cobblemon.mod.common.pokemon.properties.UncatchableProperty;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import dev.architectury.event.EventResult;
 import dev.architectury.event.events.common.CommandRegistrationEvent;
 import dev.architectury.event.events.common.EntityEvent;
@@ -45,6 +46,7 @@ public final class CopperajahTrader {
     // The torso ends at y=61 model pixels. Sit just behind the raised forehead.
     public static final float SEAT_Y = 61F, SEAT_Z = 4F;
     private static final String RIDER = "pp_legendarydungeons:trader_rider";
+    private static final String NEXT_REMOUNT = "pp_legendarydungeons:next_trader_remount";
     private static final ResourceLocation PROFILE = id("wtrader/copperajah");
     private static final ResourceLocation HORSE = ResourceLocation.parse("cobblemon:land/horse");
     private static final TagKey<Biome> BIOMES = TagKey.create(Registries.BIOME, id("copperajah_trader"));
@@ -57,10 +59,7 @@ public final class CopperajahTrader {
 
     public static void register() {
         CommandRegistrationEvent.EVENT.register((dispatcher, registries, selection) -> {
-            var caravan = literal("caravan")
-                    .executes(ctx -> summon(ctx.getSource(), BlockPos.containing(ctx.getSource().getPosition())))
-                    .then(argument("pos", BlockPosArgument.blockPos())
-                            .executes(ctx -> summon(ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "pos"))));
+            var caravan = summonVariant("caravan", true).then(summonVariant("solo", false));
             dispatcher.register(literal("eld").requires(source -> source.hasPermission(2))
                     .then(literal("summon").then(caravan)));
         });
@@ -79,19 +78,39 @@ public final class CopperajahTrader {
         });
 
         EntityEvent.LIVING_DEATH.register((victim, source) -> {
-            if (victim instanceof WanderingTrader trader && trader.level() instanceof ServerLevel
-                    && trader.getVehicle() instanceof PokemonEntity mount && assigned(mount, trader)) {
+            if (!(victim.level() instanceof ServerLevel)) return EventResult.pass();
+            if (victim instanceof WanderingTrader trader && trader.getVehicle() instanceof PokemonEntity mount
+                    && assigned(mount, trader)) {
                 release(mount, trader);
+            } else if (victim instanceof PokemonEntity mount && mount.getFirstPassenger() instanceof WanderingTrader trader
+                    && assigned(mount, trader) && trader.isAlive()) {
+                // A surviving trader continues on foot with its own llamas.
+                llamasOf(mount).forEach(llama -> llama.setLeashedTo(trader, true));
             }
             return EventResult.pass();
         });
     }
 
+    private static LiteralArgumentBuilder<CommandSourceStack> summonVariant(String name, boolean withLlamas) {
+        return literal(name)
+                .executes(ctx -> summon(ctx.getSource(), BlockPos.containing(ctx.getSource().getPosition()), withLlamas))
+                .then(argument("pos", BlockPosArgument.blockPos())
+                        .executes(ctx -> summon(ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "pos"), withLlamas)));
+    }
+
     public static void roll(ServerLevel level, WanderingTrader trader) {
         if (!trader.isPassenger() && level.getBiome(trader.blockPosition()).is(BIOMES)
                 && level.random.nextInt(10) == 0) {
-            attach(level, trader);
+            // Vanilla has already created up to two llamas. Leave them alone if attachment fails.
+            var llamas = llamasOf(trader);
+            PokemonEntity mount = attach(level, trader);
+            if (mount != null) llamas.forEach(llama -> llama.setLeashedTo(mount, true));
         }
+    }
+
+    private static List<TraderLlama> llamasOf(Entity holder) {
+        return holder.level().getEntitiesOfClass(TraderLlama.class, holder.getBoundingBox().inflate(12),
+                llama -> llama.getLeashHolder() == holder);
     }
 
     private static PokemonEntity attach(ServerLevel level, WanderingTrader trader) {
@@ -127,11 +146,7 @@ public final class CopperajahTrader {
                 && level.noBlockCollision(null, box) && !level.containsAnyLiquid(box);
     }
 
-    private static int summon(CommandSourceStack source, BlockPos pos) {
-        ServerLevel level = source.getLevel();
-        if (!clear(level, AABB.ofSize(Vec3.atBottomCenterOf(pos).add(0, 1, 0), 1, 2, 1))) {
-            return failed(source);
-        }
+    private static List<BlockPos> llamaSpots(ServerLevel level, BlockPos pos) {
         List<BlockPos> spots = new ArrayList<>();
         for (Direction direction : Direction.Plane.HORIZONTAL) {
             BlockPos side = pos.relative(direction, 4);
@@ -144,7 +159,19 @@ public final class CopperajahTrader {
             }
             if (spots.size() == 2) break;
         }
-        if (spots.size() != 2) return failed(source);
+        return spots;
+    }
+
+    private static int summon(CommandSourceStack source, BlockPos pos, boolean withLlamas) {
+        ServerLevel level = source.getLevel();
+        if (!clear(level, AABB.ofSize(Vec3.atBottomCenterOf(pos).add(0, 1, 0), 1, 2, 1))) {
+            return failed(source);
+        }
+        List<BlockPos> spots = withLlamas ? llamaSpots(level, pos) : List.of();
+        if (withLlamas && spots.size() < 2) {
+            source.sendFailure(Component.literal("No room for both llamas. Try /eld summon caravan solo here."));
+            return 0;
+        }
 
         WanderingTrader trader = EntityType.WANDERING_TRADER.spawn(level, pos, MobSpawnType.EVENT);
         if (trader == null) return failed(source);
@@ -153,26 +180,29 @@ public final class CopperajahTrader {
         trader.setWanderTarget(pos);
         trader.restrictTo(pos, 16);
         PokemonEntity mount = attach(level, trader);
-        List<TraderLlama> llamas = new ArrayList<>();
-        if (mount != null) {
-            for (var spot : spots) {
-                var llama = EntityType.TRADER_LLAMA.spawn(level, spot, MobSpawnType.EVENT);
-                if (llama != null) llamas.add(llama);
-            }
-        }
-        if (llamas.size() != 2) {
-            llamas.forEach(Entity::discard);
+        if (mount == null) {
             trader.discard();
-            if (mount != null) mount.discard();
             return failed(source);
         }
-        llamas.forEach(llama -> llama.setLeashedTo(trader, true));
-        source.sendSuccess(() -> Component.literal("Summoned a Copperajah trader at " + pos.toShortString()), true);
+        List<TraderLlama> llamas = new ArrayList<>();
+        for (var spot : spots) {
+            var llama = EntityType.TRADER_LLAMA.spawn(level, spot, MobSpawnType.EVENT);
+            if (llama == null) {
+                llamas.forEach(Entity::discard);
+                trader.discard();
+                mount.discard();
+                return failed(source);
+            }
+            llamas.add(llama);
+        }
+        llamas.forEach(llama -> llama.setLeashedTo(mount, true));
+        source.sendSuccess(() -> Component.literal("Summoned a Copperajah trader "
+                + (withLlamas ? "with two llamas" : "without llamas") + " at " + pos.toShortString()), true);
         return 1;
     }
 
     private static int failed(CommandSourceStack source) {
-        source.sendFailure(Component.literal("Could not summon caravan. Check the mount data and use open, dry ground with room for both llamas."));
+        source.sendFailure(Component.literal("Could not summon caravan. Check the mount data and use open, dry ground."));
         return 0;
     }
 
@@ -184,6 +214,21 @@ public final class CopperajahTrader {
     private static boolean assigned(PokemonEntity mount, WanderingTrader trader) {
         var data = mount.getPokemon().getPersistentData();
         return data.hasUUID(RIDER) && data.getUUID(RIDER).equals(trader.getUUID());
+    }
+
+    public static WanderingTrader seatedTrader(PokemonEntity mount) {
+        if (!(mount.getFirstPassenger() instanceof WanderingTrader trader) || !isSeat(mount, trader)) return null;
+        // The assignment UUID is server-only. The matching seat is synchronized to clients.
+        return mount.level().isClientSide || assigned(mount, trader) ? trader : null;
+    }
+
+    /** Only vanilla trader-specific AI should see the rider. The actual leash stays on the mount. */
+    public static Entity traderForLlama(Entity holder) {
+        if (holder instanceof PokemonEntity mount) {
+            var trader = seatedTrader(mount);
+            if (trader != null) return trader;
+        }
+        return holder;
     }
 
     public static void tick(PokemonEntity mount) {
@@ -200,12 +245,22 @@ public final class CopperajahTrader {
             return;
         }
         if (trader.getVehicle() != mount) {
-            if (mount.tickCount % 20 == 0 && !trader.isPassenger() && !mount.isVehicle()) {
-                if (mount.distanceToSqr(trader) < 16) {
-                    trader.startRiding(mount, true);
-                } else {
-                    mount.getNavigation().moveTo(trader, 1.0);
-                }
+            if (mount.tickCount % 20 != 0 || trader.isPassenger() || mount.isVehicle() || trader.isTrading()) return;
+            if (mount.distanceToSqr(trader) >= 16) {
+                mount.getNavigation().moveTo(trader, 1.0);
+                return;
+            }
+            // Recover only on stable ground. Don't force a rider back on every second
+            // if another mod, water or a seat change keeps separating the pair.
+            if (level.getGameTime() >= data.getLong(NEXT_REMOUNT) && mount.onGround()
+                    && !mount.isInWater() && !mount.isInLava() && mount.getRidingController() != null
+                    && mount.getSeats().stream().anyMatch(seat -> SEAT.equals(seat.getLocator()))) {
+                data.putLong(NEXT_REMOUNT, level.getGameTime() + 200);
+                mount.getRidingController().changeBehaviour(HORSE);
+                boolean mounted = trader.startRiding(mount);
+                if (mounted) mount.positionRider(trader);
+                LegendaryDungeons.LOGGER.info("[Copperajah Trader] Server remount after separation at {}. Success={}",
+                        mount.blockPosition(), mounted);
             }
             return;
         }
@@ -222,7 +277,9 @@ public final class CopperajahTrader {
     }
 
     private static void release(PokemonEntity mount, WanderingTrader trader) {
+        llamasOf(mount).forEach(llama -> llama.dropLeash(true, true));
         mount.getPokemon().getPersistentData().remove(RIDER);
+        mount.getPokemon().getPersistentData().remove(NEXT_REMOUNT);
         UncatchableProperty.INSTANCE.catchable().apply(mount.getPokemon());
         mount.getEntityData().set(PokemonEntity.getUNBATTLEABLE(), false);
         mount.setCountsTowardsSpawnCap(true);

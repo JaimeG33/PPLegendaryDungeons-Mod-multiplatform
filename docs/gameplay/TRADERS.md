@@ -107,21 +107,29 @@ pp_natural_custom_trader
 
 ## Copperajah traders
 
-Use `/eld summon caravan` on open, dry ground or `/eld summon caravan ~5 ~ ~`
-to put the encounter five blocks east. The command requires permission level 2.
-It creates a wandering trader, a chested Copperajah and two trader llamas
-leashed to the trader. It bypasses biome and mount chance checks and uses
-the normal WTrader offer roll. It leaves vanilla's tracked trader UUID alone.
+Use either command on open, dry ground with permission level 2. Both summon
+the same chested Copperajah and mounted WTrader. Both accept optional
+coordinates at the end, bypass the biome and mount chance checks, use the
+normal WTrader offer roll and leave vanilla's tracked trader UUID alone.
+
+| Command | Companions |
+|---|---|
+| `/eld summon caravan` | Two trader llamas leashed directly to Copperajah |
+| `/eld summon caravan solo` | No llamas or leads. No extra space needed for companions |
 
 Natural traders have an independent 10% mount roll in plains, sunflower plains,
 savanna, savanna plateau and windswept savanna. Override the biome tag
 `#pp_legendarydungeons:copperajah_trader` to change the list. A failed clearance
-check leaves the original trader and any llamas on foot. Ordinary summons
-and structure markers keep their existing behavior.
+check leaves the original trader and any llamas on foot. A successful mount
+transfers only that trader's existing llama leads to Copperajah. The llamas
+still defend the rider and follow the rider's despawn timer. Ordinary
+summons and structure markers keep their existing behavior.
 
 - Use an empty hand on the mount to trade from ground level.
 - The assigned mount cannot be caught or challenged. Trader death releases
-  it as a wild Pokémon with its chest. Trader expiration removes it without loot.
+  it as a wild Pokémon with its chest and detaches the llamas. If Copperajah
+  dies first, its llamas follow the surviving trader. Trader expiration removes
+  the mount without loot.
 - A blue and gold blanket marks a chest. Any passenger locks the 27 slots.
   Use an empty hand without sneaking to open an unoccupied chest. Sneak
   with shears to remove the chest and drop its contents.
@@ -134,8 +142,11 @@ and structure markers keep their existing behavior.
 
 ### Manual checks on Fabric and NeoForge
 
-1. Summon on flat ground. Check rider height during turns, walking and idle,
-   both leads, ground-level trading, repeat purchases and a second player's view.
+1. Compare fresh `/eld summon caravan solo ~5 ~ ~` and `/eld summon caravan ~-5 ~ ~`
+   summons. Check the rider while idle, walking down a block and trading.
+   Verify both leads end at Copperajah on the default variant. If the rider
+   flickers, check the server log for `[Copperajah Trader] Server remount`
+   to distinguish server recovery attempts from a possible rendering issue.
 2. Save and reload. Confirm that offers, rider and chest survive. Kill the
    trader and confirm that the mount can battle and be caught. On separate
    summons check defeat, capture and killing the mount while the trader lives.
