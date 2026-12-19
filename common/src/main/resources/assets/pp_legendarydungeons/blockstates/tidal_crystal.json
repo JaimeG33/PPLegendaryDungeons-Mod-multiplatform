@@ -1,1 +1,6 @@
-{"variants":{"":{"model":"pp_legendarydungeons:block/tidal_crystal"}}}
+{
+  "variants": {
+    "active=true": {"model": "pp_legendarydungeons:block/tidal_crystal"},
+    "active=false": {"model": "pp_legendarydungeons:block/tidal_crystal_inactive"}
+  }
+}

@@ -1,29 +1,60 @@
-# Tidal Crystal
+# Tidal Crystals
 
-Find **Tidal Crystal** beside Crystal Heart in the mod's creative tab. This solid light-level-7 block is unbreakable in survival. Place it beneath a shaft of source water for an upward elevator.
+Find **Tidal Crystal** and **Inverted Tidal Crystal** beside Crystal Heart in the mod's creative tab. A plain crystal faces you like a dispenser. Look down to make an upward elevator, up to make a downward jet, or west to send water east.
 
-## Building a lane
+Mine with a pickaxe where dungeon rules allow it. The drop keeps the variant and clears all settings, including environmental power. In creative, Ctrl + pick block copies the settings, including the authored direction.
 
-For an eastbound tunnel, put the crystal at the west end. Fill the row immediately east of it with water sources. Leave headroom for standing players. Use adjacent crystals to widen the stream.
+## Switching the current
+
+| Variant | No power | Redstone, environmental input or both |
+| --- | --- | --- |
+| Tidal Crystal | On | Off |
+| Inverted Tidal Crystal | Off | On |
+
+Active crystals glow at light level 7. Inactive crystals darken and emit no light. The appearance indicates whether the outlets are enabled, even when there is no water.
+
+The persistent `pp_environmental_input` byte acts like an extra switch. Try these commands one at a time with a crystal at the example coordinates. A powered lever keeps the crystal powered after the second command.
 
 ```mcfunction
-/give @s pp_legendarydungeons:tidal_crystal[minecraft:block_entity_data={id:"pp_legendarydungeons:tidal_crystal",Direction:"east",Range:128,Mode:"push"}]
-/setblock 10 50 10 pp_legendarydungeons:tidal_crystal{Direction:"east",Range:128,Mode:"push"}
-/data merge block 10 50 10 {Mode:"pull"}
-/data merge block 10 50 10 {Enabled:0b}
-/data merge block 10 50 10 {Enabled:1b,Direction:"down",Mode:"pull"}
+/data merge block 10 50 10 {pp_environmental_input:1b}
+/data merge block 10 50 10 {pp_environmental_input:0b}
 ```
 
-The first two commands are alternative ways to create the lane. Replace the example coordinates with the crystal's position. The last command turns it into a ceiling elevator drawing swimmers up from below. Use Ctrl + pick block in creative to copy settings.
+Set `Enabled:0b` to suspend either variant regardless of power. Restore `Enabled:1b` to resume normal switching. Power changes preserve all outlet settings.
+
+## Configuring outlets
+
+This crystal draws swimmers toward its west face from 12 blocks away, pushes east for 96 blocks and sends a column upward. Give each face its own lane of source water.
+
+```mcfunction
+/setblock 10 50 10 pp_legendarydungeons:tidal_crystal{Direction:["west","east","up"],Mode:"push",Faces:{west:{Mode:"pull",Range:12},east:{Range:96}}}
+```
+
+To open all six outlets with the same settings, clear any overrides first. Skip the first command if there are none.
+
+```mcfunction
+/data remove block 10 50 10 Faces
+/data merge block 10 50 10 {Direction:"all",Mode:"push",Range:64}
+```
+
+For an inverted crystal that pulls from all sides when powered, use the shared block entity ID `pp_legendarydungeons:tidal_crystal` inside the item component for either variant.
+
+```mcfunction
+/give @s pp_legendarydungeons:inverted_tidal_crystal[minecraft:block_entity_data={id:"pp_legendarydungeons:tidal_crystal",Direction:"all",Mode:"pull",Range:32}]
+```
 
 | Field | Default | Effect |
 | --- | --- | --- |
-| Direction | `"up"` | Water extends from the up, down, north, south, east or west face. Use lowercase strings. |
+| Direction | Toward player, or `"up"` for bare `/setblock` | One face, a list of faces or `"all"`. Use lowercase up, down, north, south, east and west. |
 | Mode | `"push"` | Push moves away from the crystal. Pull moves toward it along the same lane. |
 | Range | `64` | Horizontal source blocks, clamped to 1–128. Vertical paths ignore this setting. |
-| Enabled | `1b` | Set to `0b` to turn off the current. |
+| Faces | `{}` | Override Mode or Range per local face. Unspecified values inherit the defaults above. |
+| Enabled | `1b` | Master switch for all outlets. |
+| pp_environmental_input | `0b` | Additional power input retained across reloads. |
 
-Author directions in the original room's orientation. Structure rotation and mirroring transform horizontal directions automatically. The stored direction remains local to that room.
+Changing `Direction` alone preserves overrides for later use. To restore inheritance for just the west face, use `/data remove block 10 50 10 Faces.west`. Existing single-face commands such as `/data merge block 10 50 10 {Direction:"east"}` still work.
+
+Author directions and overrides in the original room's orientation. Rotating or mirroring the structure transforms outlets and their settings together. For example, a west-facing pull becomes a north-facing pull after a clockwise quarter turn.
 
 Only uninterrupted source water carries the current. Flowing water, waterlogged blocks, vanilla bubble columns and unloaded chunks end the path. The crystal must be in a ticking chunk. Allow up to five ticks after changing the water. The path leaves water intact.
 
@@ -31,4 +62,7 @@ Players, mobs including Pokémon, dropped items, XP and boats can ride a current
 
 ## Manual checks on Fabric and NeoForge
 
-Check all six faces with both modes, horizontal endpoints at 64 and 128, and a vertical shaft taller than 128. Block and reopen a lane, reverse it while swimming and remove the crystal. Check air, escape, boat handling and dropped items. Repeat with a second player, then reload the world and place a rotated and mirrored copy of the room.
+1. Aim a plain crystal in all six directions. Check both creative entries, pickaxe drops and fresh placement after mining a configured crystal.
+2. Try the mixed example and block one lane. Check the other two stay active. Try all faces, horizontal limits of 64 and 128, and a vertical shaft taller than 128.
+3. Test each variant with a lever, environmental power and both together. Remove one input at a time. Check the light, texture, bubbles and movement, then toggle Enabled.
+4. Reload under power, check a legacy single-face build, and rotate and mirror the mixed example. Confirm a second player sees the same currents.

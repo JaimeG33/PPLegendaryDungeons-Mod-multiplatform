@@ -212,6 +212,7 @@ Additional guides:
 - [`development/SERVER_TICK_SCHEDULER.md`](development/SERVER_TICK_SCHEDULER.md)
 - [`development/CRYSTAL_HEART_REIMPLEMENTATION_GUIDE.md`](development/CRYSTAL_HEART_REIMPLEMENTATION_GUIDE.md)
 - [`features/crystal-heart-animated-blocks.md`](features/crystal-heart-animated-blocks.md)
+- [Tidal Crystals, directional currents and redstone](features/tidal-crystal.md)
 - `development/DEVELOPMENT_MEMORY_AND_BUILD_PERFORMANCE.md`
 - `gameplay/MAPS.md`
 - `gameplay/LOOT_INJECTIONS.md`

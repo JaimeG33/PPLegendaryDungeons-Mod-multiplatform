@@ -37,6 +37,21 @@ The common module should own:
 A feature that can work through vanilla, Cobblemon common APIs, Architectury,
 data files, or a shared mixin does not belong in both loader modules.
 
+### Environmental inputs
+
+For interactive blocks that should respond to dungeon events, implement
+`porker.pp_legendarydungeons.environment.EnvironmentalInput` on the block entity.
+Save the boolean using `EnvironmentalInput.NBT_KEY` (`pp_environmental_input`),
+defaulting to false. Keep it separate from physical redstone and derived blockstates.
+The receiver owns the response, server-side persistence and client synchronization.
+
+Future move handlers, time checks or encounter scripts can call
+`setEnvironmentalInput(true)` on a loaded receiver on the server thread, then
+clear it with `setEnvironmentalInput(false)` when the event ends. This is one
+persistent value. Coordinate multiple event sources before writing it.
+The [Tidal Crystals](../features/tidal-crystal.md) combine it with redstone using OR.
+No global event polling is required.
+
 ### Fabric module
 
 The Fabric module should own only:

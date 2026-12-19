@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
+    "pp_legendarydungeons:tidal_crystal",
+    "pp_legendarydungeons:inverted_tidal_crystal",
     "pp_legendarydungeons:crystal_heart",
     "pp_legendarydungeons:crystal_heart_b",
     "pp_legendarydungeons:suspicious_stone",

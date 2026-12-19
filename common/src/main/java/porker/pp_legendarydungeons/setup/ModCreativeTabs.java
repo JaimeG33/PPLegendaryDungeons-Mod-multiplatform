@@ -32,6 +32,7 @@ public final class ModCreativeTabs {
                         builder.displayItems((parameters, output) -> {
                             output.accept(ModBlocks.CRYSTAL_HEART_ITEM.get());
                             output.accept(ModBlocks.TIDAL_CRYSTAL_ITEM.get());
+                            output.accept(ModBlocks.INVERTED_TIDAL_CRYSTAL_ITEM.get());
                             output.accept(ModGeodes.COMMON.get());
                             output.accept(ModGeodes.RARE.get());
                             output.accept(ModGeodes.SECRET.get());

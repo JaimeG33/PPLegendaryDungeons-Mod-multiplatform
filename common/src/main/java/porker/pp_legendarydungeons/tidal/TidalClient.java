@@ -3,6 +3,7 @@ package porker.pp_legendarydungeons.tidal;
 import dev.architectury.event.events.client.ClientPlayerEvent;
 import dev.architectury.event.events.client.ClientTickEvent;
 import dev.architectury.networking.NetworkManager;
+import dev.architectury.registry.client.rendering.ColorHandlerRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.Direction;
@@ -12,12 +13,22 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.phys.Vec3;
+import porker.pp_legendarydungeons.setup.ModBlocks;
 
 public final class TidalClient {
+    private static final int INACTIVE_TINT = 0xFF986981;
     private static Currents.Snapshot active;
     private static long expires;
 
     private TidalClient() {}
+
+    public static void registerColors() {
+        // Only the inactive cube has tinted faces. Keep the active texture unchanged.
+        ColorHandlerRegistry.registerBlockColors((state, level, pos, index) -> INACTIVE_TINT,
+                ModBlocks.TIDAL_CRYSTAL, ModBlocks.INVERTED_TIDAL_CRYSTAL);
+        ColorHandlerRegistry.registerItemColors((stack, index) -> INACTIVE_TINT,
+                ModBlocks.INVERTED_TIDAL_CRYSTAL_ITEM);
+    }
 
     public static void register() {
         NetworkManager.registerReceiver(NetworkManager.Side.S2C, Currents.Snapshot.TYPE, Currents.Snapshot.CODEC,

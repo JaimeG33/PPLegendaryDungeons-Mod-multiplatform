@@ -1,7 +1,5 @@
 package porker.pp_legendarydungeons.setup;
 
-import porker.pp_legendarydungeons.tidal.TidalCrystalBlock;
-
 import dev.architectury.registry.registries.DeferredRegister;
 import dev.architectury.registry.registries.RegistrySupplier;
 import java.util.List;
@@ -14,6 +12,7 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BrushableBlock;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import porker.pp_legendarydungeons.LegendaryDungeons;
 import porker.pp_legendarydungeons.blocks.CrystalRubbleBlock;
@@ -22,6 +21,7 @@ import porker.pp_legendarydungeons.blocks.animated_blocks.crystal_heart.CrystalH
 import porker.pp_legendarydungeons.blocks.dungeon_rules.DungeonRuleParentBlock;
 import porker.pp_legendarydungeons.blocks.dungeon_rules.DungeonRuleZoneBlock;
 import porker.pp_legendarydungeons.moves.MoveControllerBlock;
+import porker.pp_legendarydungeons.tidal.TidalCrystalBlock;
 
 /**
  * Shared Architectury registration for the dungeon controller blocks, animated
@@ -39,10 +39,19 @@ public final class ModBlocks {
             DeferredRegister.create(LegendaryDungeons.MOD_ID, Registries.ITEM);
 
     public static final RegistrySupplier<TidalCrystalBlock> TIDAL_CRYSTAL = BLOCKS.register("tidal_crystal",
-            () -> new TidalCrystalBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BEDROCK)
-                    .sound(net.minecraft.world.level.block.SoundType.AMETHYST).lightLevel(state -> 7).noLootTable()));
+            () -> new TidalCrystalBlock(tidalProperties(), false));
     public static final RegistrySupplier<BlockItem> TIDAL_CRYSTAL_ITEM = ITEMS.register("tidal_crystal",
             () -> new BlockItem(TIDAL_CRYSTAL.get(), new Item.Properties()));
+    public static final RegistrySupplier<TidalCrystalBlock> INVERTED_TIDAL_CRYSTAL =
+            BLOCKS.register("inverted_tidal_crystal", () -> new TidalCrystalBlock(tidalProperties(), true));
+    public static final RegistrySupplier<BlockItem> INVERTED_TIDAL_CRYSTAL_ITEM =
+            ITEMS.register("inverted_tidal_crystal", () -> new BlockItem(INVERTED_TIDAL_CRYSTAL.get(), new Item.Properties()));
+
+    private static BlockBehaviour.Properties tidalProperties() {
+        return BlockBehaviour.Properties.ofFullCopy(Blocks.PRISMARINE)
+                .strength(3.0F, 3_600_000.0F).requiresCorrectToolForDrops().sound(SoundType.AMETHYST)
+                .lightLevel(state -> state.getValue(TidalCrystalBlock.ACTIVE) ? 7 : 0);
+    }
 
     public static final RegistrySupplier<DungeonRuleParentBlock> DUNGEON_RULE_PARENT =
             BLOCKS.register(

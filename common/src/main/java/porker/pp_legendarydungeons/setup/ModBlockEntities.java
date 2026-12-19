@@ -24,7 +24,8 @@ public final class ModBlockEntities {
 
     public static final RegistrySupplier<BlockEntityType<TidalCrystal>> TIDAL_CRYSTAL =
             BLOCK_ENTITY_TYPES.register("tidal_crystal", () -> BlockEntityType.Builder
-                    .of(TidalCrystal::new, ModBlocks.TIDAL_CRYSTAL.get()).build(null));
+                    .of(TidalCrystal::new, ModBlocks.TIDAL_CRYSTAL.get(), ModBlocks.INVERTED_TIDAL_CRYSTAL.get())
+                    .build(null));
 
     public static final RegistrySupplier<BlockEntityType<DungeonRuleParentBlockEntity>>
             DUNGEON_RULE_PARENT = BLOCK_ENTITY_TYPES.register(
