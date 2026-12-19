@@ -7,6 +7,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.DyeColor;
+import porker.pp_legendarydungeons.items.CaravanSaddleItem;
 import porker.pp_legendarydungeons.LegendaryDungeons;
 
 /**
@@ -37,6 +39,7 @@ public final class ModCreativeTabs {
                             output.accept(ModGeodes.RARE.get());
                             output.accept(ModGeodes.SECRET.get());
                             output.accept(ModGeodes.ROYAL.get());
+                            for (var color : DyeColor.values()) output.accept(CaravanSaddleItem.stack(color));
                             output.accept(ModBlocks.DUNGEON_RULE_PARENT_ITEM.get());
                             output.accept(ModBlocks.CRYSTAL_RUBBLE.item().get());
                             output.accept(ModBlocks.DEPLETED_RUBBLE_ITEM.get());

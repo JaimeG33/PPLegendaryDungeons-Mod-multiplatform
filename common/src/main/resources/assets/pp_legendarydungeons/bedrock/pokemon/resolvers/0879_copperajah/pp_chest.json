@@ -10,6 +10,66 @@
           "texture": "pp_legendarydungeons:textures/pokemon/copperajah_chest.png"
         }
       ]
+    },
+    {
+      "aspects": ["pp-chested", "pp-caravan-white"],
+      "layers": [{ "name": "pp_chest_blanket", "texture": "pp_legendarydungeons:textures/pokemon/caravan/white.png" }]
+    },
+    {
+      "aspects": ["pp-chested", "pp-caravan-orange"],
+      "layers": [{ "name": "pp_chest_blanket", "texture": "pp_legendarydungeons:textures/pokemon/caravan/orange.png" }]
+    },
+    {
+      "aspects": ["pp-chested", "pp-caravan-magenta"],
+      "layers": [{ "name": "pp_chest_blanket", "texture": "pp_legendarydungeons:textures/pokemon/caravan/magenta.png" }]
+    },
+    {
+      "aspects": ["pp-chested", "pp-caravan-light_blue"],
+      "layers": [{ "name": "pp_chest_blanket", "texture": "pp_legendarydungeons:textures/pokemon/caravan/light_blue.png" }]
+    },
+    {
+      "aspects": ["pp-chested", "pp-caravan-yellow"],
+      "layers": [{ "name": "pp_chest_blanket", "texture": "pp_legendarydungeons:textures/pokemon/caravan/yellow.png" }]
+    },
+    {
+      "aspects": ["pp-chested", "pp-caravan-lime"],
+      "layers": [{ "name": "pp_chest_blanket", "texture": "pp_legendarydungeons:textures/pokemon/caravan/lime.png" }]
+    },
+    {
+      "aspects": ["pp-chested", "pp-caravan-pink"],
+      "layers": [{ "name": "pp_chest_blanket", "texture": "pp_legendarydungeons:textures/pokemon/caravan/pink.png" }]
+    },
+    {
+      "aspects": ["pp-chested", "pp-caravan-gray"],
+      "layers": [{ "name": "pp_chest_blanket", "texture": "pp_legendarydungeons:textures/pokemon/caravan/gray.png" }]
+    },
+    {
+      "aspects": ["pp-chested", "pp-caravan-light_gray"],
+      "layers": [{ "name": "pp_chest_blanket", "texture": "pp_legendarydungeons:textures/pokemon/caravan/light_gray.png" }]
+    },
+    {
+      "aspects": ["pp-chested", "pp-caravan-cyan"],
+      "layers": [{ "name": "pp_chest_blanket", "texture": "pp_legendarydungeons:textures/pokemon/caravan/cyan.png" }]
+    },
+    {
+      "aspects": ["pp-chested", "pp-caravan-purple"],
+      "layers": [{ "name": "pp_chest_blanket", "texture": "pp_legendarydungeons:textures/pokemon/caravan/purple.png" }]
+    },
+    {
+      "aspects": ["pp-chested", "pp-caravan-brown"],
+      "layers": [{ "name": "pp_chest_blanket", "texture": "pp_legendarydungeons:textures/pokemon/caravan/brown.png" }]
+    },
+    {
+      "aspects": ["pp-chested", "pp-caravan-green"],
+      "layers": [{ "name": "pp_chest_blanket", "texture": "pp_legendarydungeons:textures/pokemon/caravan/green.png" }]
+    },
+    {
+      "aspects": ["pp-chested", "pp-caravan-red"],
+      "layers": [{ "name": "pp_chest_blanket", "texture": "pp_legendarydungeons:textures/pokemon/caravan/red.png" }]
+    },
+    {
+      "aspects": ["pp-chested", "pp-caravan-black"],
+      "layers": [{ "name": "pp_chest_blanket", "texture": "pp_legendarydungeons:textures/pokemon/caravan/black.png" }]
     }
   ]
 }

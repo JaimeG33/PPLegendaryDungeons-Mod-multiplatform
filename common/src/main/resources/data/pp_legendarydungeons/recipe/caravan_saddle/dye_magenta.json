@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "group": "pp_legendarydungeons:poke_caravan_saddle_dye",
+  "ingredients": [
+    {
+      "item": "pp_legendarydungeons:poke_caravan_saddle"
+    },
+    {
+      "item": "minecraft:magenta_dye"
+    }
+  ],
+  "result": {
+    "id": "pp_legendarydungeons:poke_caravan_saddle",
+    "components": {
+      "minecraft:base_color": "magenta"
+    }
+  }
+}

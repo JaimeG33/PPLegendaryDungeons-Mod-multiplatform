@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "group": "pp_legendarydungeons:poke_caravan_saddle",
+  "pattern": [
+    "WCW",
+    "WSW",
+    "WCW"
+  ],
+  "key": {
+    "W": {
+      "item": "minecraft:white_carpet"
+    },
+    "C": {
+      "item": "minecraft:chest"
+    },
+    "S": {
+      "item": "minecraft:saddle"
+    }
+  },
+  "result": {
+    "id": "pp_legendarydungeons:poke_caravan_saddle",
+    "components": {
+      "minecraft:base_color": "white"
+    }
+  }
+}

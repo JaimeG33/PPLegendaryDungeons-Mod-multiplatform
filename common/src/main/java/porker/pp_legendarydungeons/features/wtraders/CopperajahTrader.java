@@ -1,6 +1,5 @@
 package porker.pp_legendarydungeons.features.wtraders;
 
-import com.cobblemon.mod.common.entity.PoseType;
 import com.cobblemon.mod.common.entity.pokemon.PokemonEntity;
 import com.cobblemon.mod.common.pokemon.properties.UncatchableProperty;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -264,15 +263,28 @@ public final class CopperajahTrader {
             }
             return;
         }
-        mount.getEntityData().set(PokemonEntity.getPOSE_TYPE(),
-                mount.isPokemonWalking() ? PoseType.WALK : PoseType.STAND);
+        // The rider never drives. Leave target selection (including fleeing) to the
+        // species brain. A trade pauses navigation without replacing its destination.
         if (trader.isTrading()) {
             mount.getNavigation().stop();
-            mount.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
-        } else if (trader.hasRestriction() && mount.tickCount % 40 == 0
-                && !trader.getRestrictCenter().closerToCenterThan(mount.position(), 5)) {
-            var destination = trader.getRestrictCenter();
-            mount.getNavigation().moveTo(destination.getX() + 0.5, destination.getY(), destination.getZ() + 0.5, 1.0);
+            return;
+        }
+        if (mount.isBusy() || mount.isBattling() || mount.isSleeping()) return;
+        var brain = mount.getBrain();
+        if (brain.hasMemoryValue(MemoryModuleType.ATTACK_TARGET)
+                && !brain.hasMemoryValue(MemoryModuleType.AVOID_TARGET)) {
+            brain.getMemory(MemoryModuleType.ATTACK_TARGET).filter(Entity::isAlive)
+                    .ifPresent(target -> mount.getLookControl().setLookAt(target, 30, 30));
+        }
+        // Resume a pending native walk target if navigation stopped during a trade.
+        if (mount.tickCount % 20 == 0 && mount.getNavigation().isDone()
+                && brain.hasMemoryValue(MemoryModuleType.WALK_TARGET)) {
+            brain.getMemory(MemoryModuleType.WALK_TARGET).ifPresent(walk -> {
+                Vec3 pos = walk.getTarget().currentPosition();
+                if (mount.distanceToSqr(pos) > Math.pow(walk.getCloseEnoughDist() + 0.5, 2)) {
+                    mount.getNavigation().moveTo(pos.x, pos.y, pos.z, walk.getSpeedModifier());
+                }
+            });
         }
     }
 

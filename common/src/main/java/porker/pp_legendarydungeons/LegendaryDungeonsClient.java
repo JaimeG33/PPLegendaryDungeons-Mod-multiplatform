@@ -8,6 +8,7 @@ import porker.pp_legendarydungeons.setup.ModBlocks;
 import porker.pp_legendarydungeons.client.animated_blocks.AnimatedBlockEntityRenderers;
 import porker.pp_legendarydungeons.dungeon_rules.client.DungeonRuleClientNetworking;
 import porker.pp_legendarydungeons.client.maps.ChartEffects;
+import porker.pp_legendarydungeons.client.CaravanSaddleWheel;
 
 /**
  * Loader-neutral client initialization boundary.
@@ -31,6 +32,7 @@ public final class LegendaryDungeonsClient {
         RenderTypeRegistry.register(RenderType.cutout(), ModBlocks.DEPLETED_RUBBLE.get());
         AnimatedBlockEntityRenderers.register();
         DungeonRuleClientNetworking.register();
+        CaravanSaddleWheel.register();
         TidalClient.register();
         ChartEffects.register();
     }

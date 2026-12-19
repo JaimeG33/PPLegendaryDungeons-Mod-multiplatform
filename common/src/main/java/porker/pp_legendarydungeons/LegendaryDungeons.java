@@ -19,6 +19,7 @@ import porker.pp_legendarydungeons.features.dungeon_pokemon.DungeonPokemonManage
 import porker.pp_legendarydungeons.features.wtraders.json.WTraderJsonReloadRegistrar;
 import porker.pp_legendarydungeons.features.wtraders.CopperajahTrader;
 import porker.pp_legendarydungeons.pokemon.equipment.PokemonChest;
+import porker.pp_legendarydungeons.items.CaravanSaddleItem;
 import porker.pp_legendarydungeons.features.wtraders.villager.VillagerTradeInjectionRegistrar;
 import porker.pp_legendarydungeons.loot.LootTableInjectionRegistrar;
 import porker.pp_legendarydungeons.loot.pokemon.PokemonLootTableRegistrar;
@@ -64,6 +65,7 @@ public final class LegendaryDungeons {
         ModBlocks.register();
         ModBlockEntities.register();
         ModGeodes.register();
+        CaravanSaddleItem.register();
         ExplorationMaps.register();
         ModCreativeTabs.register();
 

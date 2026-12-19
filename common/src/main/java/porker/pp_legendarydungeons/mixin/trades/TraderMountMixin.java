@@ -7,12 +7,21 @@ import net.minecraft.world.entity.npc.WanderingTrader;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import porker.pp_legendarydungeons.features.wtraders.CopperajahTrader;
 import porker.pp_legendarydungeons.pokemon.equipment.PokemonChest;
 
 @Mixin(value = PokemonServerDelegate.class, remap = false)
 abstract class TraderMountMixin {
+    // Restore Cobblemon's normal idle, walk, sleep and swim pose selection for NPC riders.
+    @Redirect(method = "updatePoseType", at = @At(value = "INVOKE",
+            target = "Ljava/util/Collection;isEmpty()Z", ordinal = 0))
+    private boolean ppLegendaryDungeons$nativePoses(java.util.Collection<?> passengers) {
+        return passengers.isEmpty() || CopperajahTrader.seatedTrader(
+                ((PokemonServerDelegate) (Object) this).getEntity()) != null;
+    }
+
     @Inject(method = "tick(Lcom/cobblemon/mod/common/entity/pokemon/PokemonEntity;)V", at = @At("TAIL"))
     private void ppLegendaryDungeons$updateTrader(PokemonEntity mount, CallbackInfo callback) {
         CopperajahTrader.tick(mount);
@@ -35,6 +44,6 @@ abstract class TraderMountMixin {
     @Inject(method = "updatePostDeath", at = @At("HEAD"))
     private void ppLegendaryDungeons$dropChest(CallbackInfo callback) {
         var mount = ((PokemonServerDelegate) (Object) this).getEntity();
-        PokemonChest.drop(mount.getPokemon(), mount);
+        PokemonChest.dropWild(mount);
     }
 }

@@ -108,7 +108,7 @@ pp_natural_custom_trader
 ## Copperajah traders
 
 Use either command on open, dry ground with permission level 2. Both summon
-the same chested Copperajah and mounted WTrader. Both accept optional
+the same saddled Copperajah and mounted WTrader. Both accept optional
 coordinates at the end, bypass the biome and mount chance checks, use the
 normal WTrader offer roll and leave vanilla's tracked trader UUID alone.
 
@@ -122,7 +122,7 @@ savanna, savanna plateau and windswept savanna. Override the biome tag
 `#pp_legendarydungeons:copperajah_trader` to change the list. A failed clearance
 check leaves the original trader and any llamas on foot. A successful mount
 transfers only that trader's existing llama leads to Copperajah. The llamas
-still defend the rider and follow the rider's despawn timer. Ordinary
+defend both the mount and the rider, and follow the rider's despawn timer. Ordinary
 summons and structure markers keep their existing behavior.
 
 - Use an empty hand on the mount to trade from ground level.
@@ -130,15 +130,36 @@ summons and structure markers keep their existing behavior.
   it as a wild Pokémon with its chest and detaches the llamas. If Copperajah
   dies first, its llamas follow the surviving trader. Trader expiration removes
   the mount without loot.
-- A blue and gold blanket marks a chest. Any passenger locks the 27 slots.
-  Use an empty hand without sneaking to open an unoccupied chest. Sneak
-  with shears to remove the chest and drop its contents.
-- Use a chest on your own unmounted Copperajah to equip empty storage.
-  Sneak with an empty hand for the usual Cobblemon interaction wheel and Ride.
-  The single seat works with or without a chest.
-- Death, defeat in world or capture drops the equipment and remaining contents
-  once. The trader chest rolls `pp_legendarydungeons:caravans/copperajah_trader`
-  once when equipped. The spawn profile is `pp_legendarydungeons:wtrader/copperajah`.
+- The trader locks the 27 cargo slots while mounted. After the trader dies,
+  use an empty hand on the unoccupied wild Copperajah to open the inventory.
+  A wild defeat drops all remaining cargo and has a 15% chance to drop
+  the saddle. Capture preserves the equipped saddle and all remaining cargo.
+- The spawn profile is `pp_legendarydungeons:wtrader/copperajah`. The trader
+  saddle rolls `pp_legendarydungeons:caravans/copperajah_trader` once at spawn.
+
+### Poké Caravan Saddle
+
+Craft in a 3×3 grid with six carpets of one color. Combine the saddle with
+one dye anywhere in the grid to recolor it. All 16 variants share one icon.
+The tooltip names the color and the equipped blanket shows it.
+
+| Left | Center | Right |
+|---|---|---|
+| Carpet | Chest | Carpet |
+| Carpet | Saddle | Carpet |
+| Carpet | Chest | Carpet |
+
+Use `/give @s pp_legendarydungeons:poke_caravan_saddle` for the default blue
+saddle. Existing chests keep their inventory and use blue.
+
+1. Hold the saddle in your main hand. Sneak and right-click your Copperajah
+   to open the interaction wheel, then choose **Equip Saddle**.
+2. Choose **Access Inventory** on the wheel. While riding, look down at
+   Copperajah and right-click with an empty main hand. Only the owner can
+   open an owned Pokémon's saddle. Recall and fainting preserve the cargo.
+3. Dismount and select **Remove Saddle** on the wheel. The items drop at
+   Copperajah's feet and the saddle returns to your inventory. If no slot is
+   free, nothing changes. The normal Ride option works without a saddle.
 
 ### Manual checks on Fabric and NeoForge
 
@@ -150,13 +171,18 @@ summons and structure markers keep their existing behavior.
 2. Save and reload. Confirm that offers, rider and chest survive. Kill the
    trader and confirm that the mount can battle and be caught. On separate
    summons check defeat, capture and killing the mount while the trader lives.
-3. Equip an owned Copperajah, fill all slots, recall and send it out again.
-   Check the blanket and contents. Ride in first and third person and have
-   another player try the locked chest. Dismount and remove it with shears.
+3. Craft and dye a saddle. Check that mixed carpets fail. Try **Equip Saddle**
+   with an empty hand, then with the saddle. Fill all slots, recall, send out,
+   faint and revive. Check the blanket and contents. Ride in first and third
+   person and have another player try the locked chest. Dismount and try
+   removal with a full inventory, then with one free slot.
 4. Try a low ceiling. The command should fail cleanly. On a fresh summon,
    set the trader's `DespawnDelay` to 40 ticks and verify silent cleanup.
 5. Check natural trader spawns inside and outside the biome tag. Mounted
    and walking traders should both use the same offer table.
+6. In Survival, hit Copperajah and move behind it relative to the llamas.
+   Check turning, pursuit and that spit crosses the mount without hurting it.
+   Check ordinary trader defense and resumption of movement after trading.
 
 ## Testing switch
 

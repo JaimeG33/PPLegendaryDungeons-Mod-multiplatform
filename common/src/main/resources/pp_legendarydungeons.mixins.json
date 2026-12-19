@@ -21,6 +21,8 @@
     "trades.TraderRideStyleMixin",
     "trades.TraderLlamaMixin",
     "trades.TraderLlamaDefenseMixin",
+    "trades.CaravanSpitMixin",
+    "trades.TraderBodyRotationMixin",
     "trades.MobPersistenceAccess",
     "maps.ChartChunkAccess",
     "maps.FilledChartMixin",
@@ -28,7 +30,10 @@
     "worldgen.IceSpikeFeatureMixin",
     "worldgen.IcebergFeatureMixin"
   ],
-  "client": ["lootr.RubbleOverlayMixin", "maps.ChartRenderMixin", "maps.ChartGlintMixin", "trades.CopperajahSeatMixin"],
+  "client": [
+    "lootr.RubbleOverlayMixin", "maps.ChartRenderMixin", "maps.ChartGlintMixin",
+    "trades.CopperajahSeatMixin", "trades.RiddenSaddleUseMixin"
+  ],
   "server": [],
   "injectors": {
     "defaultRequire": 1
