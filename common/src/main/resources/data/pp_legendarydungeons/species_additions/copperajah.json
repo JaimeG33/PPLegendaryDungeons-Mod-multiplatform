@@ -1,0 +1,19 @@
+{
+  "target": "cobblemon:copperajah",
+  "riding": {
+    "behaviours": {
+      "LAND": {
+        "key": "cobblemon:land/horse",
+        "rideSounds": [],
+        "stats": {
+          "ACCELERATION": "25-45",
+          "JUMP": "15-25",
+          "SKILL": "30-50",
+          "SPEED": "20-35",
+          "STAMINA": "65-90"
+        }
+      }
+    },
+    "seats": [{ "locator": "pp_copperajah_seat" }]
+  }
+}

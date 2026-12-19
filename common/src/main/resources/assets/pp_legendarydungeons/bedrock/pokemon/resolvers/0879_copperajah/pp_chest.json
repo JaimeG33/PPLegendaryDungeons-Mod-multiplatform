@@ -1,0 +1,15 @@
+{
+  "species": "cobblemon:copperajah",
+  "order": 20,
+  "variations": [
+    {
+      "aspects": ["pp-chested"],
+      "layers": [
+        {
+          "name": "pp_chest_blanket",
+          "texture": "pp_legendarydungeons:textures/pokemon/copperajah_chest.png"
+        }
+      ]
+    }
+  ]
+}

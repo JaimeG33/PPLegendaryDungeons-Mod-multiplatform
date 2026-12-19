@@ -25,6 +25,7 @@ import net.minecraft.world.level.storage.ServerLevelData;
  * failure safely falls back to the original vanilla trader.</p>
  */
 public final class NaturalWanderingTraderService {
+    public static final String COMMAND_CARAVAN = "pp_command_wtrader_caravan";
     private static final ResourceLocation NATURAL_SPAWN_SELECTION_TABLE =
             ResourceLocation.fromNamespaceAndPath(
                     LegendaryDungeons.MOD_ID,
@@ -42,8 +43,7 @@ public final class NaturalWanderingTraderService {
      *
      * Temporarily change this to true if you want `/summon wandering_trader`
      * entities to use the selection table during development. Change it back to
-     * false before a release so only the trader tracked by vanilla's natural
-     * wandering-trader spawner is affected.
+     * false before a release. The caravan command opts in separately.
      */
     private static final boolean ALLOW_NON_NATURAL_TRADERS_FOR_TESTING = false;
 
@@ -55,7 +55,7 @@ public final class NaturalWanderingTraderService {
             return;
         }
 
-        if (!isCurrentNaturalTrader(serverLevel, trader)
+        if (!trader.getTags().contains(COMMAND_CARAVAN) && !isCurrentNaturalTrader(serverLevel, trader)
                 && !ALLOW_NON_NATURAL_TRADERS_FOR_TESTING) {
             return;
         }

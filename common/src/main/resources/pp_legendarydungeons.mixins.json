@@ -16,13 +16,16 @@
     "lootr.LootrRubbleMixin",
     "lootr.RubbleSyncMixin",
     "trades.NaturalWanderingTraderMixin",
+    "trades.TraderSpawnerMixin",
+    "trades.TraderMountMixin",
+    "trades.MobPersistenceAccess",
     "maps.ChartChunkAccess",
     "maps.FilledChartMixin",
     "worldgen.FixedJigsawRotationMixin",
     "worldgen.IceSpikeFeatureMixin",
     "worldgen.IcebergFeatureMixin"
   ],
-  "client": ["lootr.RubbleOverlayMixin", "maps.ChartRenderMixin", "maps.ChartGlintMixin"],
+  "client": ["lootr.RubbleOverlayMixin", "maps.ChartRenderMixin", "maps.ChartGlintMixin", "trades.CopperajahSeatMixin"],
   "server": [],
   "injectors": {
     "defaultRequire": 1

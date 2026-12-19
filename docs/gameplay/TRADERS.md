@@ -105,6 +105,48 @@ Custom natural-trader tag:
 pp_natural_custom_trader
 ```
 
+## Copperajah traders
+
+Use `/eld summon caravan` on open, dry ground or `/eld summon caravan ~5 ~ ~`
+to put the encounter five blocks east. The command requires permission level 2.
+It creates a wandering trader, a chested Copperajah and two trader llamas
+leashed to the trader. It bypasses biome and mount chance checks and uses
+the normal WTrader offer roll. It leaves vanilla's tracked trader UUID alone.
+
+Natural traders have an independent 10% mount roll in plains, sunflower plains,
+savanna, savanna plateau and windswept savanna. Override the biome tag
+`#pp_legendarydungeons:copperajah_trader` to change the list. A failed clearance
+check leaves the original trader and any llamas on foot. Ordinary summons
+and structure markers keep their existing behavior.
+
+- Use an empty hand on the mount to trade from ground level.
+- The assigned mount cannot be caught or challenged. Trader death releases
+  it as a wild Pokémon with its chest. Trader expiration removes it without loot.
+- A blue and gold blanket marks a chest. Any passenger locks the 27 slots.
+  Use an empty hand without sneaking to open an unoccupied chest. Sneak
+  with shears to remove the chest and drop its contents.
+- Use a chest on your own unmounted Copperajah to equip empty storage.
+  Sneak with an empty hand for the usual Cobblemon interaction wheel and Ride.
+  The single seat works with or without a chest.
+- Death, defeat in world or capture drops the equipment and remaining contents
+  once. The trader chest rolls `pp_legendarydungeons:caravans/copperajah_trader`
+  once when equipped. The spawn profile is `pp_legendarydungeons:wtrader/copperajah`.
+
+### Manual checks on Fabric and NeoForge
+
+1. Summon on flat ground. Check rider height during turns, walking and idle,
+   both leads, ground-level trading, repeat purchases and a second player's view.
+2. Save and reload. Confirm that offers, rider and chest survive. Kill the
+   trader and confirm that the mount can battle and be caught. On separate
+   summons check defeat, capture and killing the mount while the trader lives.
+3. Equip an owned Copperajah, fill all slots, recall and send it out again.
+   Check the blanket and contents. Ride in first and third person and have
+   another player try the locked chest. Dismount and remove it with shears.
+4. Try a low ceiling. The command should fail cleanly. On a fresh summon,
+   set the trader's `DespawnDelay` to 40 ticks and verify silent cleanup.
+5. Check natural trader spawns inside and outside the biome tag. Mounted
+   and walking traders should both use the same offer table.
+
 ## Testing switch
 
 Production value:

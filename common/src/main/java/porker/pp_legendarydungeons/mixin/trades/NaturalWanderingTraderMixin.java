@@ -11,8 +11,8 @@ import porker.pp_legendarydungeons.features.wtraders.natural.NaturalWanderingTra
  * Runs after vanilla has assembled a wandering trader's normal offers.
  *
  * <p>The service verifies that this entity is the UUID currently tracked by
- * vanilla's natural wandering-trader spawner. Command-spawned, spawn-egg,
- * structure-spawned, and other mods' traders are ignored in production.</p>
+ * vanilla's natural wandering-trader spawner. The explicit caravan command
+ * opts into the same selection. Other spawns are ignored in production.</p>
  */
 @Mixin(WanderingTrader.class)
 public abstract class NaturalWanderingTraderMixin {

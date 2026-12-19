@@ -1,0 +1,40 @@
+package porker.pp_legendarydungeons.mixin.trades;
+
+import com.cobblemon.mod.common.entity.pokemon.PokemonEntity;
+import com.cobblemon.mod.common.entity.pokemon.PokemonServerDelegate;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.npc.WanderingTrader;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import porker.pp_legendarydungeons.features.wtraders.CopperajahTrader;
+import porker.pp_legendarydungeons.pokemon.equipment.PokemonChest;
+
+@Mixin(value = PokemonServerDelegate.class, remap = false)
+abstract class TraderMountMixin {
+    @Inject(method = "tick(Lcom/cobblemon/mod/common/entity/pokemon/PokemonEntity;)V", at = @At("TAIL"))
+    private void ppLegendaryDungeons$updateTrader(PokemonEntity mount, CallbackInfo callback) {
+        CopperajahTrader.tick(mount);
+    }
+
+    // A player sends offsets from the animated locator. An NPC has no client to send them.
+    @Inject(method = "positionRider", at = @At("HEAD"), cancellable = true)
+    private void ppLegendaryDungeons$positionTrader(Entity rider, Entity.MoveFunction move, CallbackInfo callback) {
+        if (!(rider instanceof WanderingTrader) || !(rider.getVehicle() instanceof PokemonEntity mount)
+                || !CopperajahTrader.isSeat(mount, rider)) return;
+        double angle = Math.toRadians(mount.yBodyRot);
+        double scale = mount.getBbHeight() / 4.2;
+        double rear = CopperajahTrader.SEAT_Z / 16.0 * scale;
+        move.accept(rider, mount.getX() + Math.sin(angle) * rear,
+                mount.getY() + CopperajahTrader.SEAT_Y / 16.0 * scale - 0.35,
+                mount.getZ() - Math.cos(angle) * rear);
+        callback.cancel();
+    }
+
+    @Inject(method = "updatePostDeath", at = @At("HEAD"))
+    private void ppLegendaryDungeons$dropChest(CallbackInfo callback) {
+        var mount = ((PokemonServerDelegate) (Object) this).getEntity();
+        PokemonChest.drop(mount.getPokemon(), mount);
+    }
+}

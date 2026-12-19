@@ -17,6 +17,8 @@ import porker.pp_legendarydungeons.features.dungeon_mobs.DungeonMobManager;
 import porker.pp_legendarydungeons.features.dungeon_pokemon.DungeonPokemonEventRegistrar;
 import porker.pp_legendarydungeons.features.dungeon_pokemon.DungeonPokemonManager;
 import porker.pp_legendarydungeons.features.wtraders.json.WTraderJsonReloadRegistrar;
+import porker.pp_legendarydungeons.features.wtraders.CopperajahTrader;
+import porker.pp_legendarydungeons.pokemon.equipment.PokemonChest;
 import porker.pp_legendarydungeons.features.wtraders.villager.VillagerTradeInjectionRegistrar;
 import porker.pp_legendarydungeons.loot.LootTableInjectionRegistrar;
 import porker.pp_legendarydungeons.loot.pokemon.PokemonLootTableRegistrar;
@@ -74,6 +76,8 @@ public final class LegendaryDungeons {
         DungeonRuleBlockEvents.register();
 
         WTraderJsonReloadRegistrar.register();
+        CopperajahTrader.register();
+        PokemonChest.register();
         DungeonCombatCommands.register();
         EncounterDamage.register();
         PokemonProfileReloadRegistrar.register();

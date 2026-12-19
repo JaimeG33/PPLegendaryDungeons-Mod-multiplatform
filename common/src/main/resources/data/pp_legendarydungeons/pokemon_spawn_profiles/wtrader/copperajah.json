@@ -1,0 +1,10 @@
+{
+  "base_properties": "copperajah",
+  "generation": {
+    "level": { "min": 34, "max": 50 }
+  },
+  "entity": {
+    "persistent": true,
+    "counts_towards_spawn_cap": false
+  }
+}

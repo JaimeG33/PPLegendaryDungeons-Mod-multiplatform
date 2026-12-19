@@ -10,6 +10,7 @@ import net.minecraft.world.phys.Vec3;
 import porker.pp_legendarydungeons.LegendaryDungeons;
 
 import java.util.Optional;
+import java.util.function.Predicate;
 
 /**
  * Shared low-level Pokémon creation boundary.
@@ -29,6 +30,15 @@ public final class PokemonSpawnService {
     private static Optional<PokemonSpawnResult> spawn(
             PokemonSpawnRequest request,
             String additionalProperties
+    ) {
+        return spawnIf(request, additionalProperties, entity -> true);
+    }
+
+    /** Inspect the fully generated entity before it becomes visible to the world. */
+    public static Optional<PokemonSpawnResult> spawnIf(
+            PokemonSpawnRequest request,
+            String additionalProperties,
+            Predicate<PokemonEntity> prepare
     ) {
         Optional<PokemonSpawnProfileJson> profile =
                 PokemonSpawnProfileRegistry.get(request.profileId());
@@ -60,7 +70,8 @@ public final class PokemonSpawnService {
                 request.position(),
                 request.yaw(),
                 request.pitch(),
-                definition.entity
+                definition.entity,
+                prepare
         );
 
         return entity.map(spawned -> new PokemonSpawnResult(
@@ -129,7 +140,8 @@ public final class PokemonSpawnService {
                 new Vec3(x, y, z),
                 yaw,
                 pitch,
-                new PokemonSpawnProfileJson.EntitySettings()
+                new PokemonSpawnProfileJson.EntitySettings(),
+                entity -> true
         );
     }
 
@@ -139,7 +151,8 @@ public final class PokemonSpawnService {
             Vec3 position,
             float yaw,
             float pitch,
-            PokemonSpawnProfileJson.EntitySettings entitySettings
+            PokemonSpawnProfileJson.EntitySettings entitySettings,
+            Predicate<PokemonEntity> prepare
     ) {
         if (pokemonProperties == null || pokemonProperties.isBlank()) {
             LegendaryDungeons.LOGGER.warn(
@@ -176,6 +189,10 @@ public final class PokemonSpawnService {
             }
 
             entity.setCountsTowardsSpawnCap(settings.counts_towards_spawn_cap);
+
+            if (!prepare.test(entity)) {
+                return Optional.empty();
+            }
 
             if (!level.addFreshEntity(entity)) {
                 LegendaryDungeons.LOGGER.warn(
