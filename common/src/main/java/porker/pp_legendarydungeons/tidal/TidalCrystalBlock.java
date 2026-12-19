@@ -6,16 +6,21 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.Tag;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.*;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import porker.pp_legendarydungeons.setup.ModBlockEntities;
 
 public final class TidalCrystalBlock extends BaseEntityBlock {
@@ -23,6 +28,8 @@ public final class TidalCrystalBlock extends BaseEntityBlock {
             instance.group(TidalCrystalBlock.<TidalCrystalBlock>propertiesCodec(), Codec.BOOL.optionalFieldOf("inverted", false)
                     .forGetter((TidalCrystalBlock block) -> block.inverted)).apply(instance, TidalCrystalBlock::new));
     public static final BooleanProperty ACTIVE = BooleanProperty.create("active");
+    public static final BooleanProperty PASS_THROUGH = BooleanProperty.create("pass_through");
+    static final String PASS_THROUGH_KEY = "PassThrough";
     private static final BooleanProperty POWERED = BlockStateProperties.POWERED;
     // The template frame is independent of the player's initial aim.
     private static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
@@ -33,14 +40,24 @@ public final class TidalCrystalBlock extends BaseEntityBlock {
         super(properties);
         this.inverted = inverted;
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(MIRRORED, false)
-                .setValue(POWERED, false).setValue(ACTIVE, !inverted));
+                .setValue(POWERED, false).setValue(ACTIVE, !inverted).setValue(PASS_THROUGH, true));
     }
 
     @Override protected MapCodec<TidalCrystalBlock> codec() { return CODEC; }
     @Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, MIRRORED, POWERED, ACTIVE);
+        builder.add(FACING, MIRRORED, POWERED, ACTIVE, PASS_THROUGH);
+    }
+
+    // Leave the full selection outline intact for targeting and mining.
+    @Override protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos,
+                                                      CollisionContext context) {
+        return state.getValue(PASS_THROUGH) ? Shapes.empty() : Shapes.block();
+    }
+
+    @Override protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
+        return state.getValue(PASS_THROUGH) ? Shapes.empty() : Shapes.block();
     }
 
     BlockState withPower(BlockState state, boolean powered, boolean enabled) {
@@ -48,7 +65,16 @@ public final class TidalCrystalBlock extends BaseEntityBlock {
     }
 
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return withPower(defaultBlockState(), context.getLevel().hasNeighborSignal(context.getClickedPos()), true);
+        BlockState state = withPower(defaultBlockState(), context.getLevel().hasNeighborSignal(context.getClickedPos()), true);
+        // Placement checks collision before Minecraft applies the block entity data.
+        CustomData data = context.getItemInHand().get(DataComponents.BLOCK_ENTITY_DATA);
+        if (data != null && data.contains(PASS_THROUGH_KEY)) {
+            var tag = data.copyTag();
+            if (tag.contains(PASS_THROUGH_KEY, Tag.TAG_BYTE)) {
+                return state.setValue(PASS_THROUGH, tag.getBoolean(PASS_THROUGH_KEY));
+            }
+        }
+        return state;
     }
 
     @Override public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {

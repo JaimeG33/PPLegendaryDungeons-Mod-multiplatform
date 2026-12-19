@@ -22,6 +22,8 @@ public final class TidalCrystal extends BlockEntity implements EnvironmentalInpu
     private final List<Current> paths = new ArrayList<>();
     private boolean enabled = true;
     private boolean environmentalInput;
+    // Apply incoming NBT once, then let the blockstate (including debug stick edits) own collision.
+    private Boolean pendingPassThrough;
     private BlockState tracedState;
 
     public TidalCrystal(BlockPos pos, BlockState state) {
@@ -41,6 +43,9 @@ public final class TidalCrystal extends BlockEntity implements EnvironmentalInpu
         super.saveAdditional(tag, lookup);
         outlets.save(tag);
         tag.putBoolean("Enabled", enabled);
+        tag.putBoolean(TidalCrystalBlock.PASS_THROUGH_KEY,
+                pendingPassThrough != null && (level == null || !level.isClientSide)
+                        ? pendingPassThrough : getBlockState().getValue(TidalCrystalBlock.PASS_THROUGH));
         tag.putBoolean(NBT_KEY, environmentalInput);
     }
 
@@ -48,6 +53,8 @@ public final class TidalCrystal extends BlockEntity implements EnvironmentalInpu
         super.loadAdditional(tag, lookup);
         outlets.load(tag);
         enabled = !tag.contains("Enabled", Tag.TAG_BYTE) || tag.getBoolean("Enabled");
+        pendingPassThrough = tag.contains(TidalCrystalBlock.PASS_THROUGH_KEY, Tag.TAG_BYTE)
+                ? tag.getBoolean(TidalCrystalBlock.PASS_THROUGH_KEY) : null;
         environmentalInput = tag.getBoolean(NBT_KEY);
         // Defer world access until after chunk or structure placement has finished.
         tracedState = null;
@@ -84,6 +91,10 @@ public final class TidalCrystal extends BlockEntity implements EnvironmentalInpu
         TidalCrystalBlock block = (TidalCrystalBlock) state.getBlock();
         boolean powered = environmentalInput || server.hasNeighborSignal(worldPosition);
         BlockState updated = block.withPower(state, powered, enabled);
+        if (pendingPassThrough != null) {
+            updated = updated.setValue(TidalCrystalBlock.PASS_THROUGH, pendingPassThrough);
+            pendingPassThrough = null;
+        }
         if (state != updated) {
             tracedState = null;
             server.setBlock(worldPosition, updated, Block.UPDATE_CLIENTS);

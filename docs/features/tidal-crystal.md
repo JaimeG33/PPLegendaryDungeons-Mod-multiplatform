@@ -4,6 +4,17 @@ Find **Tidal Crystal** and **Inverted Tidal Crystal** beside Crystal Heart in th
 
 Mine with a pickaxe where dungeon rules allow it. The drop keeps the variant and clears all settings, including environmental power. In creative, Ctrl + pick block copies the settings, including the authored direction.
 
+## Passing through a crystal
+
+Both variants default to `PassThrough:1b`, including older crystals without this field. Players, mobs and items can pass through the cube or fall through its top. The full cube remains selectable for mining. Place a floor underneath if needed.
+
+Toggle `pass_through` with the debug stick, or use these commands to give yourself a solid crystal and switch an existing crystal back to pass-through.
+
+```mcfunction
+/give @s pp_legendarydungeons:tidal_crystal[minecraft:block_entity_data={id:"pp_legendarydungeons:tidal_crystal",PassThrough:0b}]
+/data merge block 10 50 10 {PassThrough:1b}
+```
+
 ## Switching the current
 
 | Variant | No power | Redstone, environmental input or both |
@@ -50,6 +61,7 @@ For an inverted crystal that pulls from all sides when powered, use the shared b
 | Range | `64` | Horizontal source blocks, clamped to 1–128. Vertical paths ignore this setting. |
 | Faces | `{}` | Override Mode or Range per local face. Unspecified values inherit the defaults above. |
 | Enabled | `1b` | Master switch for all outlets. |
+| PassThrough | `1b` | Set to `0b` for solid collision. Independent of power and outlet settings. |
 | pp_environmental_input | `0b` | Additional power input retained across reloads. |
 
 Changing `Direction` alone preserves overrides for later use. To restore inheritance for just the west face, use `/data remove block 10 50 10 Faces.west`. Existing single-face commands such as `/data merge block 10 50 10 {Direction:"east"}` still work.
