@@ -49,6 +49,8 @@ public final class ModBlocks {
 
     private static BlockBehaviour.Properties tidalProperties() {
         return BlockBehaviour.Properties.ofFullCopy(Blocks.PRISMARINE)
+                // Flowing fluids check solidity even when the player collision shape is empty.
+                .forceSolidOn()
                 .isSuffocating((state, level, pos) -> !state.getValue(TidalCrystalBlock.PASS_THROUGH))
                 .isViewBlocking((state, level, pos) -> !state.getValue(TidalCrystalBlock.PASS_THROUGH))
                 .strength(3.0F, 3_600_000.0F).requiresCorrectToolForDrops().sound(SoundType.AMETHYST)
