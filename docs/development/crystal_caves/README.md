@@ -4,7 +4,7 @@ The main branch includes the six prototype systems. The eight rubble detail temp
 
 ## Natural generation checks
 
-The dungeon uses Sky Pillar's 80/40 chunk spacing and separation with its own salt. The first matching entry in `surface_biome_rates` wins. The surface above Diancie's room determines eligibility even over a cave biome. Magical candidates always pass and ordinary forest candidates pass 1 in 32 times. Overall frequency depends on biome coverage.
+Crystal Caves uses 126 chunks of spacing and 63 chunks of separation. This gives about 60% fewer candidate locations per area than the original 80/40 grid. The first matching entry in `surface_biome_rates` wins. The surface above Diancie's room determines eligibility even over a cave biome. Magical candidates always pass and ordinary forest candidates pass 1 in 32 times. Overall frequency depends on biome coverage.
 
 1. On Fabric and NeoForge, start a fresh world with commands enabled. Use `/locate structure pp_legendarydungeons:dungeon/crystal_caves` or `/locate structure #pp_legendarydungeons:crystal_caves_tag`. In spectator mode, look about 100 blocks below the surface and inspect all three floors.
 2. For a quicker trial, create a single-biome Forest world with a test datapack adding `{"replace":false,"values":["minecraft:forest"]}` at `data/pp_legendarydungeons/tags/worldgen/biome/crystal_caves_magical.json`. Compare with a fresh world using the same seed without that pack. The common magical tag may otherwise be empty. For future optional mod entries use objects such as `{"id":"example:enchanted_forest","required":false}`.
