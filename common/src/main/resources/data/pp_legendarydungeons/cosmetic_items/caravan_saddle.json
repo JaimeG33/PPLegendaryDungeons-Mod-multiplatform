@@ -1,0 +1,9 @@
+{
+  "pokemon": ["copperajah"],
+  "cosmeticItems": [
+    {
+      "consumedItem": "pp_legendarydungeons:poke_caravan_saddle",
+      "aspects": ["pp-chested"]
+    }
+  ]
+}

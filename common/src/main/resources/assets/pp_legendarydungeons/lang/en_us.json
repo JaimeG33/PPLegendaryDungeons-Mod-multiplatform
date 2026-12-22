@@ -1,12 +1,8 @@
 {
   "item.pp_legendarydungeons.poke_caravan_saddle": "Poké Caravan Saddle",
   "item.pp_legendarydungeons.poke_caravan_saddle.color": "Color: %s",
-  "pp_legendarydungeons.saddle.equip": "Equip Saddle",
-  "pp_legendarydungeons.saddle.remove": "Remove Saddle",
   "pp_legendarydungeons.saddle.open": "Access Inventory",
   "pp_legendarydungeons.saddle.inventory": "Caravan Inventory",
-  "pp_legendarydungeons.saddle.hold": "Hold a Poké Caravan Saddle in your main hand.",
-  "pp_legendarydungeons.saddle.full": "Free one inventory slot before removing the saddle.",
   "block.pp_legendarydungeons.tidal_crystal": "Tidal Crystal",
   "block.pp_legendarydungeons.inverted_tidal_crystal": "Inverted Tidal Crystal",
   "item.pp_legendarydungeons.uncharted_dungeon_map": "Uncharted Dungeon Map",

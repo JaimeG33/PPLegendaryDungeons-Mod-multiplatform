@@ -26,13 +26,8 @@ public final class CaravanSaddleWheel {
             UUID id = event.getPokemonID();
             for (var entity : client.level.entitiesForRendering()) {
                 if (!entity.getUUID().equals(id) || !(entity instanceof PokemonEntity mount)) continue;
-                if (PokemonChest.supports(mount)) {
-                    if (PokemonChest.hasBlanket(mount)) {
-                        event.addFillingOption(option(id, "remove", Action.REMOVE));
-                        event.addFillingOption(option(id, "open", Action.OPEN));
-                    } else {
-                        event.addFillingOption(option(id, "equip", Action.EQUIP));
-                    }
+                if (PokemonChest.supports(mount) && PokemonChest.hasBlanket(mount)) {
+                    event.addFillingOption(inventoryOption(id));
                 }
                 break;
             }
@@ -40,12 +35,14 @@ public final class CaravanSaddleWheel {
         });
     }
 
-    private static InteractWheelOption option(UUID id, String label, Action action) {
-        return new InteractWheelOption(ResourceLocation.fromNamespaceAndPath(LegendaryDungeons.MOD_ID,
-                "textures/gui/saddle/" + label + ".png"), null, true,
-                "pp_legendarydungeons.saddle." + label, () -> null, () -> {
+    public static final ResourceLocation CHEST_ICON =
+            ResourceLocation.fromNamespaceAndPath(LegendaryDungeons.MOD_ID, "caravan_inventory");
+
+    private static InteractWheelOption inventoryOption(UUID id) {
+        return new InteractWheelOption(CHEST_ICON, null, true,
+                "pp_legendarydungeons.saddle.open", () -> null, () -> {
                     Minecraft.getInstance().setScreen(null);
-                    NetworkManager.sendToServer(new SaddleAction(id, action));
+                    NetworkManager.sendToServer(new SaddleAction(id, Action.OPEN));
                     return Unit.INSTANCE;
                 });
     }

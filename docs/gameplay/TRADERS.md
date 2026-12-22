@@ -152,14 +152,15 @@ The tooltip names the color and the equipped blanket shows it.
 Use `/give @s pp_legendarydungeons:poke_caravan_saddle` for the default blue
 saddle. Existing chests keep their inventory and use blue.
 
-1. Hold the saddle in your main hand. Sneak and right-click your Copperajah
-   to open the interaction wheel, then choose **Equip Saddle**.
+1. Put the saddle in Copperajah's cosmetic item slot. The interaction wheel
+   shows a chest icon only while the saddle is equipped.
 2. Choose **Access Inventory** on the wheel. While riding, look down at
    Copperajah and right-click with an empty main hand. Only the owner can
    open an owned Pokémon's saddle. Recall and fainting preserve the cargo.
-3. Dismount and select **Remove Saddle** on the wheel. The items drop at
-   Copperajah's feet and the saddle returns to your inventory. If no slot is
-   free, nothing changes. The normal Ride option works without a saddle.
+3. Remove or replace the saddle in the cosmetic slot. Cobblemon returns the
+   saddle and the cargo drops at Copperajah's feet. Riding works without a saddle.
+   On first load or send-out, old saddles move into the slot. If another cosmetic
+   occupies it, the old saddle and cargo drop beside Copperajah.
 
 ### Manual checks on Fabric and NeoForge
 
@@ -171,11 +172,11 @@ saddle. Existing chests keep their inventory and use blue.
 2. Save and reload. Confirm that offers, rider and chest survive. Kill the
    trader and confirm that the mount can battle and be caught. On separate
    summons check defeat, capture and killing the mount while the trader lives.
-3. Craft and dye a saddle. Check that mixed carpets fail. Try **Equip Saddle**
-   with an empty hand, then with the saddle. Fill all slots, recall, send out,
+3. Craft and dye a saddle. Check that mixed carpets fail. Check the wheel before
+   and after equipping through the cosmetic slot. Fill all slots, recall, send out,
    faint and revive. Check the blanket and contents. Ride in first and third
    person and have another player try the locked chest. Dismount and try
-   removal with a full inventory, then with one free slot.
+   swapping colors and removing the saddle. Check each cargo drop and icon.
 4. Try a low ceiling. The command should fail cleanly. On a fresh summon,
    set the trader's `DespawnDelay` to 40 ticks and verify silent cleanup.
 5. Check natural trader spawns inside and outside the biome tag. Mounted

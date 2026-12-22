@@ -13,7 +13,7 @@ import java.util.UUID;
 
 /** Target the world entity from Cobblemon's interaction wheel, never a client-supplied inventory. */
 public record SaddleAction(UUID target, Action action) implements CustomPacketPayload {
-    public enum Action { EQUIP, REMOVE, OPEN, OPEN_RIDING }
+    public enum Action { OPEN, OPEN_RIDING }
 
     private static final Type<SaddleAction> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath(LegendaryDungeons.MOD_ID, "caravan_saddle"));

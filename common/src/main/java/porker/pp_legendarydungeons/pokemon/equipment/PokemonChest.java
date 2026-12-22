@@ -62,6 +62,28 @@ public final class PokemonChest {
         SaddleAction.register();
         InteractionEvent.INTERACT_ENTITY.register(PokemonChest::interact);
         LifecycleEvent.SERVER_STOPPED.register(server -> OPEN.clear());
+        CobblemonEvents.COSMETIC_ITEM_POST.subscribe(Priority.NORMAL, event -> {
+            Pokemon pokemon = event.getPokemon();
+            if (!SUPPORTED.contains(pokemon.getSpecies().getResourceIdentifier())) return Unit.INSTANCE;
+            Entity source = pokemon.getEntity();
+            if (source == null) source = pokemon.getOwnerPlayer();
+            if (source == null || !(source.level() instanceof ServerLevel)) return Unit.INSTANCE;
+            if (event.getReturned().is(CaravanSaddleItem.SADDLE.get()) && pokemon.getPersistentData().contains(KEY)) {
+                detach(pokemon, source);
+            }
+            if (event.getReceived().is(CaravanSaddleItem.SADDLE.get())) {
+                equip(pokemon, CaravanSaddleItem.color(event.getReceived()));
+            }
+            return Unit.INSTANCE;
+        });
+        CobblemonEvents.POKEMON_SENT_POST.subscribe(Priority.NORMAL, event -> {
+            restore(event.getPokemonEntity());
+            return Unit.INSTANCE;
+        });
+        CobblemonEvents.POKEMON_ENTITY_LOAD.subscribe(Priority.NORMAL, event -> {
+            restore(event.getPokemonEntity());
+            return Unit.INSTANCE;
+        });
         // Capture transfers the same Pokémon, including its saddle, cargo and forced aspects.
         CobblemonEvents.POKEMON_FAINTED.subscribe(Priority.NORMAL, event -> {
             Pokemon pokemon = event.getPokemon();
@@ -83,14 +105,42 @@ public final class PokemonChest {
                 .create(LootContextParamSets.CHEST);
         level.getServer().reloadableRegistries().getLootTable(TRADER_LOOT)
                 .fill(items, params, level.random.nextLong());
-        equip(mount, items, DyeColor.BLUE);
+        Pokemon pokemon = mount.getPokemon();
+        pokemon.setCosmeticItem(CaravanSaddleItem.stack(DyeColor.BLUE));
+        var tag = new CompoundTag();
+        ContainerHelper.saveAllItems(tag, items.getItems(), mount.registryAccess());
+        pokemon.getPersistentData().put(KEY, tag);
+        equip(pokemon, DyeColor.BLUE);
     }
 
-    private static void equip(PokemonEntity mount, SimpleContainer inventory, DyeColor color) {
+    private static void restore(PokemonEntity mount) {
+        if (!(mount.level() instanceof ServerLevel) || !supports(mount) || mount.isBattleClone()) return;
         Pokemon pokemon = mount.getPokemon();
-        var tag = new CompoundTag();
+        var data = pokemon.getPersistentData();
+        var stack = pokemon.getCosmeticItem();
+        if (data.contains(KEY) && !data.getCompound(KEY).getBoolean("Cosmetic")) {
+            // Migrate old wheel saddles without replacing another cosmetic.
+            var saddle = CaravanSaddleItem.stack(DyeColor.byName(data.getCompound(KEY).getString("Color"), DyeColor.BLUE));
+            if (stack.isEmpty()) {
+                pokemon.setCosmeticItem(saddle);
+                stack = saddle;
+            } else if (!stack.is(CaravanSaddleItem.SADDLE.get())) {
+                detach(pokemon, mount);
+                mount.spawnAtLocation(saddle);
+                return;
+            }
+        }
+        if (stack.is(CaravanSaddleItem.SADDLE.get())) {
+            equip(pokemon, CaravanSaddleItem.color(stack));
+        } else if (data.contains(KEY)) {
+            detach(pokemon, mount);
+        }
+    }
+
+    private static void equip(Pokemon pokemon, DyeColor color) {
+        var tag = pokemon.getPersistentData().getCompound(KEY);
+        tag.putBoolean("Cosmetic", true);
         tag.putString("Color", color.getName());
-        ContainerHelper.saveAllItems(tag, inventory.getItems(), mount.registryAccess());
         pokemon.getPersistentData().put(KEY, tag);
         var aspects = new HashSet<>(pokemon.getForcedAspects());
         aspects.removeIf(aspect -> aspect.startsWith(COLOR_ASPECT));
@@ -126,36 +176,12 @@ public final class PokemonChest {
         Pokemon pokemon = mount.getPokemon();
         if (pokemon.getOwnerPlayer() != player || !accessible(mount, player)
                 || player.containerMenu != player.inventoryMenu) return;
-        var held = player.getMainHandItem();
-        boolean equipped = pokemon.getPersistentData().contains(KEY);
+        if (!pokemon.getCosmeticItem().is(CaravanSaddleItem.SADDLE.get())
+                || !pokemon.getPersistentData().contains(KEY)) return;
         if (action == SaddleAction.Action.OPEN_RIDING) {
-            if (equipped && player.getVehicle() == mount && held.isEmpty()) open(player, mount);
-            return;
-        }
-        if (mount.isVehicle()) return;
-        switch (action) {
-            case EQUIP -> {
-                if (equipped) return;
-                if (!held.is(CaravanSaddleItem.SADDLE.get())) {
-                    player.displayClientMessage(Component.translatable("pp_legendarydungeons.saddle.hold"), true);
-                    return;
-                }
-                equip(mount, new SimpleContainer(27), CaravanSaddleItem.color(held));
-                if (!player.isCreative()) held.shrink(1);
-            }
-            case REMOVE -> {
-                if (!equipped) return;
-                int slot = player.getInventory().getFreeSlot();
-                if (slot < 0) {
-                    player.displayClientMessage(Component.translatable("pp_legendarydungeons.saddle.full"), true);
-                    return;
-                }
-                DyeColor color = detach(mount);
-                player.getInventory().setItem(slot, CaravanSaddleItem.stack(color));
-            }
-            case OPEN -> {
-                if (equipped) open(player, mount);
-            }
+            if (player.getVehicle() == mount && player.getMainHandItem().isEmpty()) open(player, mount);
+        } else if (!mount.isVehicle()) {
+            open(player, mount);
         }
     }
 
@@ -170,24 +196,26 @@ public final class PokemonChest {
         Pokemon pokemon = mount.getPokemon();
         if (!(mount.level() instanceof ServerLevel level) || !pokemon.isWild() || mount.getOwnerUUID() != null
                 || !pokemon.getPersistentData().contains(KEY) || pokemon.isBattleClone()) return;
-        DyeColor color = detach(mount);
+        if (pokemon.getCosmeticItem().is(CaravanSaddleItem.SADDLE.get())) {
+            pokemon.setCosmeticItem(net.minecraft.world.item.ItemStack.EMPTY);
+        }
+        DyeColor color = detach(pokemon, mount);
         if (level.random.nextFloat() < 0.15F) mount.spawnAtLocation(CaravanSaddleItem.stack(color));
     }
 
     // The original chest data has no color. Keep every slot and use its original blue blanket.
-    private static DyeColor detach(PokemonEntity mount) {
-        Pokemon pokemon = mount.getPokemon();
+    private static DyeColor detach(Pokemon pokemon, Entity source) {
         var tag = pokemon.getPersistentData().getCompound(KEY);
         pokemon.getPersistentData().remove(KEY);
-        OPEN.remove(mount.getUUID());
+        OPEN.remove(source.getUUID());
         var aspects = new HashSet<>(pokemon.getForcedAspects());
         aspects.remove(ASPECT);
         aspects.removeIf(aspect -> aspect.startsWith(COLOR_ASPECT));
         pokemon.setForcedAspects(aspects);
         pokemon.onChange(null);
         var inventory = new SimpleContainer(27);
-        ContainerHelper.loadAllItems(tag, inventory.getItems(), mount.registryAccess());
-        Containers.dropContents(mount.level(), mount, inventory);
+        ContainerHelper.loadAllItems(tag, inventory.getItems(), source.registryAccess());
+        Containers.dropContents(source.level(), source, inventory);
         return DyeColor.byName(tag.getString("Color"), DyeColor.BLUE);
     }
 

@@ -32,7 +32,7 @@
   ],
   "client": [
     "lootr.RubbleOverlayMixin", "maps.ChartRenderMixin", "maps.ChartGlintMixin",
-    "trades.CopperajahSeatMixin", "trades.RiddenSaddleUseMixin"
+    "trades.CopperajahSeatMixin", "trades.RiddenSaddleUseMixin", "trades.CaravanWheelIconMixin"
   ],
   "server": [],
   "injectors": {
