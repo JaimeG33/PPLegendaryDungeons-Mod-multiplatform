@@ -395,8 +395,11 @@ public final class FixedJigsawTerrainPlacement {
             Structure.GenerationContext context,
             BlockPos position
     ) {
-        Holder<Biome> biome =
-                context.chunkGenerator()
+        return context.validBiome().test(biomeAt(context, position));
+    }
+
+    static Holder<Biome> biomeAt(Structure.GenerationContext context, BlockPos position) {
+        return context.chunkGenerator()
                         .getBiomeSource()
                         .getNoiseBiome(
                                 QuartPos.fromBlock(position.getX()),
@@ -404,8 +407,6 @@ public final class FixedJigsawTerrainPlacement {
                                 QuartPos.fromBlock(position.getZ()),
                                 context.randomState().sampler()
                         );
-
-        return context.validBiome().test(biome);
     }
 
     private static int xCenter(BoundingBox bounds) {

@@ -1,6 +1,16 @@
 # Crystal Caves prototype • maintainer handoff
 
-The main branch includes the six prototype systems. The eight rubble detail templates use the new shared model. Their original NBT files are [archived outside the runtime resources](legacy_rubble/). Natural cave generation remains disabled.
+The main branch includes the six prototype systems. The eight rubble detail templates use the new shared model. Their original NBT files are [archived outside the runtime resources](legacy_rubble/). Crystal Caves generates naturally in new chunks.
+
+## Natural generation checks
+
+The dungeon uses Sky Pillar's 80/40 chunk spacing and separation with its own salt. The first matching entry in `surface_biome_rates` wins. The surface above Diancie's room determines eligibility even over a cave biome. Magical candidates always pass and ordinary forest candidates pass 1 in 32 times. Overall frequency depends on biome coverage.
+
+1. On Fabric and NeoForge, start a fresh world with commands enabled. Use `/locate structure pp_legendarydungeons:dungeon/crystal_caves` or `/locate structure #pp_legendarydungeons:crystal_caves_tag`. In spectator mode, look about 100 blocks below the surface and inspect all three floors.
+2. For a quicker trial, create a single-biome Forest world with a test datapack adding `{"replace":false,"values":["minecraft:forest"]}` at `data/pp_legendarydungeons/tags/worldgen/biome/crystal_caves_magical.json`. Compare with a fresh world using the same seed without that pack. The common magical tag may otherwise be empty. For future optional mod entries use objects such as `{"id":"example:enchanted_forest","required":false}`.
+3. At a Floor 3 secret wall, confirm a Pokémon without either move cannot trigger it. Send out an idle owned Pokémon with Dig within four blocks of the dust. On a fresh wall try Rock Smash with the Pokémon already out and right-click a marked stone empty-handed. Check for a single activation after 30 ticks, falling gravel, a usable passage and no lingering hint. Revisit after saving and reloading to confirm the controller remains spent.
+4. The pool uses `cave_base_dig_swapped` with a smaller affected area and swapped stone results. The counts in the [standalone prototype guide](DIG_SECRET_ROOM.md) apply only to that prototype. Check both adjoining rooms for duplicate hints from legacy armor stands.
+5. In a normal world, compare `/locate structure pp_legendarydungeons:sky_pillar` and tower placement with the same seed on the previous version.
 
 ## Client setup
 

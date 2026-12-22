@@ -1,0 +1,29 @@
+{
+  "type": "pp_legendarydungeons:fixed_jigsaw",
+  "biomes": "#pp_legendarydungeons:crystal_caves",
+  "surface_biome_rates": [
+    {
+      "biomes": "#pp_legendarydungeons:crystal_caves_magical",
+      "one_in": 1
+    },
+    {
+      "biomes": "#pp_legendarydungeons:crystal_caves_forest",
+      "one_in": 32
+    }
+  ],
+  "step": "underground_structures",
+  "terrain_adaptation": "encapsulate",
+  "spawn_overrides": {},
+  "start_pool": "pp_legendarydungeons:dungeon/crystal_caves/rooms/diancie_room",
+  "size": 12,
+  "start_height": {
+    "absolute": -100
+  },
+  "project_start_to_heightmap": "WORLD_SURFACE_WG",
+  "liquid_settings": "ignore_waterlogging",
+  "max_distance_from_center": 116,
+  "use_expansion_hack": false,
+  "rotation": "random",
+  "minimum_clearance_below_top": 0,
+  "terrain_search_radius": 0
+}

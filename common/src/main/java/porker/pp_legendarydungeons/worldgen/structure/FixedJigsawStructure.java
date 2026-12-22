@@ -6,10 +6,15 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import net.minecraft.world.level.levelgen.WorldGenerationContext;
+import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.heightproviders.HeightProvider;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
@@ -57,6 +62,14 @@ public final class FixedJigsawStructure extends Structure {
     private static final int MAX_CLEARANCE = 4096;
     private static final int MAX_SEARCH_RADIUS = 128;
     private static final int MAX_SEARCH_STEP = 64;
+    private static final int SURFACE_RATE_SALT = 3311134;
+
+    public record SurfaceRate(TagKey<Biome> biomes, int oneIn) {
+        static final Codec<SurfaceRate> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                TagKey.hashedCodec(Registries.BIOME).fieldOf("biomes").forGetter(SurfaceRate::biomes),
+                Codec.intRange(1, Integer.MAX_VALUE).fieldOf("one_in").forGetter(SurfaceRate::oneIn)
+        ).apply(instance, SurfaceRate::new));
+    }
 
     public static final MapCodec<FixedJigsawStructure> CODEC =
             RecordCodecBuilder.<FixedJigsawStructure>mapCodec(instance ->
@@ -130,7 +143,9 @@ public final class FixedJigsawStructure extends Structure {
                                     .forGetter(
                                             structure ->
                                                     structure.terrainSearchStep
-                                    )
+                                    ),
+                            SurfaceRate.CODEC.listOf().optionalFieldOf("surface_biome_rates", List.of())
+                                    .forGetter(structure -> structure.surfaceRates)
                     ).apply(instance, FixedJigsawStructure::new)
             ).validate(FixedJigsawStructure::verifyConfiguration);
 
@@ -148,6 +163,7 @@ public final class FixedJigsawStructure extends Structure {
     private final int minimumClearanceBelowTop;
     private final int terrainSearchRadius;
     private final int terrainSearchStep;
+    private final List<SurfaceRate> surfaceRates;
 
     public FixedJigsawStructure(
             StructureSettings settings,
@@ -164,7 +180,8 @@ public final class FixedJigsawStructure extends Structure {
             FixedJigsawRotation rotation,
             int minimumClearanceBelowTop,
             int terrainSearchRadius,
-            int terrainSearchStep
+            int terrainSearchStep,
+            List<SurfaceRate> surfaceRates
     ) {
         super(settings);
         this.startPool = startPool;
@@ -181,6 +198,7 @@ public final class FixedJigsawStructure extends Structure {
         this.minimumClearanceBelowTop = minimumClearanceBelowTop;
         this.terrainSearchRadius = terrainSearchRadius;
         this.terrainSearchStep = terrainSearchStep;
+        this.surfaceRates = surfaceRates;
     }
 
     private static DataResult<FixedJigsawStructure> verifyConfiguration(
@@ -268,7 +286,7 @@ public final class FixedJigsawStructure extends Structure {
             );
         }
 
-        return generated.map(stub ->
+        Optional<GenerationStub> adjusted = generated.map(stub ->
                 FixedJigsawTerrainPlacement.adjust(
                         context,
                         stub,
@@ -280,6 +298,25 @@ public final class FixedJigsawStructure extends Structure {
                         dimensionPadding
                 )
         );
+        return surfaceRates.isEmpty() ? adjusted : adjusted.flatMap(stub -> checkSurface(context, stub));
+    }
+
+    private Optional<GenerationStub> checkSurface(GenerationContext context, GenerationStub stub) {
+        BlockPos root = stub.position();
+        int y = context.chunkGenerator().getFirstOccupiedHeight(root.getX(), root.getZ(),
+                Heightmap.Types.WORLD_SURFACE_WG, context.heightAccessor(), context.randomState());
+        BlockPos surface = new BlockPos(root.getX(), y, root.getZ());
+        var biome = FixedJigsawTerrainPlacement.biomeAt(context, surface);
+        for (SurfaceRate rate : surfaceRates) {
+            if (!biome.is(rate.biomes())) continue;
+            // First match wins. Keep the roll independent of lazy piece generation.
+            var random = new WorldgenRandom(new LegacyRandomSource(0L));
+            random.setLargeFeatureWithSalt(context.seed(), context.chunkPos().x, context.chunkPos().z, SURFACE_RATE_SALT);
+            if (random.nextInt(rate.oneIn()) != 0) return Optional.empty();
+            // Vanilla validates the stub position. Keep the underground piece generator.
+            return Optional.of(new GenerationStub(surface, stub.generator()));
+        }
+        return Optional.empty();
     }
 
     @Override
