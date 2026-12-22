@@ -29,12 +29,12 @@ import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import porker.pp_legendarydungeons.LegendaryDungeons;
+import porker.pp_legendarydungeons.features.wtraders.CaravanMount;
 import porker.pp_legendarydungeons.items.CaravanSaddleItem;
 
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 /** The Pokémon owns the inventory, even when its world entity is recalled. */
@@ -42,8 +42,6 @@ public final class PokemonChest {
     private static final String KEY = "pp_legendarydungeons:chest";
     private static final String ASPECT = "pp-chested";
     private static final String COLOR_ASPECT = "pp-caravan-";
-    private static final Set<ResourceLocation> SUPPORTED = Set.of(
-            ResourceLocation.parse("cobblemon:copperajah"));
     private static final ResourceKey<LootTable> TRADER_LOOT = ResourceKey.create(Registries.LOOT_TABLE,
             ResourceLocation.fromNamespaceAndPath(LegendaryDungeons.MOD_ID, "caravans/copperajah_trader"));
     private static final Map<UUID, Cargo> OPEN = new HashMap<>();
@@ -51,7 +49,7 @@ public final class PokemonChest {
     private PokemonChest() {}
 
     public static boolean supports(PokemonEntity mount) {
-        return SUPPORTED.contains(mount.getPokemon().getSpecies().getResourceIdentifier());
+        return CaravanMount.of(mount) != null;
     }
 
     public static boolean hasBlanket(PokemonEntity mount) {
@@ -64,9 +62,8 @@ public final class PokemonChest {
         LifecycleEvent.SERVER_STOPPED.register(server -> OPEN.clear());
         CobblemonEvents.COSMETIC_ITEM_POST.subscribe(Priority.NORMAL, event -> {
             Pokemon pokemon = event.getPokemon();
-            if (!SUPPORTED.contains(pokemon.getSpecies().getResourceIdentifier())) return Unit.INSTANCE;
-            Entity source = pokemon.getEntity();
-            if (source == null) source = pokemon.getOwnerPlayer();
+            if (CaravanMount.forSpecies(pokemon.getSpecies().getResourceIdentifier()) == null) return Unit.INSTANCE;
+            Entity source = cargoDropSource(pokemon);
             if (source == null || !(source.level() instanceof ServerLevel)) return Unit.INSTANCE;
             if (event.getReturned().is(CaravanSaddleItem.SADDLE.get()) && pokemon.getPersistentData().contains(KEY)) {
                 detach(pokemon, source);
@@ -95,6 +92,14 @@ public final class PokemonChest {
             if (pokemon.getEntity() != null) dropWild(pokemon.getEntity());
             return Unit.INSTANCE;
         });
+    }
+
+    // Separate returns avoid an ASM frame merge of PokemonEntity and ServerPlayer.
+    // Architectury computes frames before NeoForge applies Cobblemon's access transformers.
+    private static Entity cargoDropSource(Pokemon pokemon) {
+        PokemonEntity mount = pokemon.getEntity();
+        if (mount != null) return mount;
+        return pokemon.getOwnerPlayer();
     }
 
     public static void equipTrader(ServerLevel level, PokemonEntity mount) {

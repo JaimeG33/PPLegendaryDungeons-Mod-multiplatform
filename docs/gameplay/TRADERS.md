@@ -105,36 +105,76 @@ Custom natural-trader tag:
 pp_natural_custom_trader
 ```
 
-## Copperajah traders
+## Pokémon caravans
 
-Use either command on open, dry ground with permission level 2. Both summon
-the same saddled Copperajah and mounted WTrader. Both accept optional
-coordinates at the end, bypass the biome and mount chance checks, use the
-normal WTrader offer roll and leave vanilla's tracked trader UUID alone.
+Each successfully spawned natural wandering trader has one independent 10% chance
+to get a mount in any biome. This replaces the old Copperajah biome allowlist.
+The normal trade selection roll is unchanged. Structure markers and ordinary
+Minecraft summons keep their existing behavior.
 
-| Command | Companions |
+### Commands
+
+Permission level 2 is required. Commands skip the 10% event roll and leave
+vanilla's tracked trader UUID alone. All forms accept optional coordinates
+at the end. By default two llamas are leashed to the mount. Add `solo` before
+the coordinates to omit both llamas and their leads.
+
+| Command | Mount |
 |---|---|
-| `/eld summon caravan` | Two trader llamas leashed directly to Copperajah |
-| `/eld summon caravan solo` | No llamas or leads. No extra space needed for companions |
+| `/eld summon caravan` | Roll using the command source's biome |
+| `/eld summon caravan solo` | Same roll without llamas |
+| `/eld summon caravan copperajah` | Copperajah in any biome |
+| `/eld summon caravan mamoswine solo ~5 ~ ~` | Mamoswine without llamas five blocks east |
+| `/eld summon caravan donphan` | Donphan in any biome |
 
-Natural traders have an independent 10% mount roll in plains, sunflower plains,
-savanna, savanna plateau and windswept savanna. Override the biome tag
-`#pp_legendarydungeons:copperajah_trader` to change the list. A failed clearance
-check leaves the original trader and any llamas on foot. A successful mount
-transfers only that trader's existing llama leads to Copperajah. The llamas
-defend both the mount and the rider, and follow the rider's despawn timer. Ordinary
-summons and structure markers keep their existing behavior.
+Coordinates only change the destination. Use `/execute positioned` to change
+the biome used for selection. Natural events use the trader's spawn position.
+
+### Mount odds
+
+Read the first matching row. Percentages are conditional on a caravan attempt.
+
+| Habitat or fallback climate | Copperajah | Donphan | Mamoswine |
+|---|---:|---:|---:|
+| Freezing, snowy, icy or tundra | 0% | 0% | 100% |
+| Both savanna and badlands | 50% | 50% | 0% |
+| Savanna | 30% | 70% | 0% |
+| Badlands | 70% | 30% | 0% |
+| Remaining hills and highlands | 100% | 0% | 0% |
+| Cold | 15% | 15% | 70% |
+| Hot | 50% | 50% | 0% |
+| Temperate | 40% | 40% | 20% |
+| Unknown | ⅓ | ⅓ | ⅓ |
+
+`CaravanBiomeSelector` reads Cobblemon's live habitat and climate tags and
+common loader climate tags. If none match, base temperature below 0.15 counts
+as freezing, below 0.5 as cold, below 1.0 as temperate and the rest as hot.
+A nonfinite temperature or an unclassified modded biome at exactly 0.5 uses
+the unknown roll. Weather and time of day do not affect this choice.
+
+### Placement and interactions
+
+The same generated mount is checked at the requested height, then one, two
+and three blocks higher. Its full footprint must be clear through rider
+height, inside loaded chunks and world bounds, with a dry drop of at most
+three blocks to a collision surface. Gravity handles the landing. Failure
+leaves a natural trader and its leads alone or cleans up a command summon.
+The mount species is never rerolled to fit a smaller space.
+
+On success the trader's llamas follow the mount, defend both mount and rider
+and retain the trader's despawn timer. A trader reserves all seats until
+release. Owned Mamoswine keep three seats. Donphan and Copperajah have one.
 
 - Use an empty hand on the mount to trade from ground level.
 - The assigned mount cannot be caught or challenged. Trader death releases
-  it as a wild Pokémon with its chest and detaches the llamas. If Copperajah
+  it as a wild Pokémon with its chest and detaches the llamas. If the mount
   dies first, its llamas follow the surviving trader. Trader expiration removes
   the mount without loot.
 - The trader locks the 27 cargo slots while mounted. After the trader dies,
-  use an empty hand on the unoccupied wild Copperajah to open the inventory.
+  use an empty hand on the unoccupied wild mount to open the inventory.
   A wild defeat drops all remaining cargo and has a 15% chance to drop
   the saddle. Capture preserves the equipped saddle and all remaining cargo.
-- The spawn profile is `pp_legendarydungeons:wtrader/copperajah`. The trader
+- Spawn profiles use `pp_legendarydungeons:wtrader/<species>`. The trader
   saddle rolls `pp_legendarydungeons:caravans/copperajah_trader` once at spawn.
 
 ### Poké Caravan Saddle
@@ -152,22 +192,22 @@ The tooltip names the color and the equipped blanket shows it.
 Use `/give @s pp_legendarydungeons:poke_caravan_saddle` for the default blue
 saddle. Existing chests keep their inventory and use blue.
 
-1. Put the saddle in Copperajah's cosmetic item slot. The interaction wheel
+1. Put the saddle in the Pokémon's cosmetic item slot. The interaction wheel
    shows a chest icon only while the saddle is equipped.
 2. Choose **Access Inventory** on the wheel. While riding, look down at
-   Copperajah and right-click with an empty main hand. Only the owner can
+   the mount and right-click with an empty main hand. Only the owner can
    open an owned Pokémon's saddle. Recall and fainting preserve the cargo.
 3. Remove or replace the saddle in the cosmetic slot. Cobblemon returns the
-   saddle and the cargo drops at Copperajah's feet. Riding works without a saddle.
+   saddle and the cargo drops at the Pokémon's feet. Riding works without a saddle.
    On first load or send-out, old saddles move into the slot. If another cosmetic
-   occupies it, the old saddle and cargo drop beside Copperajah.
+   occupies it, the old saddle and cargo drop beside the Pokémon.
 
 ### Manual checks on Fabric and NeoForge
 
 1. Compare fresh `/eld summon caravan solo ~5 ~ ~` and `/eld summon caravan ~-5 ~ ~`
    summons. Check the rider while idle, walking down a block and trading.
-   Verify both leads end at Copperajah on the default variant. If the rider
-   flickers, check the server log for `[Copperajah Trader] Server remount`
+   Verify both leads end at the mount on the default variant. If the rider
+   flickers, check the server log for `[Caravan Trader] Server remount`
    to distinguish server recovery attempts from a possible rendering issue.
 2. Save and reload. Confirm that offers, rider and chest survive. Kill the
    trader and confirm that the mount can battle and be caught. On separate
@@ -177,13 +217,32 @@ saddle. Existing chests keep their inventory and use blue.
    faint and revive. Check the blanket and contents. Ride in first and third
    person and have another player try the locked chest. Dismount and try
    swapping colors and removing the saddle. Check each cargo drop and icon.
-4. Try a low ceiling. The command should fail cleanly. On a fresh summon,
+4. Try a solid overhang that blocks all four heights. Verify clean failure. On a fresh summon,
    set the trader's `DespawnDelay` to 40 ticks and verify silent cleanup.
-5. Check natural trader spawns inside and outside the biome tag. Mounted
+5. Check natural trader spawns across biomes. Mounted
    and walking traders should both use the same offer table.
-6. In Survival, hit Copperajah and move behind it relative to the llamas.
+6. In Survival, hit the mount and move behind it relative to the llamas.
    Check turning, pursuit and that spit crosses the mount without hurting it.
    Check ordinary trader defense and resumption of movement after trading.
+
+7. Try both variants for each named species with and without coordinates.
+   Compare the unnamed command in tundra, hills, savanna and badlands.
+   Confirm repeated summons in cold, temperate, hot and unclassified modded
+   biomes follow the table over a large sample.
+8. Put a one-to-three-block wall beside the target inside the mount footprint.
+   Check the lowest clear height is used. Try a four-block wall and a deep
+   drop. Both should fail without leftover entities.
+9. Inspect the 16 blanket colors on both sexes, including shiny Pokémon.
+   Verify trader legs clear the blanket while walking. Test player riding on
+   Donphan, all three player seats on Mamoswine and a saved Copperajah caravan.
+
+### Adding a mount
+
+Add a `CaravanMount` entry with its first riding seat, model bone, trader
+coordinates and lift. Add a matching spawn profile, cosmetic assignment and
+blanket resolver with its fitted layers. Supply riding data if needed. The
+command reads the mount list automatically. Configure natural habitat weights
+in `CaravanBiomeSelector` separately.
 
 ## Testing switch
 

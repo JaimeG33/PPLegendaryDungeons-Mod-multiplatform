@@ -208,9 +208,9 @@ public final class PokemonSpawnService {
             LegendaryDungeons.LOGGER.info(
                     "[Pokemon Spawn] Spawned '{}' at {}, {}, {}.",
                     pokemonProperties,
-                    position.x(),
-                    position.y(),
-                    position.z()
+                    entity.getX(),
+                    entity.getY(),
+                    entity.getZ()
             );
 
             return Optional.of(entity);

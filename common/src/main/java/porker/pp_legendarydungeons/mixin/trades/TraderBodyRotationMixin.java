@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import porker.pp_legendarydungeons.features.wtraders.CopperajahTrader;
+import porker.pp_legendarydungeons.features.wtraders.CaravanTrader;
 
 @Mixin(BodyRotationControl.class)
 abstract class TraderBodyRotationMixin {
@@ -19,7 +19,7 @@ abstract class TraderBodyRotationMixin {
     // own look target when the first passenger is another mob.
     @Inject(method = "notCarryingMobPassengers", at = @At("HEAD"), cancellable = true)
     private void ppLegendaryDungeons$allowTurning(CallbackInfoReturnable<Boolean> result) {
-        if (mob instanceof PokemonEntity mount && CopperajahTrader.seatedTrader(mount) != null) {
+        if (mob instanceof PokemonEntity mount && CaravanTrader.seatedTrader(mount) != null) {
             result.setReturnValue(true);
         }
     }

@@ -1,0 +1,75 @@
+{
+  "species": "cobblemon:mamoswine",
+  "order": 20,
+  "variations": [
+    {
+      "aspects": ["pp-chested"],
+      "layers": [
+        {
+          "name": "pp_chest_blanket",
+          "texture": "pp_legendarydungeons:textures/pokemon/caravan/mamoswine/blue.png"
+        }
+      ]
+    },
+    {
+      "aspects": ["pp-chested", "pp-caravan-white"],
+      "layers": [{ "name": "pp_chest_blanket", "texture": "pp_legendarydungeons:textures/pokemon/caravan/mamoswine/white.png" }]
+    },
+    {
+      "aspects": ["pp-chested", "pp-caravan-orange"],
+      "layers": [{ "name": "pp_chest_blanket", "texture": "pp_legendarydungeons:textures/pokemon/caravan/mamoswine/orange.png" }]
+    },
+    {
+      "aspects": ["pp-chested", "pp-caravan-magenta"],
+      "layers": [{ "name": "pp_chest_blanket", "texture": "pp_legendarydungeons:textures/pokemon/caravan/mamoswine/magenta.png" }]
+    },
+    {
+      "aspects": ["pp-chested", "pp-caravan-light_blue"],
+      "layers": [{ "name": "pp_chest_blanket", "texture": "pp_legendarydungeons:textures/pokemon/caravan/mamoswine/light_blue.png" }]
+    },
+    {
+      "aspects": ["pp-chested", "pp-caravan-yellow"],
+      "layers": [{ "name": "pp_chest_blanket", "texture": "pp_legendarydungeons:textures/pokemon/caravan/mamoswine/yellow.png" }]
+    },
+    {
+      "aspects": ["pp-chested", "pp-caravan-lime"],
+      "layers": [{ "name": "pp_chest_blanket", "texture": "pp_legendarydungeons:textures/pokemon/caravan/mamoswine/lime.png" }]
+    },
+    {
+      "aspects": ["pp-chested", "pp-caravan-pink"],
+      "layers": [{ "name": "pp_chest_blanket", "texture": "pp_legendarydungeons:textures/pokemon/caravan/mamoswine/pink.png" }]
+    },
+    {
+      "aspects": ["pp-chested", "pp-caravan-gray"],
+      "layers": [{ "name": "pp_chest_blanket", "texture": "pp_legendarydungeons:textures/pokemon/caravan/mamoswine/gray.png" }]
+    },
+    {
+      "aspects": ["pp-chested", "pp-caravan-light_gray"],
+      "layers": [{ "name": "pp_chest_blanket", "texture": "pp_legendarydungeons:textures/pokemon/caravan/mamoswine/light_gray.png" }]
+    },
+    {
+      "aspects": ["pp-chested", "pp-caravan-cyan"],
+      "layers": [{ "name": "pp_chest_blanket", "texture": "pp_legendarydungeons:textures/pokemon/caravan/mamoswine/cyan.png" }]
+    },
+    {
+      "aspects": ["pp-chested", "pp-caravan-purple"],
+      "layers": [{ "name": "pp_chest_blanket", "texture": "pp_legendarydungeons:textures/pokemon/caravan/mamoswine/purple.png" }]
+    },
+    {
+      "aspects": ["pp-chested", "pp-caravan-brown"],
+      "layers": [{ "name": "pp_chest_blanket", "texture": "pp_legendarydungeons:textures/pokemon/caravan/mamoswine/brown.png" }]
+    },
+    {
+      "aspects": ["pp-chested", "pp-caravan-green"],
+      "layers": [{ "name": "pp_chest_blanket", "texture": "pp_legendarydungeons:textures/pokemon/caravan/mamoswine/green.png" }]
+    },
+    {
+      "aspects": ["pp-chested", "pp-caravan-red"],
+      "layers": [{ "name": "pp_chest_blanket", "texture": "pp_legendarydungeons:textures/pokemon/caravan/mamoswine/red.png" }]
+    },
+    {
+      "aspects": ["pp-chested", "pp-caravan-black"],
+      "layers": [{ "name": "pp_chest_blanket", "texture": "pp_legendarydungeons:textures/pokemon/caravan/mamoswine/black.png" }]
+    }
+  ]
+}

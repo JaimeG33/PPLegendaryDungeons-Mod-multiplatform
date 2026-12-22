@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import porker.pp_legendarydungeons.features.wtraders.CopperajahTrader;
+import porker.pp_legendarydungeons.features.wtraders.CaravanTrader;
 
 @Mixin(WanderingTraderSpawner.class)
 abstract class TraderSpawnerMixin {
@@ -18,7 +18,7 @@ abstract class TraderSpawnerMixin {
         if (!result.getReturnValueZ() || !(level.getLevelData() instanceof ServerLevelData data)) return;
         var id = data.getWanderingTraderId();
         if (id != null && level.getEntity(id) instanceof WanderingTrader trader && trader.tickCount == 0) {
-            CopperajahTrader.roll(level, trader);
+            CaravanTrader.roll(level, trader);
         }
     }
 }

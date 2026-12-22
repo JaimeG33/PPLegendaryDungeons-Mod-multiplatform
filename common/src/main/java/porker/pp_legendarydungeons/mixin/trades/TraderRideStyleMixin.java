@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import porker.pp_legendarydungeons.features.wtraders.CopperajahTrader;
+import porker.pp_legendarydungeons.features.wtraders.CaravanTrader;
 
 @Mixin(value = RidingController.class, remap = false)
 abstract class TraderRideStyleMixin {
@@ -16,7 +16,7 @@ abstract class TraderRideStyleMixin {
     @Inject(method = "getBehaviour", at = @At("HEAD"), cancellable = true)
     private void ppLegendaryDungeons$passiveRider(CallbackInfoReturnable<?> result) {
         var controller = (RidingController) (Object) this;
-        if (CopperajahTrader.seatedTrader(controller.getEntity()) != null) result.setReturnValue(null);
+        if (CaravanTrader.seatedTrader(controller.getEntity()) != null) result.setReturnValue(null);
     }
 
     // A trader is a passenger with no player driver. On a step down Cobblemon can
@@ -25,7 +25,7 @@ abstract class TraderRideStyleMixin {
     private void ppLegendaryDungeons$traderOnLand(LivingEntity driver, CallbackInfoReturnable<RidingStyle> result) {
         if (driver != null) return;
         var controller = (RidingController) (Object) this;
-        if (CopperajahTrader.seatedTrader(controller.getEntity()) != null
+        if (CaravanTrader.seatedTrader(controller.getEntity()) != null
                 && controller.getBehaviours().containsKey(RidingStyle.LAND)) {
             result.setReturnValue(RidingStyle.LAND);
         }

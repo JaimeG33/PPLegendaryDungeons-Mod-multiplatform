@@ -5,13 +5,13 @@ import net.minecraft.world.entity.animal.horse.Llama;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
-import porker.pp_legendarydungeons.features.wtraders.CopperajahTrader;
+import porker.pp_legendarydungeons.features.wtraders.CaravanTrader;
 
 @Mixin(targets = "net.minecraft.world.entity.animal.horse.TraderLlama$TraderLlamaDefendWanderingTraderGoal")
 abstract class TraderLlamaDefenseMixin {
     @Redirect(method = {"canUse", "start"},
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/animal/horse/Llama;getLeashHolder()Lnet/minecraft/world/entity/Entity;"))
     private Entity ppLegendaryDungeons$defendRider(Llama llama) {
-        return CopperajahTrader.traderForLlama(llama.getLeashHolder());
+        return CaravanTrader.traderForLlama(llama.getLeashHolder());
     }
 }

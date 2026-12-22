@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import porker.pp_legendarydungeons.features.wtraders.CopperajahTrader;
+import porker.pp_legendarydungeons.features.wtraders.CaravanTrader;
 import porker.pp_legendarydungeons.features.wtraders.DefendCaravanMountGoal;
 
 @Mixin(TraderLlama.class)
@@ -33,6 +33,6 @@ abstract class TraderLlamaMixin extends Llama {
     @Redirect(method = {"isLeashedToWanderingTrader", "maybeDespawn", "doPlayerRide"},
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/animal/horse/TraderLlama;getLeashHolder()Lnet/minecraft/world/entity/Entity;"))
     private Entity ppLegendaryDungeons$traderForDespawnAndRiding(TraderLlama llama) {
-        return CopperajahTrader.traderForLlama(llama.getLeashHolder());
+        return CaravanTrader.traderForLlama(llama.getLeashHolder());
     }
 }

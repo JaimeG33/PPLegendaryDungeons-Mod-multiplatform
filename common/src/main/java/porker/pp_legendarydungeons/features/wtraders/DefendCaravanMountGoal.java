@@ -22,13 +22,13 @@ public final class DefendCaravanMountGoal extends TargetGoal {
 
     public static boolean isProtected(Llama llama, Entity candidate) {
         if (!(llama.getLeashHolder() instanceof PokemonEntity mount)) return false;
-        var trader = CopperajahTrader.seatedTrader(mount);
+        var trader = CaravanTrader.seatedTrader(mount);
         return trader != null && (candidate == mount || candidate == trader);
     }
 
     @Override public boolean canUse() {
         if (!(llama.getLeashHolder() instanceof PokemonEntity mount)
-                || CopperajahTrader.seatedTrader(mount) == null
+                || CaravanTrader.seatedTrader(mount) == null
                 || !(mount.getLastHurtByMob() instanceof Player attacker)
                 || mount.getLastHurtByMobTimestamp() == lastAttack
                 || !canAttack(attacker, TargetingConditions.DEFAULT)) return false;
@@ -46,6 +46,6 @@ public final class DefendCaravanMountGoal extends TargetGoal {
 
     @Override public boolean canContinueToUse() {
         return llama.getLeashHolder() instanceof PokemonEntity mount
-                && CopperajahTrader.seatedTrader(mount) != null && super.canContinueToUse();
+                && CaravanTrader.seatedTrader(mount) != null && super.canContinueToUse();
     }
 }
