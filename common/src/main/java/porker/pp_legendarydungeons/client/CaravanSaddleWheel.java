@@ -26,7 +26,7 @@ public final class CaravanSaddleWheel {
             UUID id = event.getPokemonID();
             for (var entity : client.level.entitiesForRendering()) {
                 if (!entity.getUUID().equals(id) || !(entity instanceof PokemonEntity mount)) continue;
-                if (PokemonChest.supports(mount) && PokemonChest.hasBlanket(mount)) {
+                if (PokemonChest.canUseSaddle(mount, client.player) && PokemonChest.hasBlanket(mount)) {
                     event.addFillingOption(inventoryOption(id));
                 }
                 break;
@@ -53,7 +53,7 @@ public final class CaravanSaddleWheel {
         var player = client.player;
         if (player == null || client.screen != null || player.isSpectator() || player.isUsingItem()
                 || !player.getMainHandItem().isEmpty() || !(player.getVehicle() instanceof PokemonEntity mount)
-                || !PokemonChest.supports(mount) || !PokemonChest.hasBlanket(mount)
+                || !PokemonChest.canUseSaddle(mount, player) || !PokemonChest.hasBlanket(mount)
                 || mount.getControllingPassenger() != player) return false;
         var eye = player.getEyePosition();
         var aim = player.getLookAngle();

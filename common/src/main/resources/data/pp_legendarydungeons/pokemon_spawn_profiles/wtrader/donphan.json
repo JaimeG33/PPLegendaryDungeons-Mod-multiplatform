@@ -1,5 +1,5 @@
 {
-  "base_properties": "donphan",
+  "base_properties": "donphan scale_modifier=2.0",
   "generation": {
     "level": { "min": 34, "max": 50 }
   },

@@ -116,8 +116,8 @@ Minecraft summons keep their existing behavior.
 
 Permission level 2 is required. Commands skip the 10% event roll and leave
 vanilla's tracked trader UUID alone. All forms accept optional coordinates
-at the end. By default two llamas are leashed to the mount. Add `solo` before
-the coordinates to omit both llamas and their leads.
+at the end. Caravans include two llamas leashed to the mount by default.
+Add `solo` before the coordinates to omit both llamas and their leads.
 
 | Command | Mount |
 |---|---|
@@ -125,7 +125,12 @@ the coordinates to omit both llamas and their leads.
 | `/eld summon caravan solo` | Same roll without llamas |
 | `/eld summon caravan copperajah` | Copperajah in any biome |
 | `/eld summon caravan mamoswine solo ~5 ~ ~` | Mamoswine without llamas five blocks east |
-| `/eld summon caravan donphan` | Donphan in any biome |
+| `/eld summon caravan donphan` | Command-only Donphan caravan with the normal trader loot |
+| `/eld summon saddled donphan` | A wild Donphan with an empty blue saddle, no trader and no llamas |
+
+Both Donphan commands also accept `donphant`. Only explicit commands summon
+saddled Donphan. The natural spawner and both unnamed caravan commands
+select exclusively between Copperajah and Mamoswine.
 
 Coordinates only change the destination. Use `/execute positioned` to change
 the biome used for selection. Natural events use the trader's spawn position.
@@ -134,23 +139,19 @@ the biome used for selection. Natural events use the trader's spawn position.
 
 Read the first matching row. Percentages are conditional on a caravan attempt.
 
-| Habitat or fallback climate | Copperajah | Donphan | Mamoswine |
-|---|---:|---:|---:|
-| Freezing, snowy, icy or tundra | 0% | 0% | 100% |
-| Both savanna and badlands | 50% | 50% | 0% |
-| Savanna | 30% | 70% | 0% |
-| Badlands | 70% | 30% | 0% |
-| Remaining hills and highlands | 100% | 0% | 0% |
-| Cold | 15% | 15% | 70% |
-| Hot | 50% | 50% | 0% |
-| Temperate | 40% | 40% | 20% |
-| Unknown | ⅓ | ⅓ | ⅓ |
+| Habitat or fallback climate | Copperajah | Mamoswine |
+|---|---:|---:|
+| Freezing, snowy, icy or tundra | 0% | 100% |
+| Arid, savanna, badlands or desert | 100% | 0% |
+| Other cold | 30% | 70% |
+| Other hot | 70% | 30% |
+| Temperate or unknown | 50% | 50% |
 
 `CaravanBiomeSelector` reads Cobblemon's live habitat and climate tags and
-common loader climate tags. If none match, base temperature below 0.15 counts
-as freezing, below 0.5 as cold, below 1.0 as temperate and the rest as hot.
-A nonfinite temperature or an unclassified modded biome at exactly 0.5 uses
-the unknown roll. Weather and time of day do not affect this choice.
+common loader climate tags. Hills and highlands follow the local climate.
+If no tags match, base temperature below 0.15 counts as freezing, below
+0.5 as cold, below 1.0 as temperate and the rest as hot. Nonfinite values
+use the even split. Weather and time of day do not affect this choice.
 
 ### Placement and interactions
 
@@ -165,6 +166,13 @@ On success the trader's llamas follow the mount, defend both mount and rider
 and retain the trader's despawn timer. A trader reserves all seats until
 release. Owned Mamoswine keep three seats. Donphan and Copperajah have one.
 
+Both Donphan commands use `scale_modifier=2.0` in the trader spawn profile.
+This is above the default 1.05 natural upper limit and stays with the Pokémon
+after capture. Ordinary Donphan and existing saves retain their previous sizes.
+The trader seat follows the torso so the rotating armor cannot carry the
+rider around during a run. If a passenger update arrives before the client
+has both entities, the client retries the missing caravan link for up to 20 ticks.
+
 - Use an empty hand on the mount to trade from ground level.
 - The assigned mount cannot be caught or challenged. Trader death releases
   it as a wild Pokémon with its chest and detaches the llamas. If the mount
@@ -178,6 +186,12 @@ release. Owned Mamoswine keep three seats. Donphan and Copperajah have one.
   saddle rolls `pp_legendarydungeons:caravans/copperajah_trader` once at spawn.
 
 ### Poké Caravan Saddle
+
+Players can equip Copperajah and Mamoswine. Donphan can only receive a
+saddle through commands. Existing Donphan keep their saddles and cargo.
+Only Creative players can open Donphan cargo, subject to the usual ownership
+and rider checks. Owners can still remove an existing saddle via the cosmetic
+slot with an empty hand to recover the item and drop the contents.
 
 Craft in a 3×3 grid with six carpets of one color. Combine the saddle with
 one dye anywhere in the grid to recolor it. All 16 variants share one icon.
@@ -228,19 +242,28 @@ saddle. Existing chests keep their inventory and use blue.
 7. Try both variants for each named species with and without coordinates.
    Compare the unnamed command in tundra, hills, savanna and badlands.
    Confirm repeated summons in cold, temperate, hot and unclassified modded
-   biomes follow the table over a large sample.
+   biomes follow the table over a large sample. Neither automatic command
+   should produce Donphan.
 8. Put a one-to-three-block wall beside the target inside the mount footprint.
    Check the lowest clear height is used. Try a four-block wall and a deep
    drop. Both should fail without leftover entities.
 9. Inspect the 16 blanket colors on both sexes, including shiny Pokémon.
    Verify trader legs clear the blanket while walking. Test player riding on
    Donphan, all three player seats on Mamoswine and a saved Copperajah caravan.
+10. Summon several Donphan caravans, including `solo`. Check the trader follows
+    turns, slopes and running from both the host and a joining client. Inspect
+    both blanket sides for a continuous design. Capture one after trader death,
+    recall and send it out again to confirm its size and cargo persist.
+11. Use `/eld summon saddled donphan` and check its empty inventory in Creative.
+    In Survival, check that neither the wheel nor mounted right-click opens
+    cargo and that removing a legacy saddle recovers its contents. Verify
+    re-equipping fails without consuming the saddle. Check both spellings.
 
 ### Adding a mount
 
 Add a `CaravanMount` entry with its first riding seat, model bone, trader
-coordinates and lift. Add a matching spawn profile, cosmetic assignment and
-blanket resolver with its fitted layers. Supply riding data if needed. The
+coordinates and lift. Add a matching spawn profile and blanket resolver with
+its fitted layers. Only add a cosmetic assignment for player-equippable mounts. Supply riding data if needed. The
 command reads the mount list automatically. Configure natural habitat weights
 in `CaravanBiomeSelector` separately.
 

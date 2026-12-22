@@ -48,8 +48,10 @@ public final class PokemonChest {
 
     private PokemonChest() {}
 
-    public static boolean supports(PokemonEntity mount) {
-        return CaravanMount.of(mount) != null;
+    // Donphan retains command-created and legacy saddles, including their stored cargo.
+    public static boolean canUseSaddle(PokemonEntity mount, Player player) {
+        var type = CaravanMount.of(mount);
+        return type != null && (type != CaravanMount.DONPHAN || player.isCreative());
     }
 
     public static boolean hasBlanket(PokemonEntity mount) {
@@ -110,16 +112,20 @@ public final class PokemonChest {
                 .create(LootContextParamSets.CHEST);
         level.getServer().reloadableRegistries().getLootTable(TRADER_LOOT)
                 .fill(items, params, level.random.nextLong());
-        Pokemon pokemon = mount.getPokemon();
-        pokemon.setCosmeticItem(CaravanSaddleItem.stack(DyeColor.BLUE));
         var tag = new CompoundTag();
         ContainerHelper.saveAllItems(tag, items.getItems(), mount.registryAccess());
-        pokemon.getPersistentData().put(KEY, tag);
+        mount.getPokemon().getPersistentData().put(KEY, tag);
+        equipBlueSaddle(mount);
+    }
+
+    public static void equipBlueSaddle(PokemonEntity mount) {
+        Pokemon pokemon = mount.getPokemon();
+        pokemon.setCosmeticItem(CaravanSaddleItem.stack(DyeColor.BLUE));
         equip(pokemon, DyeColor.BLUE);
     }
 
     private static void restore(PokemonEntity mount) {
-        if (!(mount.level() instanceof ServerLevel) || !supports(mount) || mount.isBattleClone()) return;
+        if (!(mount.level() instanceof ServerLevel) || CaravanMount.of(mount) == null || mount.isBattleClone()) return;
         Pokemon pokemon = mount.getPokemon();
         var data = pokemon.getPersistentData();
         var stack = pokemon.getCosmeticItem();
@@ -158,7 +164,7 @@ public final class PokemonChest {
     private static boolean accessible(PokemonEntity mount, Player player) {
         if (!mount.isAlive() || mount.isBusy() || mount.isBattling() || mount.isBattleClone()
                 || mount.getBeamMode() != 0 || !player.isAlive() || player.isSpectator()
-                || player.level() != mount.level() || !supports(mount)) return false;
+                || player.level() != mount.level() || !canUseSaddle(mount, player)) return false;
         boolean owner = mount.getPokemon().getOwnerPlayer() == player;
         if (mount.isVehicle()) return owner && player.getVehicle() == mount && mount.getControllingPassenger() == player;
         return (owner || mount.getPokemon().isWild()) && player.canInteractWithEntity(mount, 0);
@@ -167,7 +173,7 @@ public final class PokemonChest {
     // Preserve access to an unoccupied wild caravan's cargo after its trader dies.
     private static EventResult interact(Player player, Entity target, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND || !(target instanceof PokemonEntity mount)
-                || mount.isVehicle() || mount.getOwnerUUID() != null || !supports(mount)
+                || mount.isVehicle() || mount.getOwnerUUID() != null || !canUseSaddle(mount, player)
                 || !hasBlanket(mount) || player.isShiftKeyDown() || !player.getMainHandItem().isEmpty()
                 || player.isSpectator()) return EventResult.pass();
         if (player instanceof ServerPlayer serverPlayer && mount.getPokemon().isWild()

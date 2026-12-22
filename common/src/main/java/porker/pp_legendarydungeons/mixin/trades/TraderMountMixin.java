@@ -33,13 +33,7 @@ abstract class TraderMountMixin {
     private void ppLegendaryDungeons$positionTrader(Entity rider, Entity.MoveFunction move, CallbackInfo callback) {
         if (!(rider instanceof WanderingTrader) || !(rider.getVehicle() instanceof PokemonEntity mount)
                 || !CaravanTrader.isSeat(mount, rider)) return;
-        double angle = Math.toRadians(mount.yBodyRot);
-        var type = CaravanMount.of(mount);
-        double scale = type.modelScale(mount);
-        double rear = type.seatZ / 16.0 * scale;
-        move.accept(rider, mount.getX() + Math.sin(angle) * rear,
-                mount.getY() + type.seatY / 16.0 * scale - 0.35,
-                mount.getZ() - Math.cos(angle) * rear);
+        CaravanMount.of(mount).positionTrader(mount, rider, move);
         callback.cancel();
     }
 

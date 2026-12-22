@@ -18,7 +18,7 @@
     "trades.NaturalWanderingTraderMixin",
     "trades.TraderSpawnerMixin",
     "trades.TraderMountMixin",
-    "trades.CaravanPassengerMixin",
+    "trades.CaravanPokemonMixin",
     "trades.TraderRideStyleMixin",
     "trades.TraderLlamaMixin",
     "trades.TraderLlamaDefenseMixin",
@@ -34,7 +34,7 @@
   "client": [
     "lootr.RubbleOverlayMixin", "maps.ChartRenderMixin", "maps.ChartGlintMixin",
     "trades.CaravanSeatMixin", "trades.TraderSeatLocatorMixin", "trades.RiddenSaddleUseMixin", "trades.CaravanWheelIconMixin",
-    "trades.WanderingTraderPoseMixin"
+    "trades.WanderingTraderPoseMixin", "trades.CaravanPassengerSyncMixin"
   ],
   "server": [],
   "injectors": {

@@ -52,8 +52,10 @@ public final class CaravanTrader {
             for (var type : CaravanMount.values()) {
                 caravan.then(summonVariants(type.species.getPath(), type));
             }
+            caravan.then(summonVariants("donphant", CaravanMount.DONPHAN));
+            var saddled = literal("saddled").then(saddledDonphan("donphan")).then(saddledDonphan("donphant"));
             dispatcher.register(literal("eld").requires(source -> source.hasPermission(2))
-                    .then(literal("summon").then(caravan)));
+                    .then(literal("summon").then(caravan).then(saddled)));
         });
 
         // The rider is above ordinary interaction reach. Let the mount forward the same trade.
@@ -98,6 +100,33 @@ public final class CaravanTrader {
                                 type, withLlamas)));
     }
 
+    private static LiteralArgumentBuilder<CommandSourceStack> saddledDonphan(String name) {
+        return literal(name)
+                .executes(ctx -> summonDonphan(ctx.getSource(), BlockPos.containing(ctx.getSource().getPosition())))
+                .then(argument("pos", BlockPosArgument.blockPos())
+                        .executes(ctx -> summonDonphan(ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "pos"))));
+    }
+
+    private static int summonDonphan(CommandSourceStack source, BlockPos pos) {
+        var level = source.getLevel();
+        var request = new PokemonSpawnRequest(level, CaravanMount.DONPHAN.profile, Vec3.atBottomCenterOf(pos),
+                source.getRotation().y, 0);
+        var result = PokemonSpawnService.spawnIf(request, "", mount -> {
+            if (CaravanMount.of(mount) != CaravanMount.DONPHAN) return false;
+            mount.refreshDimensions();
+            if (!placeMount(level, mount, 0)) return false;
+            PokemonChest.equipBlueSaddle(mount);
+            return true;
+        });
+        if (result.isEmpty()) {
+            source.sendFailure(Component.literal("Could not summon saddled Donphan. Check the profile and clearance."));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("Summoned saddled Donphan at "
+                + result.get().entity().blockPosition().toShortString()), true);
+        return 1;
+    }
+
     public static void roll(ServerLevel level, WanderingTrader trader) {
         if (trader.isPassenger() || level.random.nextInt(10) != 0) return;
         var type = CaravanBiomeSelector.select(level.getBiome(trader.blockPosition()), level.random);
@@ -123,9 +152,7 @@ public final class CaravanTrader {
             // Check the full footprint through rider height, before generating cargo or adding any mount.
             double seatHeight = type.seatY * type.modelScale(mount) / 16.0;
             double extraHeight = Math.max(0, seatHeight - mount.getBbHeight()) + trader.getBbHeight();
-            int lift = findLift(level, mount.getBoundingBox().expandTowards(0, extraHeight, 0));
-            if (lift < 0) return false;
-            if (lift > 0) mount.moveTo(origin.x, origin.y + lift, origin.z, trader.getYRot(), 0);
+            if (!placeMount(level, mount, extraHeight)) return false;
             mount.getRidingController().changeBehaviour(HORSE);
             mount.getEntityData().set(PokemonEntity.getUNBATTLEABLE(), true);
             mount.getPokemon().getPersistentData().putUUID(RIDER, trader.getUUID());
@@ -140,6 +167,13 @@ public final class CaravanTrader {
         }
         mount.positionRider(trader);
         return mount;
+    }
+
+    private static boolean placeMount(ServerLevel level, PokemonEntity mount, double extraHeight) {
+        int lift = findLift(level, mount.getBoundingBox().expandTowards(0, extraHeight, 0));
+        if (lift < 0) return false;
+        if (lift > 0) mount.moveTo(mount.getX(), mount.getY() + lift, mount.getZ(), mount.getYRot(), 0);
+        return true;
     }
 
     // Try the original position first. A collision surface within three blocks bounds the drop,

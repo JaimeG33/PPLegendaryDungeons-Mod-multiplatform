@@ -1,5 +1,5 @@
 {
-  "pokemon": ["copperajah", "mamoswine", "donphan"],
+  "pokemon": ["copperajah", "mamoswine"],
   "cosmeticItems": [
     {
       "consumedItem": "pp_legendarydungeons:poke_caravan_saddle",
