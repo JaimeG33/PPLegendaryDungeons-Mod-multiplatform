@@ -3,9 +3,9 @@
 ## AI update branch development target
 
 Gradle supplies Cobblemon 1.8.4 for the common module and both IntelliJ launchers.
-The branch pairs it with Mega Showdown 1.3.3 for Cobblemon 1.8.4, using Modrinth
-Maven version IDs [`pToIDLtC`](https://modrinth.com/mod/cobblemon-mega-showdown/version/pToIDLtC)
-for Fabric and [`TrpwiTL5`](https://modrinth.com/mod/cobblemon-mega-showdown/version/TrpwiTL5)
+The branch pairs it with Mega Showdown 1.4 for Cobblemon 1.8.4, using Modrinth
+Maven version IDs [`ZyP6pGGc`](https://modrinth.com/mod/cobblemon-mega-showdown/version/ZyP6pGGc)
+for Fabric and [`w1eAR0kY`](https://modrinth.com/mod/cobblemon-mega-showdown/version/w1eAR0kY)
 for NeoForge. Gradle uses Architectury Loom 1.11.458 and Architectury Plugin 3.4.164.
 The other development pins satisfy the published loader metadata. Startup and
 gameplay with this combination are pending manual verification.
@@ -39,7 +39,8 @@ separately in [the v1.1.3 validation report](testing/HOTFIX_1.1.3_VALIDATION.md)
 | Java | `>=21` | `[21,)` |
 | Loader | `>=0.17.2` | `[21.1.214,21.2)` |
 | Cobblemon | `>=1.8.2 <1.9.0` | `[1.8.2,1.9.0)` |
-| Mega Showdown | `>=1.3.0 <1.5.0` | `[1.3.0,1.5.0)` |
+| Architectury API | `>=13.0.8` | `[13.0.8,)` |
+| Mega Showdown | `>=1.3.0` | `[1.3.0,)` |
 
 These ranges apply to new builds. The published v1.1.3 hotfix excludes Mega
 Showdown 1.4. For manual verification, pair Mega Showdown 1.4

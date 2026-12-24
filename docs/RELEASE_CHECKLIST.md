@@ -4,7 +4,8 @@
 
 - Refresh Gradle with Architectury Loom 1.11.458 and Architectury Plugin 3.4.164.
 - Check the packaged Fabric manifest for Java `>=21` and Fabric Loader `>=0.17.2`.
-  Check Mega Showdown for `>=1.3.0 <1.5.0` on Fabric and `[1.3.0,1.5.0)` on NeoForge.
+  Check Architectury for `>=13.0.8` on Fabric and `[13.0.8,)` on NeoForge.
+  Check Mega Showdown for `>=1.3.0` on Fabric and `[1.3.0,)` on NeoForge.
 - On each loader, compare Cobblemon 1.8.4 with Mega Showdown 1.3.3 and
   [the matching 1.4 build](COMPATIBILITY.md) in separate runs. Check startup,
   world load, dungeon loot, maps, trades, Dig and multiplayer brushing.
@@ -135,7 +136,7 @@ NeoForge should not contain `fabric.mod.json`.
 
 Confirm both processed metadata files contain version `1.1.3`, not
 `${version}`. Confirm Cobblemon ranges are `>=1.8.2 <1.9.0` / `[1.8.2,1.9.0)`
-and Mega Showdown ranges are `>=1.3.0 <1.4.0` / `[1.3.0,1.4.0)`. Check them
+and Mega Showdown ranges are `>=1.3.0` / `[1.3.0,)`. Check them
 against the full embedded dependency versions, not only their filenames.
 
 ## 6. Test the exact release JARs
