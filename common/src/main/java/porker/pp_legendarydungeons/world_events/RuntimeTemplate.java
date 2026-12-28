@@ -15,6 +15,10 @@ record RuntimeTemplate(StructureTemplate template, BlockPos origin, StructurePla
     // A fixed, sanitized palette keeps restoration independent of future datapack edits.
     static CompoundTag snapshot(ServerLevel level, String id) {
         var template = level.getStructureManager().get(ResourceLocation.parse(id)).orElseThrow();
+        return sanitize(level,template);
+    }
+
+    static CompoundTag sanitize(ServerLevel level,StructureTemplate template) {
         var nbt = template.save(new CompoundTag());
         nbt.put("entities",new ListTag());
         if (nbt.contains("palettes")) {

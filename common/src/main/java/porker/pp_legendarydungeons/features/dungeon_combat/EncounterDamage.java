@@ -112,6 +112,7 @@ public final class EncounterDamage {
 
         Responsibility responsible = outcome.responsibility();
         if (responsible != null) {
+            porker.pp_legendarydungeons.world_events.EventGroups.credit(outcome.level(),outcome.victim(),responsible.player());
             CombatProvocation.record(outcome.level(), outcome.actor(), outcome.role(),
                     responsible.player(), responsible.companion());
         }

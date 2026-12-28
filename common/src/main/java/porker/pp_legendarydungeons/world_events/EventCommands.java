@@ -23,9 +23,9 @@ final class EventCommands {
                                         WorldEvents.definitions.get("pp_legendarydungeons:caravan"), true);
                             })))));
             var root = literal("event");
-            for (String action : List.of("inspect","trigger","preview","restore","reset","list")) {
+            for (String action : List.of("inspect","trigger","preview","restore","reset","list","initialize","progress","influences","complete","validate","debug_spawn")) {
                 var target = argument("pos", BlockPosArgument.blockPos());
-                if (action.equals("reset") || action.equals("restore"))
+                if (action.equals("reset") || action.equals("restore") || action.equals("complete"))
                     target.then(literal("confirm").executes(ctx -> command(ctx.getSource(),action,
                             BlockPosArgument.getLoadedBlockPos(ctx,"pos"))));
                 else target.executes(ctx -> command(ctx.getSource(),action,BlockPosArgument.getLoadedBlockPos(ctx,"pos")));
@@ -56,6 +56,21 @@ final class EventCommands {
 
     private static int command(CommandSourceStack source, String action, BlockPos pos) {
         var level = source.getLevel();
+        if (action.equals("debug_spawn")) {
+            if (source.getEntity() instanceof net.minecraft.server.level.ServerPlayer viewer) {
+                EventInfluences.traces.put(level,new EventInfluences.Trace(viewer.getUUID(),pos,level.getGameTime()+600,new HashSet<>()));
+                source.sendSuccess(() -> Component.literal("Sampling influenced spawn weights for 30 seconds."),false);
+            }
+            for (var effect:EventInfluences.cache.getOrDefault(level,List.of())) {
+                source.sendSuccess(() -> Component.literal("Center "+effect.center().toShortString()
+                        +" priority "+effect.profile().priority()+" rules "+effect.rules()),false);
+            }
+            return 1;
+        }
+        if (action.equals("influences")) {
+            source.sendSuccess(() -> Component.literal(EventInfluences.store(level).toString()),false);
+            return 1;
+        }
         if (action.equals("list")) {
             for (var a : WorldEvents.loaded) if (a.getLevel()==level && a.getBlockPos().distSqr(pos)<192*192)
                 source.sendSuccess(() -> Component.literal(a.id()+" "+a.getBlockPos().toShortString()),false);
@@ -66,6 +81,68 @@ final class EventCommands {
             return 0;
         }
         var data = EventData.get(level);
+        var spec=AddonEvents.events.get(anchor.id());
+        if (spec!=null && source.getEntity() instanceof net.minecraft.server.level.ServerPlayer player) {
+            var progress=AddonEvents.progress(level,pos,anchor.id(),spec,player);
+            if (action.equals("validate")) {
+                AddonEvents.validate(spec.actions());
+                source.sendSuccess(() -> Component.literal("Loaded definition and action references: "+anchor.id()),false);
+                return 1;
+            }
+            if (action.equals("complete") && progress.contains("Encounter")) {
+                data.root.getCompound(progress.getString("Encounter")).putInt("Remaining",0);
+                data.setDirty();
+                AddonEvents.evaluate(anchor,spec,player,false,false);
+            }
+            if (action.equals("trigger") || action.equals("initialize")) AddonEvents.evaluate(anchor,spec,player,false,true);
+            if (action.equals("reset") && !progress.contains("Encounter")) {
+                for (String key:List.copyOf(progress.getAllKeys())) if (!key.startsWith("Layout/") && !key.startsWith("Origin/") && !key.equals("ReservationId")) progress.remove(key);
+                AddonEvents.dirty(level);
+            }
+            if (action.equals("preview")) {
+                var boxes=new ArrayList<net.minecraft.world.level.levelgen.structure.BoundingBox>();
+                for (var output:spec.actions()) {
+                    if (!output.type().equals("place_structure")) continue;
+                    var layout=EventGroups.read("structure_events/"+output.id(),EventGroups.Layout.class);
+                    for (int i=0;i<layout.slots().size();i++) {
+                        var slot=layout.slots().get(i);
+                        String location="Origin/"+output.id()+"/"+i;
+                        var origin=progress.contains(location)? BlockPos.of(progress.getLong(location)):
+                                pos.offset(output.x()+slot.offset()[0],output.y()+slot.offset()[1],output.z()+slot.offset()[2]);
+                        var rotation=slot.rotation()==null ? net.minecraft.world.level.block.Rotation.NONE :
+                                net.minecraft.world.level.block.Rotation.valueOf(slot.rotation().toUpperCase(Locale.ROOT));
+                        boxes.add(RuntimeTemplate.resolve(level,RuntimeTemplate.snapshot(level,slot.template()),origin,
+                                rotation,net.minecraft.world.level.block.Mirror.NONE).bounds());
+                    }
+                }
+                if (boxes.isEmpty()) {
+                    int radius=spec.trigger().radius();
+                    boxes.add(net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(
+                            pos.offset(-radius,-radius,-radius),pos.offset(radius,radius,radius)));
+                }
+                porker.pp_legendarydungeons.dungeon_rules.DungeonRulePreviewManager.previewEvent(player,boxes);
+                return boxes.size();
+            }
+            if (action.equals("restore") && !progress.contains("Encounter")) {
+                for (var output:spec.actions()) if (output.type().equals("place_structure")) {
+                    try {
+                        EventGroups.place(level,pos.offset(output.x(),output.y(),output.z()),output.id(),progress,true);
+                        AddonEvents.dirty(level);
+                    } catch (RuntimeException ex) {
+                        source.sendFailure(Component.literal("Restore unavailable. Check the saved layout and footprint."));
+                        return 0;
+                    }
+                }
+            }
+            var summary=progress.copy();
+            for (String key:List.copyOf(summary.getAllKeys())) if (key.startsWith("Layout/")) summary.remove(key);
+            source.sendSuccess(() -> Component.literal(anchor.id()+" "+summary),false);
+            return 1;
+        }
+        if (Set.of("initialize","progress","validate","complete").contains(action)) {
+            source.sendFailure(Component.literal("Requires a loaded addon definition and a player executor."));
+            return 0;
+        }
         var state = data.site(anchor.id(),pos);
         var d = WorldEvents.definitions.get(anchor.id());
         if (action.equals("preview") && d != null && d.trigger().equals("raid")) {

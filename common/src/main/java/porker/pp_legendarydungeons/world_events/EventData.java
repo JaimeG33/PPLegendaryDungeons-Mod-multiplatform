@@ -8,7 +8,13 @@ import net.minecraft.world.level.saveddata.SavedData;
 
 final class EventData extends SavedData {
     final CompoundTag root;
-    private EventData(CompoundTag tag) { root = tag; }
+    private EventData(CompoundTag tag) {
+        root = tag;
+        if (!tag.contains("EventDataVersion")) {
+            tag.putInt("EventDataVersion",2);
+            setDirty();
+        }
+    }
 
     static EventData get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(new Factory<>(() -> new EventData(new CompoundTag()),

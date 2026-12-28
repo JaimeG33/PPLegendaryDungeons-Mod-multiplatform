@@ -197,7 +197,22 @@ public final class NativeDungeonCombat {
         int interval = role.aggression().updateIntervalTicks();
         if (target == null && tick >= nextDiscovery
                 && Math.floorMod(tick, interval) == Math.floorMod(mob.getUUID().hashCode(), interval)) {
-            target = findTarget(role, tick);
+            if (mob.getTags().contains("eld_assist")) {
+                for (var ally : mob.level().getEntitiesOfClass(Mob.class,mob.getBoundingBox().inflate(32),
+                        other -> other!=mob && other.getTags().contains("eld_assist"))) {
+                    if (ally.getTags().stream().noneMatch(tag -> tag.startsWith("eld_team_") && mob.getTags().contains(tag))) continue;
+                    var other=CombatActor.of(ally);
+                    if (other==null || !actor.sharesEncounter(other)) continue;
+                    var support=NativeDungeonCombat.get(ally);
+                    if (support==null || support.target==null || support.role()==null
+                            || !role.faction().equals(support.role().faction())) continue;
+                    if (rejection(support.target,true,false)==null) {
+                        target=support.target;
+                        break;
+                    }
+                }
+            }
+            if (target==null) target = findTarget(role, tick);
             if (target != null) {
                 reason = null;
                 progressPosition = mob.position();

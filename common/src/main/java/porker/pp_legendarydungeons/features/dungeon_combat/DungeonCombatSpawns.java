@@ -17,6 +17,8 @@ import java.util.UUID;
 
 public final class DungeonCombatSpawns {
     public static final Map<ResourceLocation, EntityType<? extends Mob>> MOB_TYPES = Map.of(
+            ResourceLocation.withDefaultNamespace("iron_golem"), EntityType.IRON_GOLEM,
+            ResourceLocation.withDefaultNamespace("bogged"), EntityType.BOGGED,
             ResourceLocation.withDefaultNamespace("pillager"), EntityType.PILLAGER,
             ResourceLocation.withDefaultNamespace("drowned"), EntityType.DROWNED,
             ResourceLocation.withDefaultNamespace("guardian"), EntityType.GUARDIAN);

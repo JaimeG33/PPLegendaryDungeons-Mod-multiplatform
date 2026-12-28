@@ -18,6 +18,20 @@ final class DefeatEvents {
             enqueue(victim, false);
             return EventResult.pass();
         });
+        CobblemonEvents.BATTLE_VICTORY.subscribe(Priority.NORMAL, event -> {
+            if (!event.getWasWildCapture()) for (var player:event.getBattle().getPlayers()) {
+                if (event.getWinners().stream().noneMatch(a->a.getUuid().equals(player.getUUID()))) continue;
+                for (var loser:event.getLosers()) for (var mon:loser.getPokemonList()) {
+                    var target=mon.getOriginalPokemon().getUuid();
+                    EventGroups.battleVictory(player.serverLevel(),target,player.getUUID());
+                }
+            }
+            return Unit.INSTANCE;
+        });
+        CobblemonEvents.POKEMON_CAPTURED.subscribe(Priority.NORMAL, event -> {
+            EventGroups.defeat(event.getPlayer().serverLevel(),event.getPokemon().getUuid(),true);
+            return Unit.INSTANCE;
+        });
         CobblemonEvents.POKEMON_FAINTED.subscribe(Priority.NORMAL, event -> {
             enqueue(event.getPokemon().getEntity(), true);
             return Unit.INSTANCE;
@@ -35,6 +49,7 @@ final class DefeatEvents {
         server.tell(new TickTask(server.getTickCount()+1, () -> {
             if (faint ? !(victim instanceof PokemonEntity p && p.getPokemon().isFainted())
                     : !victim.isDeadOrDying()) return;
+            EventGroups.defeat(level,victim instanceof PokemonEntity mon ? mon.getPokemon().getUuid() : victim.getUUID(),false);
             String target = victim instanceof PokemonEntity pokemon
                     ? pokemon.getPokemon().getSpecies().getResourceIdentifier().toString()
                     : BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType()).toString();

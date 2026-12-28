@@ -142,6 +142,17 @@ public final class CaravanTrader {
     }
 
     private static PokemonEntity attach(ServerLevel level, WanderingTrader trader, CaravanMount type, Vec3 origin) {
+        return attach(level,trader,type,origin,null);
+    }
+
+    public static PokemonEntity attachEventMount(ServerLevel level, WanderingTrader trader, BlockPos pos,
+                                                  String species, String cargo) {
+        var type=species==null ? CaravanBiomeSelector.select(level.getBiome(pos),level.random)
+                : CaravanMount.valueOf(species.toUpperCase(java.util.Locale.ROOT));
+        return attach(level,trader,type,Vec3.atBottomCenterOf(pos),cargo);
+    }
+
+    private static PokemonEntity attach(ServerLevel level,WanderingTrader trader,CaravanMount type,Vec3 origin,String cargo) {
         var request = new PokemonSpawnRequest(level, type.profile, origin, trader.getYRot(), 0);
         var spawned = PokemonSpawnService.spawnIf(request, "uncatchable=yes", mount -> {
             mount.refreshDimensions();
@@ -156,7 +167,7 @@ public final class CaravanTrader {
             mount.getRidingController().changeBehaviour(HORSE);
             mount.getEntityData().set(PokemonEntity.getUNBATTLEABLE(), true);
             mount.getPokemon().getPersistentData().putUUID(RIDER, trader.getUUID());
-            PokemonChest.equipTrader(level, mount);
+            PokemonChest.equipTrader(level, mount,cargo);
             return true;
         });
         if (spawned.isEmpty()) return null;

@@ -1,5 +1,7 @@
 # Repeatable world events
 
+[Addon events and optional example pack](WORLD_EVENT_ADDONS.md)
+
 Development version for Fabric and NeoForge. Use a disposable world for placement and raid checks.
 
 ## Dig at a Rocky Outcrop

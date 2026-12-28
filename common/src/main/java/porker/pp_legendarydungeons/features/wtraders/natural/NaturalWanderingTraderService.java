@@ -70,16 +70,19 @@ public final class NaturalWanderingTraderService {
 
         trader.addTag(ROLL_COMPLETE_TAG);
 
+        ResourceLocation selection=trader.getTags().stream().filter(tag->tag.startsWith("eld_table/"))
+                .map(tag->ResourceLocation.tryParse(tag.substring(10))).filter(java.util.Objects::nonNull)
+                .findFirst().orElse(NATURAL_SPAWN_SELECTION_TABLE);
         Optional<String> rolledResult =
                 WTraderJsonProfileSelector.pickTopLevelResult(
                         serverLevel.getRandom(),
-                        NATURAL_SPAWN_SELECTION_TABLE
+                        selection
                 );
 
         if (rolledResult.isEmpty()) {
             LegendaryDungeons.LOGGER.warn(
                     "[Natural WTrader] Selection table {} was missing or had no valid result. Keeping vanilla offers.",
-                    NATURAL_SPAWN_SELECTION_TABLE
+                    selection
             );
             return;
         }
@@ -99,19 +102,19 @@ public final class NaturalWanderingTraderService {
         if (WTraderJsonTraderTypes.CUSTOM_NO_MAP.equals(rolledResult.get())) {
             selectedProfile = WTraderJsonProfileSelector.pickNoMapProfile(
                     serverLevel.getRandom(),
-                    NATURAL_SPAWN_SELECTION_TABLE
+                    selection
             );
         } else if (WTraderJsonTraderTypes.CUSTOM_MAP.equals(
                 rolledResult.get()
         )) {
             selectedProfile = WTraderJsonProfileSelector.pickMapProfile(
                     serverLevel.getRandom(),
-                    NATURAL_SPAWN_SELECTION_TABLE
+                    selection
             );
         } else {
             LegendaryDungeons.LOGGER.warn(
                     "[Natural WTrader] Selection table {} returned unknown result {}. Keeping vanilla offers.",
-                    NATURAL_SPAWN_SELECTION_TABLE,
+                    selection,
                     rolledResult.get()
             );
             return;
@@ -121,7 +124,7 @@ public final class NaturalWanderingTraderService {
             LegendaryDungeons.LOGGER.warn(
                     "[Natural WTrader] Result {} had no valid profile in table {}. Keeping vanilla offers.",
                     rolledResult.get(),
-                    NATURAL_SPAWN_SELECTION_TABLE
+                    selection
             );
             return;
         }

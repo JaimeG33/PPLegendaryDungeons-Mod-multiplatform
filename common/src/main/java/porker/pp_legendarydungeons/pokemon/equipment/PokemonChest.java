@@ -105,12 +105,17 @@ public final class PokemonChest {
     }
 
     public static void equipTrader(ServerLevel level, PokemonEntity mount) {
+        equipTrader(level,mount,null);
+    }
+
+    public static void equipTrader(ServerLevel level, PokemonEntity mount,String cargo) {
         var items = new SimpleContainer(27);
         var params = new LootParams.Builder(level)
                 .withParameter(LootContextParams.ORIGIN, mount.position())
                 .withParameter(LootContextParams.THIS_ENTITY, mount)
                 .create(LootContextParamSets.CHEST);
-        level.getServer().reloadableRegistries().getLootTable(TRADER_LOOT)
+        level.getServer().reloadableRegistries().getLootTable(cargo==null ? TRADER_LOOT :
+                net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE,ResourceLocation.parse(cargo)))
                 .fill(items, params, level.random.nextLong());
         var tag = new CompoundTag();
         ContainerHelper.saveAllItems(tag, items.getItems(), mount.registryAccess());

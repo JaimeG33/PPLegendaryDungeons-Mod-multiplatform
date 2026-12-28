@@ -24,6 +24,18 @@ public final class EventBlock extends Block implements EntityBlock {
         }
     }
 
+    @Override protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+            net.minecraft.world.entity.player.Player player, net.minecraft.world.phys.BlockHitResult hit) {
+        if (level.getBlockEntity(pos) instanceof Anchor anchor) {
+            if (player instanceof net.minecraft.server.level.ServerPlayer user) {
+                var spec=AddonEvents.events.get(anchor.id());
+                if (spec!=null) AddonEvents.evaluate(anchor,spec,user,false,false);
+            }
+            return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
+        }
+        return net.minecraft.world.InteractionResult.PASS;
+    }
+
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new Anchor(pos, state);
     }

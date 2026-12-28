@@ -29,7 +29,7 @@ public final class WorldEvents extends SimpleJsonResourceReloadListener {
     record Offset(int x, int y, int z) {
         boolean onDeck() { return x>=0 && x<=8 && y>=1 && y<=8 && z>=0 && z<=15; }
     }
-    record Action(String type, String id, String behavior, int x, int y, int z) {}
+    record Action(String type, String id, String behavior, int x, int y, int z, String executor,String profile,String destination) {}
     static final Set<EventBlock.Anchor> loaded = new LinkedHashSet<>();
     static final Map<String, Definition> definitions = new HashMap<>();
     private static final Gson GSON = new Gson();
@@ -39,7 +39,13 @@ public final class WorldEvents extends SimpleJsonResourceReloadListener {
     public static void register() {
         ReloadListenerRegistry.register(PackType.SERVER_DATA, new WorldEvents(),
                 ResourceLocation.parse("pp_legendarydungeons:world_events"));
-        LifecycleEvent.SERVER_STOPPED.register(server -> loaded.clear());
+        com.cobblemon.mod.common.api.spawning.influence.detector.SpawningInfluenceDetector.getDetectors()
+                .add(new EventInfluences());
+        LifecycleEvent.SERVER_STOPPED.register(server -> {
+            loaded.clear();
+            EventInfluences.cache.clear();
+            EventInfluences.traces.clear();
+        });
         EventCommands.register();
         PirateEvent.register();
         DefeatEvents.register();
@@ -48,10 +54,16 @@ public final class WorldEvents extends SimpleJsonResourceReloadListener {
     @Override protected void apply(Map<ResourceLocation, JsonElement> resources, ResourceManager manager,
                                    ProfilerFiller profiler) {
         definitions.clear();
+        EventInfluences.cache.clear();
+        AddonEvents.reload(manager);
         resources.forEach((id, json) -> {
             try {
                 if (!json.getAsJsonObject().has("chance")) json.getAsJsonObject().addProperty("chance",1);
                 if (!json.getAsJsonObject().has("moon")) json.getAsJsonObject().addProperty("moon", -1);
+                if (json.getAsJsonObject().get("trigger").isJsonObject()) {
+                    AddonEvents.read(id,json);
+                    return;
+                }
                 var d = GSON.fromJson(json, Definition.class);
                 boolean valid = switch (d.trigger) {
                     case "move" -> d.move != null && outputsValid(d);
@@ -88,10 +100,18 @@ public final class WorldEvents extends SimpleJsonResourceReloadListener {
         for (ServerLevel level : server.getAllLevels()) {
             EventData data = EventData.get(level);
             long now = day(level);
+            if (tick%20==0) EventInfluences.refresh(level);
             boolean dawn = data.root.contains("Day") && now > data.root.getLong("Day");
             if (dawn || !data.root.contains("Day")) {
                 data.root.putLong("Day", now);
                 data.setDirty();
+            }
+            if (!AddonEvents.events.isEmpty() && (dawn || tick%20==0 || AddonEvents.fast)) for (var anchor : List.copyOf(loaded)) {
+                if (anchor.getLevel()!=level || anchor.isRemoved()) continue;
+                var spec = AddonEvents.events.get(anchor.id());
+                if (spec!=null && (dawn || tick%20==0 || spec.trigger().type().equals("interval")
+                        || spec.after_completion()!=null && spec.after_completion().stream().anyMatch(f -> "ticks".equals(f.schedule().unit()))))
+                    AddonEvents.evaluate(anchor,spec,null,dawn,false);
             }
             if (!dawn && tick % 20 != 0) continue;
             try {
@@ -179,12 +199,19 @@ public final class WorldEvents extends SimpleJsonResourceReloadListener {
 
     static boolean activate(ServerLevel level, EventData data, CompoundTag state, BlockPos pos,
                             Definition d, long now) {
+        return activate(level,data,state,pos,d,now,null,null);
+    }
+
+    static boolean activate(ServerLevel level, EventData data, CompoundTag state, BlockPos pos,
+                            Definition d, long now, net.minecraft.server.level.ServerPlayer player, PokemonEntity pokemon) {
         if (state.getBoolean("Suspended")) return false;
         List<Action> actions = new ArrayList<>();
-        if (d.loot!=null) actions.add(new Action("loot",d.loot,null,0,1,0));
+        if (d.loot!=null) actions.add(new Action("loot",d.loot,null,0,1,0,null,null,null));
         if (d.actions!=null) actions.addAll(d.actions);
         if (actions.isEmpty()) return false;
         for (var a : actions) {
+            if ((a.type.equals("place_structure") || a.type.equals("restore_structure")) && actions.size()!=1)
+                throw new IllegalArgumentException("Structure actions must run alone");
             var at = pos.offset(a.x,a.y,a.z);
             if (!level.hasChunkAt(at) || !level.getWorldBorder().isWithinBounds(at)
                     || level.isOutsideBuildHeight(at)) return false;
@@ -204,6 +231,44 @@ public final class WorldEvents extends SimpleJsonResourceReloadListener {
                             return false;
                         }
                     }
+                    case "function" -> {
+                        var functions=level.getServer().getFunctions();
+                        var source=level.getServer().createCommandSourceStack().withLevel(level);
+                        if ("triggering_player".equals(a.executor)) source=source.withEntity(Objects.requireNonNull(player));
+                        if ("pokemon".equals(a.executor)) source=source.withEntity(Objects.requireNonNull(pokemon));
+                        functions.execute(functions.get(ResourceLocation.parse(a.id)).orElseThrow(),
+                                source.withPosition(point).withPermission(2).withSuppressedOutput());
+                    }
+                    case "set_flag" -> state.putBoolean("Flag/"+a.id,true);
+                    case "trigger_event", "reset_event" -> {
+                        if (!(level.getBlockEntity(at) instanceof EventBlock.Anchor anchor) || !anchor.id().equals(a.id))
+                            throw new IllegalArgumentException("Missing linked controller "+a.id);
+                        var target=Objects.requireNonNull(AddonEvents.events.get(a.id));
+                        var linked=AddonEvents.progress(level,at,a.id,target,Objects.requireNonNull(player));
+                        if (linked.getBoolean("Suspended") || linked.contains("Encounter"))
+                            throw new IllegalStateException("Active or recursive event link");
+                        if (a.type.equals("reset_event")) {
+                            linked.remove("Done");
+                            linked.remove("Ready");
+                            linked.remove("Due");
+                            AddonEvents.dirty(level);
+                        } else AddonEvents.evaluate(anchor,target,player,false,true);
+                    }
+                    case "spawn_caravan" -> {
+                        var config=Objects.requireNonNull(definitions.get(a.id));
+                        if ("nearest_village".equals(a.destination)) {
+                            var village=CaravanVisits.nearest(data,at);
+                            if (village==null) throw new IllegalStateException("No registered village");
+                            CaravanVisits.request(level,data,village,a.id,a.profile);
+                            break;
+                        }
+                        if (!config.trigger.equals("caravan") || CaravanVisits.attempt(level,data,at,config,now,true,false,a.profile)
+                                !=CaravanVisits.Result.SPAWNED) throw new IllegalStateException("Caravan unavailable");
+                    }
+                    case "spawn_encounter" -> EventGroups.spawn(level,at,a.id,state);
+                    case "spawn_influence" -> EventInfluences.start(level,at,a.id);
+                    case "place_structure" -> EventGroups.place(level,at,a.id,state,false);
+                    case "restore_structure" -> EventGroups.place(level,at,a.id,state,true);
                     case "loot" -> loot(level,at,a.id);
                     case "message" -> level.players().stream().filter(p -> at.distToCenterSqr(p.position())<=d.radius*d.radius)
                             .forEach(p -> p.displayClientMessage(net.minecraft.network.chat.Component.translatable(a.id),true));
@@ -215,12 +280,17 @@ public final class WorldEvents extends SimpleJsonResourceReloadListener {
                         Objects.requireNonNull(porker.pp_legendarydungeons.features.dungeon_combat.DungeonCombatSpawns
                                 .spawnMob(level,point,0,0,ResourceLocation.parse(a.id),role));
                     }
+                    default -> throw new IllegalArgumentException("Unknown action "+a.type);
                 }
             }
             state.putLong("Next",now+d.cooldown);
             state.remove("Suspended");
             if (d.trigger.equals("move")) level.levelEvent(2001,pos,Block.getId(level.getBlockState(pos)));
             return true;
+        } catch (EventGroups.Deferred blocked) {
+            state.remove("Suspended");
+            state.putLong("Due",level.getGameTime()+100);
+            return false;
         } catch (RuntimeException ex) {
             LegendaryDungeons.LOGGER.error("Suspended failed event at {}",pos,ex);
             return false;
