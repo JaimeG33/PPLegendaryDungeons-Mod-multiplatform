@@ -11,7 +11,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import porker.pp_legendarydungeons.setup.ModBlockEntities;
 import porker.pp_legendarydungeons.setup.ModBlocks;
 
-public final class EventBlock extends Block implements EntityBlock {
+public class EventBlock extends Block implements EntityBlock {
     public EventBlock(Properties properties) {
         super(properties.pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK));
     }

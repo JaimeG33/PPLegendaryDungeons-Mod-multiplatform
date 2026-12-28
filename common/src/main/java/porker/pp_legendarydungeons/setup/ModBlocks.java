@@ -175,7 +175,8 @@ public final class ModBlocks {
     public static final RegistrySupplier<EventBlock> DIG_SITE = BLOCKS.register("dig_site", () ->
             new EventBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.COARSE_DIRT).noLootTable()));
     public static final RegistrySupplier<EventBlock> POST = BLOCKS.register("caravan_post", () ->
-            new EventBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_PLANKS).noOcclusion()));
+            new porker.pp_legendarydungeons.world_events.CaravanPostBlock(
+                    BlockBehaviour.Properties.ofFullCopy(Blocks.LECTERN).noOcclusion()));
     public static final RegistrySupplier<EventBlock> EVENT = BLOCKS.register("world_event_controller", () ->
             new EventBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.REINFORCED_DEEPSLATE).noOcclusion().noLootTable()));
     public static final RegistrySupplier<BlockItem> POST_ITEM = ITEMS.register("caravan_post", () ->

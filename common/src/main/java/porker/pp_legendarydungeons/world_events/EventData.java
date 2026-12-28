@@ -21,6 +21,20 @@ final class EventData extends SavedData {
                 (tag, registries) -> new EventData(tag), null), "pp_legendarydungeons_world_events");
     }
 
+    /** Isolated storage for integrations. Existing event keys remain untouched. */
+    CompoundTag integrationStore(String namespace) {
+        if (!root.contains("IntegrationData", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            root.put("IntegrationData", new CompoundTag());
+            setDirty();
+        }
+        var stores = root.getCompound("IntegrationData");
+        if (!stores.contains(namespace, net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            stores.put(namespace, new CompoundTag());
+            setDirty();
+        }
+        return stores.getCompound(namespace);
+    }
+
     CompoundTag site(String id, BlockPos pos) {
         String key = id + "/" + pos.asLong();
         if (!root.contains(key)) {

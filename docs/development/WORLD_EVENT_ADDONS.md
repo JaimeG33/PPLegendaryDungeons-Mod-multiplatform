@@ -1,5 +1,22 @@
 # World event addon authoring
 
+## Java integration foundation
+
+The server-side contracts live in `porker.pp_legendarydungeons.api.worldevents`.
+They define planned caravan, personal marker, fishing, structure and encounter
+operations. Feature implementations and service access will be connected in
+the corresponding integration phases. These interfaces cannot invoke the
+features yet.
+
+Use dimension-aware `WorldEventTypes.Location` values and stable caller-owned
+UUIDs or resource IDs to identify work across restarts. Operations are intended
+for the server thread. Subscriptions implement `AutoCloseable` so integrations
+can unregister listeners when stopping.
+
+Integration storage is isolated under `IntegrationData` in the existing
+per-level event saved data. Internal writes mark the data dirty. Existing event
+keys and saves remain unchanged. Storage is internal to ELD.
+
 [Installable examples and manual checks](../../examples/eld_world_events/README.md) · [Existing definitions](WORLD_EVENTS.md) · [WTrader tables](WTRADER_JSON_SCHEMA.md)
 
 The loader recognizes object-valued triggers for addon events. Legacy string triggers keep their existing handler. A definition at `data/my_pack/world_events/cache.json` is referenced as `my_pack:cache`. All resource families use the same namespace convention. Datapacks can override matching files. Reload with `/reload`.
