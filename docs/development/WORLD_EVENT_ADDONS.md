@@ -6,6 +6,50 @@ The loader recognizes object-valued triggers for addon events. Legacy string tri
 
 Save a `pp_legendarydungeons:world_event_controller` in a structure with block entity string `Definition` set to the event ID. Use a new ID if changing the meaning of saved progress. The dedicated post and outcrop have fixed IDs.
 
+## Controller appearance and invisible sites
+
+```mcfunction
+/setblock ~2 ~ ~ pp_legendarydungeons:world_event_controller{Definition:"eld_example:howl_shrine",DisplayBlock:"minecraft:oak_log[axis=x]"}
+/data merge block ~2 ~ ~ {DisplayTexture:"minecraft:block/amethyst_block"}
+/data remove block ~2 ~ ~ DisplayTexture
+```
+
+The generic controller copies reinforced deepslate mining properties and drops nothing. It always has full-block collision. `DisplayBlock` selects a registered block and optional properties for its visual model. It defaults to the structure block appearance. Rendering does not copy inventories, special block entity data, biome colors, light emission or fluid simulation. For a cube with one sprite on all faces, set `DisplayTexture` to a block atlas sprite ID without textures/ or .png. It takes priority over the model. Modded assets must exist on the client.
+
+For an invisible site, save a vanilla interaction entity with a single `eld_event=<definition>` tag. Include entities when saving and placing the structure. This example centers it in the block two blocks east of the executor.
+
+```mcfunction
+/execute align xyz positioned ~2.5 ~ ~0.5 run summon minecraft:interaction ~ ~ ~ {width:1.0f,height:1.0f,response:1b,Tags:["eld_event=eld_example:wheel_dig"]}
+/eld event progress ~2 ~ ~
+```
+
+The entity registers on its first server tick. Its floored feet position provides the controller coordinates for commands, offsets, proximity and progress. Keep one controller per coordinate and leave the marker stationary. Teleporting it changes the active site. Existing progress stays at the old coordinate. Use F3+B to see its hitbox. It can receive right-clicks, occupies no block space and can be removed with a targeted kill command. Replacing it with a block at the same position and definition preserves progress.
+
+## Move wheel
+
+```json
+{"trigger":{"type":"move","move":"howl","activation":"interact_or_wheel","radius":6}}
+```
+
+Use `wheel` to require the Pokemon interaction wheel or `interact_or_wheel` to also allow right-click on the controller. The server checks offers every ten ticks. Open the usual Shift + left-click menu on your own sent-out Pokemon. Each eligible move displays its localized name and Cobblemon type icon. The nearest eligible site wins for duplicate moves. Reopen the wheel after entering range or changing moves. Eligibility uses the equipped move, health, battle state, distance and line of sight to the block above the site. The server rechecks the selected Pokemon, event conditions and cooldown on use. Chance rolls occur on use only.
+
+## Sound and particle actions
+
+```json
+{
+  "actions": [
+    {"type":"sound","id":"minecraft:entity.wolf.howl","volume":1,"pitch":0.9},
+    {"type":"particle","id":"minecraft:end_rod","y":1,"count":24,"spread":0.6,"speed":0.03},
+    {"type":"particle","id":"minecraft:happy_villager","target":"nearby_players","radius":12,"y":1},
+    {"type":"sound","id":"minecraft:entity.player.levelup","target":"triggering_player"}
+  ]
+}
+```
+
+Use these in actions, on_completion or after_completion action lists. The target controls where the effect originates. Vanilla hearing distance and particle settings control who perceives it. The default `event` uses the controller center. The player targets use feet positions. `nearby_players` emits once per living non-spectator within radius (1 to 192, defaults to trigger radius). Nearby sounds can overlap. `triggering_player` skips contexts without a player. Integer x, y and z offsets from -192 to 192 apply to each origin.
+
+Sound uses the blocks category. Volume defaults to 1 (0 to 16) and pitch to 1 (0.5 to 2). Particle IDs accept Minecraft particle command options. Count defaults to 12 (1 to 512), spread to 0.35 (0 to 32) and speed to 0.02 (0 to 10). A malformed particle is skipped and logged. Keep counts modest for repeating events.
+
 ## Event lifecycle
 
 See [the cache](../../examples/eld_world_events/data/eld_example/world_events/ancient_cache.json) for an example. Specify an object `trigger` with a positive `radius` up to 192. A player must be nearby, alive and outside spectator mode. Use `scope` of `player`, `instance` (default), or `world`. Keep physical encounters instance-scoped.
@@ -13,7 +57,7 @@ See [the cache](../../examples/eld_world_events/data/eld_example/world_events/an
 | Trigger type | Evaluation |
 |---|---|
 | initialize | First eligible visit. With a cooldown it can repeat on later visits or while the player remains nearby. |
-| move | Set move to the equipped move ID and activation to proximity or interact. The triggering player must own the Pokémon. |
+| move | Set move to the equipped move ID and activation to `proximity`, `interact`, `wheel` or `interact_or_wheel`. The triggering player must own the Pokémon. |
 | interact | Right-click the controller with an empty hand. |
 | daily | At a new Overworld dawn with an eligible nearby player. |
 | interval | Supply interval in server ticks. |
@@ -25,7 +69,7 @@ Conditions are ANDed. Nest arrays in `all` or `any`, or a single condition in `n
 
 Each after_completion entry takes schedule with unit and interval, conditions, optional actions and rearm. Put an increasing scoreboard counter directly in its conditions array to remember victories at completion. A held boolean must be observed false before it can fire again. No external player data is consumed.
 
-Actions execute in order at signed world offsets x/y/z. Loot, message, mob, pokemon and excavate follow the existing action conventions. Additional actions use id to reference a resource.
+Sounds and particles play after the rest of their action list succeeds. Other actions execute in order at signed world offsets x/y/z. Loot, message, mob, pokemon and excavate follow the existing action conventions. Additional actions use id to reference a resource.
 
 | Type | Resource or behavior |
 |---|---|
@@ -35,7 +79,7 @@ Actions execute in order at signed world offsets x/y/z. Loot, message, mob, poke
 | spawn_influence | Activate a spawn_influences resource. |
 | spawn_caravan | Supply a legacy caravan definition in id and optionally a caravan profile in profile. Use destination nearest_village for a queued request to a previously discovered village. |
 | spawn_encounter | Enroll an encounter_groups resource. |
-| place_structure / restore_structure | Reference structure_events. Use as the sole action in a list. |
+| place_structure / restore_structure | Reference structure_events. Can be accompanied by sound and particle actions only. |
 
 Use on_completion for follow-up actions. A failed action can suspend progress. Inspect it before resetting because earlier effects may already have occurred.
 
