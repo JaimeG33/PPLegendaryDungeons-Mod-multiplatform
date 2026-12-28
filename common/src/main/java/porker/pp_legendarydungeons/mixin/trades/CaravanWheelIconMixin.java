@@ -29,8 +29,13 @@ abstract class CaravanWheelIconMixin {
                     "Lcom/cobblemon/mod/common/client/gui/interact/wheel/Orientation;)Lkotlin/Pair;",
             remap = false))
     private void pp$drawChest(GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
-        if (!CaravanSaddleWheel.CHEST_ICON.equals(iconResource)) return;
         var pos = pp$getIconPosition(orientation);
+        if (porker.pp_legendarydungeons.client.EventMoveWheel.draw(iconResource,graphics,
+                pos.getFirst()*InteractWheelButton.ICON_SCALE,pos.getSecond()*InteractWheelButton.ICON_SCALE)) {
+            ci.cancel();
+            return;
+        }
+        if (!CaravanSaddleWheel.CHEST_ICON.equals(iconResource)) return;
         graphics.renderItem(Items.CHEST.getDefaultInstance(),
                 Math.round(pos.getFirst() * InteractWheelButton.ICON_SCALE),
                 Math.round(pos.getSecond() * InteractWheelButton.ICON_SCALE));

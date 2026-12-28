@@ -1,0 +1,40 @@
+{
+  "trigger": {
+    "type": "move",
+    "activation": "wheel",
+    "move": "dig",
+    "radius": 6
+  },
+  "scope": "player",
+  "cooldown": {
+    "unit": "seconds",
+    "value": 30
+  },
+  "actions": [
+    {
+      "type": "loot",
+      "id": "pp_legendarydungeons:world_events/dig_outcrop",
+      "y": 1
+    },
+    {
+      "type": "sound",
+      "id": "minecraft:block.rooted_dirt.break",
+      "target": "event"
+    },
+    {
+      "type": "particle",
+      "id": "minecraft:block{block_state:\"minecraft:coarse_dirt\"}",
+      "target": "event",
+      "y": 1,
+      "count": 35,
+      "speed": 0.1
+    },
+    {
+      "type": "particle",
+      "id": "minecraft:happy_villager",
+      "target": "triggering_player",
+      "y": 1,
+      "count": 8
+    }
+  ]
+}

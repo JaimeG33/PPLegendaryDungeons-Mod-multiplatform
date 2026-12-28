@@ -4,6 +4,7 @@
   "package": "porker.pp_legendarydungeons.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "EventInteractionMixin",
     "dungeon_rules.DungeonExplosionMixin",
     "dungeon_mobs.DungeonMobPersistenceMixin",
     "dungeon_combat.CobblemonCombatTasksMixin",

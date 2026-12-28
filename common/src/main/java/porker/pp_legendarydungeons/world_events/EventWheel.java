@@ -1,0 +1,111 @@
+package porker.pp_legendarydungeons.world_events;
+
+import com.cobblemon.mod.common.entity.pokemon.PokemonEntity;
+import dev.architectury.networking.NetworkManager;
+import dev.architectury.platform.Platform;
+import dev.architectury.utils.Env;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.AABB;
+import porker.pp_legendarydungeons.moves.EnvironmentalMoves;
+
+import java.util.*;
+
+public final class EventWheel {
+    private static final Map<ServerPlayer,Snapshot> sent=new WeakHashMap<>();
+
+    public record Offer(UUID pokemon,BlockPos pos,String move) {
+        void write(net.minecraft.network.FriendlyByteBuf buf) {
+            buf.writeUUID(pokemon);
+            buf.writeBlockPos(pos);
+            buf.writeUtf(move,128);
+        }
+        static Offer read(net.minecraft.network.FriendlyByteBuf buf) {
+            return new Offer(buf.readUUID(),buf.readBlockPos(),buf.readUtf(128));
+        }
+    }
+
+    public record Snapshot(List<Offer> offers) implements CustomPacketPayload {
+        public static final Type<Snapshot> TYPE=new Type<>(ResourceLocation.parse("pp_legendarydungeons:event_moves"));
+        public static final StreamCodec<RegistryFriendlyByteBuf,Snapshot> CODEC=StreamCodec.of(
+                (buf,msg)->buf.writeCollection(msg.offers,(b,o)->o.write(b)),
+                buf->new Snapshot(buf.readList(Offer::read)));
+        @Override public Type<Snapshot> type() { return TYPE; }
+    }
+
+    public record Use(Offer offer) implements CustomPacketPayload {
+        static final Type<Use> TYPE=new Type<>(ResourceLocation.parse("pp_legendarydungeons:use_event_move"));
+        static final StreamCodec<RegistryFriendlyByteBuf,Use> CODEC=StreamCodec.of(
+                (buf,msg)->msg.offer.write(buf),buf->new Use(Offer.read(buf)));
+        @Override public Type<Use> type() { return TYPE; }
+    }
+
+    static boolean enabled(AddonEvents.Trigger trigger) {
+        return "move".equals(trigger.type()) && ("wheel".equals(trigger.activation())
+                || "interact_or_wheel".equals(trigger.activation()));
+    }
+
+    static void register() {
+        if (Platform.getEnvironment()==Env.SERVER) NetworkManager.registerS2CPayloadType(Snapshot.TYPE,Snapshot.CODEC);
+        NetworkManager.registerReceiver(NetworkManager.Side.C2S,Use.TYPE,Use.CODEC,
+                (msg,ctx)->ctx.queue(()->{
+                    if (!(ctx.getPlayer() instanceof ServerPlayer player)) return;
+                    var level=player.serverLevel();
+                    var offer=msg.offer;
+                    var last=sent.get(player);
+                    if (last==null || !last.offers.contains(offer) || !level.hasChunkAt(offer.pos)
+                            || !(level.getEntity(offer.pokemon) instanceof PokemonEntity pokemon)) return;
+                    var site=EventSite.find(level,offer.pos);
+                    if (site==null) return;
+                    var spec=AddonEvents.events.get(site.id());
+                    if (spec!=null && enabled(spec.trigger()) && offer.move.equals(spec.trigger().move()))
+                        AddonEvents.evaluate(site,spec,player,false,false,pokemon);
+                }));
+    }
+
+    static void clear() { sent.clear(); }
+
+    static void refresh(ServerLevel level) {
+        Map<ServerPlayer,List<Offer>> byPlayer=new HashMap<>();
+        for (var site:WorldEvents.loaded) {
+            if (site.getLevel()!=level || site.isRemoved()) continue;
+            var spec=AddonEvents.events.get(site.id());
+            if (spec==null || !enabled(spec.trigger())) continue;
+            var t=spec.trigger();
+            var pos=site.getBlockPos();
+            try {
+                if (!level.hasChunkAt(pos) || !WorldEvents.near(level,pos,t.radius())) continue;
+                for (var mon:level.getEntitiesOfClass(PokemonEntity.class,new AABB(pos.above()).inflate(t.radius()))) {
+                    var player=mon.getPokemon().getOwnerPlayer();
+                    if (player==null || player.isSpectator() || pos.distToCenterSqr(player.position())>t.radius()*t.radius()
+                            || !EnvironmentalMoves.matchesSite(mon,level,pos.above(),t.move(),t.radius())) continue;
+                    var state=AddonEvents.progress(level,pos,site.id(),spec,player);
+                    if (state.getBoolean("Done") || state.getBoolean("Suspended") || state.contains("Encounter")
+                            || level.getGameTime()<state.getLong("Due")
+                            || spec.cooldown()!=null && spec.cooldown().clock(level)<state.getLong("Ready")) continue;
+                    // Random conditions must roll only at activation.
+                    if (!new AddonEvents.Context(level,pos,player,state,true).matches(spec.conditions())) continue;
+                    byPlayer.computeIfAbsent(player,k->new ArrayList<>()).add(new Offer(mon.getUUID(),pos,t.move()));
+                }
+            } catch (RuntimeException ex) {
+                porker.pp_legendarydungeons.LegendaryDungeons.LOGGER.error("Invalid wheel definition {}",site.id(),ex);
+                AddonEvents.events.remove(site.id());
+            }
+        }
+        for (var player:level.players()) {
+            var list=byPlayer.get(player);
+            // Send an empty initial snapshot too, clearing stale offers after respawn.
+            if (list!=null) list.sort(Comparator.comparingDouble(o->o.pos.distToCenterSqr(player.position())));
+            var snapshot=new Snapshot(list==null ? List.of() : List.copyOf(list));
+            if (!snapshot.equals(sent.get(player))) {
+                sent.put(player,snapshot);
+                NetworkManager.sendToPlayer(player,snapshot);
+            }
+        }
+    }
+}

@@ -7,6 +7,20 @@
     {
       "type": "place_structure",
       "id": "eld_example:built_in_ship"
+    },
+    {
+      "type": "sound",
+      "id": "minecraft:event.raid.horn",
+      "target": "event",
+      "volume": 0.7
+    },
+    {
+      "type": "particle",
+      "id": "minecraft:splash",
+      "target": "event",
+      "y": 1,
+      "count": 32,
+      "spread": 1.2
     }
   ],
   "cooldown": {
@@ -17,6 +31,19 @@
     {
       "type": "message",
       "id": "event.pp_legendarydungeons.defeated"
+    },
+    {
+      "type": "sound",
+      "id": "minecraft:entity.player.levelup",
+      "target": "event",
+      "volume": 0.65
+    },
+    {
+      "type": "particle",
+      "id": "minecraft:happy_villager",
+      "target": "nearby_players",
+      "y": 1,
+      "radius": 32
     }
   ]
 }

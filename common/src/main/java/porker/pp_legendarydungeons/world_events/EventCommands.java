@@ -76,7 +76,8 @@ final class EventCommands {
                 source.sendSuccess(() -> Component.literal(a.id()+" "+a.getBlockPos().toShortString()),false);
             return 1;
         }
-        if (!(level.getBlockEntity(pos) instanceof EventBlock.Anchor anchor)) {
+        var anchor=EventSite.find(level,pos);
+        if (anchor==null) {
             source.sendFailure(Component.literal("Expected an event controller, dig site or post."));
             return 0;
         }

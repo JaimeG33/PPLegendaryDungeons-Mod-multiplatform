@@ -33,6 +33,7 @@ public final class LegendaryDungeonsClient {
         AnimatedBlockEntityRenderers.register();
         DungeonRuleClientNetworking.register();
         CaravanSaddleWheel.register();
+        porker.pp_legendarydungeons.client.EventMoveWheel.register();
         TidalClient.register();
         ChartEffects.register();
     }

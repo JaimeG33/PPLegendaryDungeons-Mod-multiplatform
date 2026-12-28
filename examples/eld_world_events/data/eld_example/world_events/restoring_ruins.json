@@ -7,6 +7,20 @@
     {
       "type": "place_structure",
       "id": "eld_example:ruins"
+    },
+    {
+      "type": "sound",
+      "id": "minecraft:block.wood.place",
+      "target": "event",
+      "x": 10
+    },
+    {
+      "type": "particle",
+      "id": "minecraft:cloud",
+      "target": "event",
+      "y": 1,
+      "x": 10,
+      "count": 24
     }
   ]
 }

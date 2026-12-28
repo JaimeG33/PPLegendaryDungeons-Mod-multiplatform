@@ -1,7 +1,7 @@
 {
   "trigger": {
     "type": "move",
-    "activation": "interact",
+    "activation": "interact_or_wheel",
     "move": "howl",
     "radius": 6
   },
@@ -14,6 +14,29 @@
       "type": "function",
       "id": "eld_example:howl",
       "executor": "triggering_player"
+    },
+    {
+      "type": "sound",
+      "id": "minecraft:entity.wolf.howl",
+      "target": "event",
+      "pitch": 0.9
+    },
+    {
+      "type": "particle",
+      "id": "minecraft:end_rod",
+      "target": "event",
+      "y": 1,
+      "count": 28,
+      "spread": 0.65,
+      "speed": 0.04
+    },
+    {
+      "type": "particle",
+      "id": "minecraft:enchant",
+      "target": "nearby_players",
+      "y": 1,
+      "radius": 8,
+      "count": 16
     }
   ],
   "conditions": [

@@ -177,7 +177,7 @@ public final class ModBlocks {
     public static final RegistrySupplier<EventBlock> POST = BLOCKS.register("caravan_post", () ->
             new EventBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_PLANKS).noOcclusion()));
     public static final RegistrySupplier<EventBlock> EVENT = BLOCKS.register("world_event_controller", () ->
-            new EventBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BEDROCK).noLootTable()));
+            new EventBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.REINFORCED_DEEPSLATE).noOcclusion().noLootTable()));
     public static final RegistrySupplier<BlockItem> POST_ITEM = ITEMS.register("caravan_post", () ->
             new BlockItem(POST.get(), new Item.Properties()));
     public static final RegistrySupplier<BlockItem> EVENT_ITEM = ITEMS.register("world_event_controller", () ->

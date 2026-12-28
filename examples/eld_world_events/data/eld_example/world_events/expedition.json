@@ -8,6 +8,18 @@
       "type": "spawn_caravan",
       "id": "pp_legendarydungeons:caravan",
       "profile": "eld_example:desert"
+    },
+    {
+      "type": "sound",
+      "id": "minecraft:entity.wandering_trader.yes",
+      "target": "triggering_player"
+    },
+    {
+      "type": "particle",
+      "id": "minecraft:campfire_cosy_smoke",
+      "target": "event",
+      "y": 1,
+      "count": 6
     }
   ],
   "cooldown": {

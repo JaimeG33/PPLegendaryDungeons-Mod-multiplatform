@@ -7,6 +7,26 @@
     {
       "type": "spawn_encounter",
       "id": "eld_example:guardians"
+    },
+    {
+      "type": "sound",
+      "id": "minecraft:block.iron_door.open",
+      "target": "event",
+      "pitch": 0.6
+    },
+    {
+      "type": "particle",
+      "id": "minecraft:soul_fire_flame",
+      "target": "event",
+      "y": 1,
+      "x": -3
+    },
+    {
+      "type": "particle",
+      "id": "minecraft:soul_fire_flame",
+      "target": "event",
+      "y": 1,
+      "x": 3
     }
   ],
   "cooldown": {

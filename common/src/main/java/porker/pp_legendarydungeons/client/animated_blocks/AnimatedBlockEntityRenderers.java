@@ -22,6 +22,8 @@ public final class AnimatedBlockEntityRenderers {
 
         registered = true;
 
+        BlockEntityRendererRegistry.register(ModBlockEntities.EVENT.get(), EventControllerRenderer::new);
+
         BlockEntityRendererRegistry.register(
                 ModBlockEntities.CRYSTAL_HEART.get(),
                 CrystalHeartBlockEntityRenderer::new

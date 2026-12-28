@@ -56,6 +56,9 @@ final class AddonEvents {
         if (spec.trigger.radius<1 || spec.trigger.radius>192 || spec.actions==null || spec.actions.isEmpty()
                 || !Set.of("move","initialize","interact","daily","interval","manual").contains(spec.trigger.type))
             throw new IllegalArgumentException("Invalid addon trigger or actions");
+        if ("move".equals(spec.trigger.type) && (spec.trigger.move==null || spec.trigger.move.isBlank() || spec.trigger.move.length()>128
+                || spec.trigger.activation!=null && !Set.of("proximity","interact","wheel","interact_or_wheel").contains(spec.trigger.activation)))
+            throw new IllegalArgumentException("Invalid move or activation");
         if ("world".equals(spec.scope) && spec.actions.stream().anyMatch(a->Set.of("place_structure","spawn_encounter").contains(a.type())))
             throw new IllegalArgumentException("Encounter state needs a dimension-local instance");
         if (spec.after_completion!=null) for (var follow:spec.after_completion)
@@ -73,6 +76,7 @@ final class AddonEvents {
 
     static void validate(List<WorldEvents.Action> actions) {
         for (var action:actions) {
+            if (action.effect()) { EventEffects.validate(action); continue; }
             String folder=switch(action.type()) {
                 case "spawn_encounter" -> "encounter_groups";
                 case "spawn_influence" -> "spawn_influences";
@@ -84,8 +88,8 @@ final class AddonEvents {
                 throw new IllegalArgumentException("Missing "+folder+"/"+action.id());
             if (action.profile()!=null && !profiles.containsKey("caravan_profiles/"+action.profile()))
                 throw new IllegalArgumentException("Missing caravan profile "+action.profile());
-            if ("structure_events".equals(folder) && actions.size()!=1)
-                throw new IllegalArgumentException("Structure placement must run alone");
+            if ("structure_events".equals(folder) && actions.stream().filter(output->!output.effect()).count()!=1)
+                throw new IllegalArgumentException("Structure placement can only be combined with sounds and particles");
         }
     }
 
@@ -98,13 +102,28 @@ final class AddonEvents {
         return state.getCompound(key);
     }
 
-    record Context(ServerLevel level, BlockPos pos, ServerPlayer player, CompoundTag state) {
+    record Context(ServerLevel level, BlockPos pos, ServerPlayer player, CompoundTag state, boolean preview) {
+        Context(ServerLevel level,BlockPos pos,ServerPlayer player,CompoundTag state) {
+            this(level,pos,player,state,false);
+        }
         boolean matches(List<JsonObject> conditions) {
             return conditions==null || conditions.stream().allMatch(this::test);
         }
 
+        private static boolean randomCondition(JsonObject c) {
+            if (c.has("type") && "chance".equals(c.get("type").getAsString())) return true;
+            if (c.has("not")) return randomCondition(c.getAsJsonObject("not"));
+            for (String op:List.of("all","any")) if (c.has(op))
+                for (var child:c.getAsJsonArray(op)) if (randomCondition(child.getAsJsonObject())) return true;
+            return false;
+        }
+
         boolean test(JsonObject c) {
-            if (c.has("not")) return !test(c.getAsJsonObject("not"));
+            if (c.has("not")) {
+                var child=c.getAsJsonObject("not");
+                if (preview && randomCondition(child)) return true;
+                return !test(child);
+            }
             for (String op : List.of("all","any")) if (c.has(op)) {
                 boolean all = op.equals("all");
                 for (var child : c.getAsJsonArray(op)) if (test(child.getAsJsonObject())!=all) return !all;
@@ -121,7 +140,7 @@ final class AddonEvents {
                     case "rain" -> level.isRaining();
                     default -> !level.isRaining();
                 };
-                case "chance" -> level.random.nextDouble()<Double.parseDouble(value);
+                case "chance" -> preview || level.random.nextDouble()<Double.parseDouble(value);
                 case "tag" -> player.getTags().contains(value);
                 case "contributor" -> state.getCompound("Contributors").getBoolean(player.getUUID().toString());
                 case "event_complete" -> {
@@ -173,7 +192,11 @@ final class AddonEvents {
         }
     }
 
-    static void evaluate(EventBlock.Anchor anchor, Spec spec, ServerPlayer user, boolean dawn,boolean force) {
+    static void evaluate(EventSite anchor, Spec spec, ServerPlayer user, boolean dawn,boolean force) {
+        evaluate(anchor,spec,user,dawn,force,null);
+    }
+
+    static void evaluate(EventSite anchor, Spec spec, ServerPlayer user, boolean dawn,boolean force,PokemonEntity selected) {
         var level = (ServerLevel)anchor.getLevel();
         var pos = anchor.getBlockPos();
         var t = spec.trigger;
@@ -216,12 +239,13 @@ final class AddonEvents {
                     }
                     continue;
                 }
-                boolean click = "interact".equals(t.type) || "interact".equals(t.activation);
+                boolean click = "interact".equals(t.type) || "interact".equals(t.activation) || EventWheel.enabled(t);
+                if (!force && selected==null && "wheel".equals(t.activation)) continue;
                 if (!force && (click!=(user!=null) || t.type.equals("manual") || t.type.equals("daily") && !dawn)) continue;
                 PokemonEntity pokemon=null;
                 if (!force && t.type.equals("move")) {
                     pokemon=level.getEntitiesOfClass(PokemonEntity.class,new AABB(pos.above()).inflate(t.radius),
-                            p -> p.getPokemon().getOwnerPlayer()==player &&
+                            p -> (selected==null || selected==p) && p.getPokemon().getOwnerPlayer()==player &&
                                     EnvironmentalMoves.matchesSite(p,level,pos.above(),t.move,t.radius))
                             .stream().findFirst().orElse(null);
                     String edge="Present/"+player.getUUID();

@@ -29,20 +29,25 @@ public final class WorldEvents extends SimpleJsonResourceReloadListener {
     record Offset(int x, int y, int z) {
         boolean onDeck() { return x>=0 && x<=8 && y>=1 && y<=8 && z>=0 && z<=15; }
     }
-    record Action(String type, String id, String behavior, int x, int y, int z, String executor,String profile,String destination) {}
-    static final Set<EventBlock.Anchor> loaded = new LinkedHashSet<>();
+    record Action(String type, String id, String behavior, int x, int y, int z, String executor,String profile,String destination,
+                  String target, Integer radius, Integer count, Double spread, Double speed, Float volume, Float pitch) {
+        boolean effect() { return "sound".equals(type) || "particle".equals(type); }
+    }
+    static final Set<EventSite> loaded = new LinkedHashSet<>();
     static final Map<String, Definition> definitions = new HashMap<>();
     private static final Gson GSON = new Gson();
 
     private WorldEvents() { super(GSON, "world_events"); }
 
     public static void register() {
+        EventWheel.register();
         ReloadListenerRegistry.register(PackType.SERVER_DATA, new WorldEvents(),
                 ResourceLocation.parse("pp_legendarydungeons:world_events"));
         com.cobblemon.mod.common.api.spawning.influence.detector.SpawningInfluenceDetector.getDetectors()
                 .add(new EventInfluences());
         LifecycleEvent.SERVER_STOPPED.register(server -> {
             loaded.clear();
+            EventWheel.clear();
             EventInfluences.cache.clear();
             EventInfluences.traces.clear();
         });
@@ -97,6 +102,7 @@ public final class WorldEvents extends SimpleJsonResourceReloadListener {
     }
 
     public static void tick(MinecraftServer server, long tick) {
+        loaded.removeIf(EventSite::isRemoved);
         for (ServerLevel level : server.getAllLevels()) {
             EventData data = EventData.get(level);
             long now = day(level);
@@ -113,6 +119,7 @@ public final class WorldEvents extends SimpleJsonResourceReloadListener {
                         || spec.after_completion()!=null && spec.after_completion().stream().anyMatch(f -> "ticks".equals(f.schedule().unit()))))
                     AddonEvents.evaluate(anchor,spec,null,dawn,false);
             }
+            if (tick%10==0) EventWheel.refresh(level);
             if (!dawn && tick % 20 != 0) continue;
             try {
                 CaravanVisits.update(level, data, now, dawn);
@@ -170,13 +177,17 @@ public final class WorldEvents extends SimpleJsonResourceReloadListener {
                             Definition d, long now) {
         BlockPos surface = pos.above();
         if (!level.hasChunksAt(pos.offset(-d.radius,0,-d.radius), pos.offset(d.radius,0,d.radius))) return;
-        boolean inside = !level.getEntitiesOfClass(PokemonEntity.class, new AABB(surface).inflate(d.radius),
-                p -> EnvironmentalMoves.matchesSite(p, level, surface, d.move, d.radius)).isEmpty();
+        var matching = level.getEntitiesOfClass(PokemonEntity.class, new AABB(surface).inflate(d.radius),
+                p -> EnvironmentalMoves.matchesSite(p, level, surface, d.move, d.radius));
+        boolean inside = !matching.isEmpty();
         if (inside == state.getBoolean("Inside")) return;
         state.putBoolean("Inside", inside);
         data.setDirty();
         if (!inside || now < state.getLong("Next")) return;
-        if (roll(level,d)) activate(level,data,state,pos,d,now);
+        if (roll(level,d)) {
+            var pokemon=matching.getFirst();
+            activate(level,data,state,pos,d,now,pokemon.getPokemon().getOwnerPlayer(),pokemon);
+        }
     }
 
     private static boolean outputsValid(Definition d) {
@@ -185,10 +196,11 @@ public final class WorldEvents extends SimpleJsonResourceReloadListener {
         if (d.actions==null || d.actions.isEmpty()) return d.loot!=null;
         for (var a : d.actions) {
             if (a.type.equals("excavate")) {
-                if (d.actions.size()!=1 || d.loot!=null || Math.abs((long)a.x)>32 || Math.abs((long)a.y)>32
+                if (d.actions.stream().filter(output->!output.effect()).count()!=1 || d.loot!=null || Math.abs((long)a.x)>32 || Math.abs((long)a.y)>32
                         || Math.abs((long)a.z)>32) return false;
                 continue;
             }
+            if (a.effect()) { EventEffects.validate(a); continue; }
             if (!Set.of("loot","pokemon","mob","message").contains(a.type) || a.id==null
                     || !a.type.equals("message") && ResourceLocation.tryParse(a.id)==null
                     || a.type.equals("mob") && (a.behavior==null || ResourceLocation.tryParse(a.behavior)==null)
@@ -206,12 +218,14 @@ public final class WorldEvents extends SimpleJsonResourceReloadListener {
                             Definition d, long now, net.minecraft.server.level.ServerPlayer player, PokemonEntity pokemon) {
         if (state.getBoolean("Suspended")) return false;
         List<Action> actions = new ArrayList<>();
-        if (d.loot!=null) actions.add(new Action("loot",d.loot,null,0,1,0,null,null,null));
+        if (d.loot!=null) actions.add(new Action("loot",d.loot,null,0,1,0,null,null,null,null,null,null,null,null,null,null));
         if (d.actions!=null) actions.addAll(d.actions);
         if (actions.isEmpty()) return false;
+        long substantive = actions.stream().filter(a -> !a.effect()).count();
         for (var a : actions) {
-            if ((a.type.equals("place_structure") || a.type.equals("restore_structure")) && actions.size()!=1)
-                throw new IllegalArgumentException("Structure actions must run alone");
+            if (a.effect()) continue;
+            if ((a.type.equals("place_structure") || a.type.equals("restore_structure")) && substantive!=1)
+                throw new IllegalArgumentException("Structure placement can only be combined with sounds and particles");
             var at = pos.offset(a.x,a.y,a.z);
             if (!level.hasChunkAt(at) || !level.getWorldBorder().isWithinBounds(at)
                     || level.isOutsideBuildHeight(at)) return false;
@@ -222,6 +236,7 @@ public final class WorldEvents extends SimpleJsonResourceReloadListener {
         data.setDirty();
         try {
             for (var a : actions) {
+                if (a.effect()) continue;
                 BlockPos at = pos.offset(a.x,a.y,a.z);
                 Vec3 point = Vec3.atBottomCenterOf(at);
                 switch (a.type) {
@@ -241,7 +256,8 @@ public final class WorldEvents extends SimpleJsonResourceReloadListener {
                     }
                     case "set_flag" -> state.putBoolean("Flag/"+a.id,true);
                     case "trigger_event", "reset_event" -> {
-                        if (!(level.getBlockEntity(at) instanceof EventBlock.Anchor anchor) || !anchor.id().equals(a.id))
+                        var anchor=EventSite.find(level,at);
+                        if (anchor==null || !anchor.id().equals(a.id))
                             throw new IllegalArgumentException("Missing linked controller "+a.id);
                         var target=Objects.requireNonNull(AddonEvents.events.get(a.id));
                         var linked=AddonEvents.progress(level,at,a.id,target,Objects.requireNonNull(player));
@@ -283,6 +299,8 @@ public final class WorldEvents extends SimpleJsonResourceReloadListener {
                     default -> throw new IllegalArgumentException("Unknown action "+a.type);
                 }
             }
+            // Emit feedback only once the placement or encounter has succeeded.
+            for (var a : actions) if (a.effect()) EventEffects.play(level,pos,player,d.radius,a);
             state.putLong("Next",now+d.cooldown);
             state.remove("Suspended");
             if (d.trigger.equals("move")) level.levelEvent(2001,pos,Block.getId(level.getBlockState(pos)));
