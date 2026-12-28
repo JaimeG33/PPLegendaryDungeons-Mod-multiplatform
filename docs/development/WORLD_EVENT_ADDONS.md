@@ -3,10 +3,10 @@
 ## Java integration foundation
 
 The server-side contracts live in `porker.pp_legendarydungeons.api.worldevents`.
-Access the caravan, marker and fishing services through
+Access the services through
 `WorldEvents.caravans()`, `WorldEvents.moveMarkers()` and
-`WorldEvents.fishing()`. Structure and encounter contracts remain reserved
-for the next integration phase.
+`WorldEvents.fishing()`, plus `WorldEvents.structures()` and
+`WorldEvents.encounters()`.
 
 Use dimension-aware `WorldEventTypes.Location` values and stable caller-owned
 UUIDs or resource IDs to identify work across restarts. Operations are intended
@@ -52,6 +52,34 @@ Fishing selection uses an explicit probability roll and falls back to the
 native target when no alternative eligible Pokémon entry exists. Alternative
 entries are selected by their base weights across available buckets. Verify
 distribution and appearance in gameplay before relying on these rates.
+
+### Permanent ships and encounters
+
+```java
+var ships = WorldEvents.structures();
+var placement = ships.placeOnce(level, new StructureApi.Request(
+        shipKey, ResourceLocation.parse("minecraft:shipwreck/with_mast"),
+        researchOrigin, researchBounds, 32, 64, Rotation.NONE, 0));
+var encounter = WorldEvents.encounters().prepare(level, new EncounterApi.Request(
+        encounterId, shipKey, ResourceLocation.parse("eld_example:ship_captain"),
+        ResourceLocation.parse("eld_example:ship_crew")));
+// Inspect until CAPTAIN_READY, then dismiss or activateCombat.
+```
+
+Use the same ship key for players sharing a research structure. Placement
+searches loaded water only and queues blocked searches for retry. A saved
+placement is returned without touching the vessel. Interrupted placement
+requires manual inspection and is never automatically repeated.
+
+Encounter requests queue by ship. The captain and partially spawned crew
+remain protected until combat activation finishes. Crew profiles use native
+mob members and available saved deck anchors. Subscribe to `onDefeat` for
+confirmed deaths. `recover` retires an abandoned encounter and schedules
+cleanup of loaded or subsequently loaded members. Unloaded members never
+count as defeated. Recheck the encounter state after restart.
+
+The example mob profiles demonstrate `enchanted_equipment` alongside the
+existing plain item ID equipment format.
 
 [Installable examples and manual checks](../../examples/eld_world_events/README.md) · [Existing definitions](WORLD_EVENTS.md) · [WTrader tables](WTRADER_JSON_SCHEMA.md)
 

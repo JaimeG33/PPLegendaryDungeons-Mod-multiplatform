@@ -25,6 +25,10 @@ public final class WorldEvents extends SimpleJsonResourceReloadListener {
     static final PersonalMarkers personalMarkers=new PersonalMarkers();
     static final CaravanIntegration caravans=new CaravanIntegration();
     static final FishingIntegration fishing=new FishingIntegration();
+    static final PermanentShips ships=new PermanentShips();
+    static final StagedEncounters encounters=new StagedEncounters();
+    public static porker.pp_legendarydungeons.api.worldevents.StructureApi structures() { return ships; }
+    public static porker.pp_legendarydungeons.api.worldevents.EncounterApi encounters() { return encounters; }
     public static porker.pp_legendarydungeons.api.worldevents.CaravanApi caravans() { return caravans; }
     public static porker.pp_legendarydungeons.api.worldevents.FishingInfluenceApi fishing() { return fishing; }
     public static porker.pp_legendarydungeons.api.worldevents.MoveMarkerApi moveMarkers() { return personalMarkers; }
@@ -55,6 +59,8 @@ public final class WorldEvents extends SimpleJsonResourceReloadListener {
         LifecycleEvent.SERVER_STOPPED.register(server -> {
             personalMarkers.clear();
             caravans.clear();
+            fishing.clear();
+            encounters.clear();
             loaded.clear();
             EventWheel.clear();
             EventInfluences.cache.clear();
@@ -135,6 +141,8 @@ public final class WorldEvents extends SimpleJsonResourceReloadListener {
                 if (tick%200==0) {
                     caravans.update(level);
                     fishing.update(level);
+                    ships.update(level);
+                    encounters.update(level);
                 }
             } catch (RuntimeException ex) {
                 LegendaryDungeons.LOGGER.error("Caravan update failed in {}", level.dimension(), ex);

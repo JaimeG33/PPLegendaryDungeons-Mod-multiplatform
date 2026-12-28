@@ -120,6 +120,7 @@ final class FishingIntegration implements FishingInfluenceApi {
         mon.getEntityData().set(PokemonEntity.getASPECTS(),pokemon.getAspects());
     }
     @Override public Subscription onCapture(Consumer<Capture> listener) { return listeners.subscribe(listener); }
+    void clear() { planned.clear(); originals.clear(); listeners.clear(); }
 
     private boolean valid(ServerLevel level,Activation a) {
         var t=store(level).read(a.instance().toString());
@@ -265,7 +266,7 @@ final class FishingIntegration implements FishingInfluenceApi {
                 var ivs=new LinkedHashMap<String,Integer>();
                 for (var stat:STATS) ivs.put(stat.name(),event.getPokemon().getIvs().get(stat));
                 listeners.publish(new Capture(id,event.getPlayer().getUUID(),event.getPokemon().getUuid(),
-                        event.getPokemon().getSpecies().getResourceIdentifier(),pattern(event.getPokemon()),event.getPokemon().getShiny(),
+                        event.getPokemon().getSpecies().getResourceIdentifier(),pattern(event.getPokemon(),tag.getString("Profile")),event.getPokemon().getShiny(),
                         ivs,ordinal,remaining));
                 break;
             }
@@ -287,12 +288,16 @@ final class FishingIntegration implements FishingInfluenceApi {
         });
         CobblemonEvents.BATTLE_FLED.subscribe(Priority.NORMAL,event->{
             var player=event.getPlayer().getUuid();
+            var battlePokemon=new HashSet<UUID>();
+            for (var actor:event.getBattle().getActors())
+                for (var mon:actor.getPokemonList()) battlePokemon.add(mon.getOriginalPokemon().getUuid());
             var participant=event.getBattle().getPlayers().stream().filter(p->p.getUUID().equals(player)).findFirst();
             if (participant.isPresent()) for (var level:participant.get().getServer().getAllLevels()) {
                 var root=EventData.get(level).root.getCompound("IntegrationData").getCompound("FishingSessions");
                 for (String key:List.copyOf(root.getAllKeys())) {
                     var tag=root.getCompound(key);
-                    if (tag.hasUUID("Player") && tag.getUUID("Player").equals(player) && tag.hasUUID("Pokemon"))
+                    if (tag.hasUUID("Player") && tag.getUUID("Player").equals(player) && tag.hasUUID("Pokemon")
+                            && battlePokemon.contains(tag.getUUID("Pokemon")))
                         release(level,UUID.fromString(key));
                 }
             }
@@ -300,8 +305,13 @@ final class FishingIntegration implements FishingInfluenceApi {
         });
     }
 
-    private String pattern(com.cobblemon.mod.common.pokemon.Pokemon pokemon) {
-        for (var feature:pokemon.getFeatures()) if (feature instanceof StringSpeciesFeature f) return f.getValue();
+    private String pattern(com.cobblemon.mod.common.pokemon.Pokemon pokemon,String profileId) {
+        var json=AddonEvents.profiles.get("fishing_influences/"+profileId);
+        if (json==null) return "";
+        var p=AddonEvents.JSON.fromJson(json,Profile.class);
+        if (p.properties==null) return "";
+        for (var feature:pokemon.getFeatures())
+            if (feature instanceof StringSpeciesFeature f && p.properties.containsKey(f.getName())) return f.getValue();
         return "";
     }
 }

@@ -20,12 +20,51 @@ public final class EventGroups {
     record Group(List<Member> members,boolean assist,int defeats) {}
     record Buff(String id,int ticks,int amplifier) {}
     record MobProfile(String entity,String name,Map<String,String> equipment,Map<String,Float> drop_chances,
-                      Map<String,Double> attributes,List<Buff> effects) {}
+                      Map<String,Double> attributes,List<Buff> effects,Map<String,Equipment> enchanted_equipment) {}
+    record Equipment(String item,Map<String,Integer> enchantments) {}
     record Slot(int[] offset,String rotation,String mirror,String template,String encounter,String socket,int search) {}
     record Layout(List<Slot> slots,String placement_policy,String initialization) {}
 
     static <T> T read(String path,Class<T> type) {
         return Objects.requireNonNull(AddonEvents.JSON.fromJson(AddonEvents.profiles.get(path),type),path);
+    }
+
+    static Mob spawnNative(ServerLevel level,BlockPos feet,String profileId,UUID uuid) {
+        var profile=read("event_mob_profiles/"+profileId,MobProfile.class);
+        var type=BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse(profile.entity())).orElseThrow();
+        var created=type.create(level);
+        if (!(created instanceof Mob mob) || created instanceof PokemonEntity)
+            throw new IllegalArgumentException("Expected native mob");
+        mob.moveTo(feet.getX()+0.5,feet.getY(),feet.getZ()+0.5,0,0);
+        mob.setUUID(uuid);
+        mob.finalizeSpawn(level,level.getCurrentDifficultyAt(feet),MobSpawnType.EVENT,null);
+        mob.setPersistenceRequired();
+        if (profile.name()!=null) mob.setCustomName(net.minecraft.network.chat.Component.literal(profile.name()));
+        if (profile.attributes()!=null) profile.attributes().forEach((id,value)->{
+            var attr=BuiltInRegistries.ATTRIBUTE.getHolder(ResourceLocation.parse(id)).orElseThrow();
+            Objects.requireNonNull(mob.getAttribute(attr)).setBaseValue(value);
+        });
+        mob.setHealth(mob.getMaxHealth());
+        if (profile.effects()!=null) for (var effect:profile.effects()) {
+            var holder=BuiltInRegistries.MOB_EFFECT.getHolder(ResourceLocation.parse(effect.id())).orElseThrow();
+            mob.addEffect(new net.minecraft.world.effect.MobEffectInstance(holder,effect.ticks(),effect.amplifier()));
+        }
+        if (profile.equipment()!=null) profile.equipment().forEach((slot,item)->
+                mob.setItemSlot(EquipmentSlot.valueOf(slot.toUpperCase(Locale.ROOT)),
+                        new ItemStack(BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(item)).orElseThrow())));
+        if (profile.enchanted_equipment()!=null) profile.enchanted_equipment().forEach((slot,entry)->{
+            var stack=new ItemStack(BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(entry.item())).orElseThrow());
+            if (entry.enchantments()!=null) entry.enchantments().forEach((id,levelValue)->{
+                var registry=level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+                var enchant=registry.getHolder(ResourceLocation.parse(id)).orElseThrow();
+                stack.enchant(enchant,levelValue);
+            });
+            mob.setItemSlot(EquipmentSlot.valueOf(slot.toUpperCase(Locale.ROOT)),stack);
+        });
+        if (profile.drop_chances()!=null) profile.drop_chances().forEach((slot,chance)->
+                mob.setDropChance(EquipmentSlot.valueOf(slot.toUpperCase(Locale.ROOT)),chance));
+        if (!level.addFreshEntity(mob)) throw new IllegalStateException("Mob spawn rejected");
+        return mob;
     }
 
     private static BlockPos feet(BlockPos origin,Member member,Rotation rotation,Mirror mirror) {

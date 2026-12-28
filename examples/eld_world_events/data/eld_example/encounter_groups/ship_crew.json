@@ -1,0 +1,8 @@
+{
+  "members": [
+    { "type": "mob", "profile": "eld_example:ship_quick", "offset": [0, 0, 0] },
+    { "type": "mob", "profile": "eld_example:ship_multi", "offset": [0, 0, 0] },
+    { "type": "mob", "profile": "eld_example:ship_vindicator", "offset": [0, 0, 0] },
+    { "type": "mob", "profile": "eld_example:ship_vindicator", "offset": [0, 0, 0] }
+  ]
+}

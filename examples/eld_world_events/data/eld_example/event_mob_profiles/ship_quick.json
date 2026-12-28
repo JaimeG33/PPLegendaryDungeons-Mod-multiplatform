@@ -1,0 +1,6 @@
+{
+  "entity": "minecraft:pillager",
+  "enchanted_equipment": {
+    "mainhand": { "item": "minecraft:crossbow", "enchantments": { "minecraft:quick_charge": 3 } }
+  }
+}

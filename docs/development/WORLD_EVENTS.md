@@ -96,8 +96,20 @@ inside `EventGroups.memberId`. It returns the persistent Pokémon UUID for Cobbl
 and the entity UUID for ordinary mobs. Registration, damage credit and defeat
 tracking must use the same ID. See also `PokemonChest.cargoDropSource`.
 
+The fishing and staged-encounter death callback can trigger the same failure.
+The compiled callback reused local slot 3 for a UUID, a Pokémon pattern variable
+and a server player. Architectury's frame calculation then tried to load
+`PokemonEntity` while merging those types. Keep fishing defeat lookup in
+`DefeatEvents.creditFishingDefeat`. The delayed defeat loop also delegates
+Pokémon faint checks and species lookup to small helpers, keeping Pokémon
+pattern variables out of its reused loop locals. Cobblemon already supplies
+the NeoForge access rule that removes `final` from `LivingEntity.getDimensions`.
+This failure occurs before that rule is applied.
+
 For manual verification, start the NeoForge development client and confirm it
 reaches the title screen. In a disposable world with the example pack, activate
 `eld_example:ancient_guardians`. Defeat one member, save and reload, then defeat
 the other. Check `/eld event progress X Y Z` for one completion and no active
 encounter. Repeat with the defeat order reversed after the cooldown.
+Also confirm a staged pirate member death is credited and a reserved fishing
+Pokémon's defeat releases its reservation without counting as a capture.
