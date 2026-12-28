@@ -22,6 +22,17 @@ final class CaravanVisits {
     private static final String ID = "pp_legendarydungeons:caravan";
     private static final ResourceLocation TABLE = ResourceLocation.parse(ID);
 
+    enum Result {
+        SPAWNED("Caravan arrived"), ACTIVE("A caravan is already active nearby."),
+        SKIPPED("No arrival today."), SITE("No loaded open, dry ground for the group. Try a wider clearing."),
+        MOUNT("The mount could not fit or load its profile. Check overhead clearance and mount profiles."),
+        TRADER("Could not spawn a wandering trader."), OFFERS("No usable follower offers. Check the caravan WTrader selection table."),
+        LLAMA("Could not spawn both trader llamas.");
+
+        final String message;
+        Result(String message) { this.message = message; }
+    }
+
     static void update(ServerLevel level, EventData data, long now, boolean dawn) {
         if (!data.root.contains("Visits")) data.root.put("Visits", new CompoundTag());
         var visits = data.root.getCompound("Visits");
@@ -70,47 +81,64 @@ final class CaravanVisits {
         }
     }
 
-    static boolean attempt(ServerLevel level, EventData data, BlockPos pos, WorldEvents.Definition d,
-                           long now, boolean force) {
+    static Result attempt(ServerLevel level, EventData data, BlockPos pos, WorldEvents.Definition d,
+                          long now, boolean force) {
+        return attempt(level, data, pos, d, now, force, false);
+    }
+
+    static Result attempt(ServerLevel level, EventData data, BlockPos pos, WorldEvents.Definition d,
+                          long now, boolean force, boolean local) {
         if (!data.root.contains("Visits")) data.root.put("Visits", new CompoundTag());
         var visits = data.root.getCompound("Visits");
         for (var key : visits.getAllKeys()) {
             var other = visits.getCompound(key);
             if (BlockPos.of(other.getLong("Pos")).distSqr(pos) <= (double)d.spacing()*d.spacing()
-                    && (other.contains("Members") || !force && now < other.getLong("Next"))) return false;
+                    && (other.contains("Members") || !force && now < other.getLong("Next"))) return Result.ACTIVE;
         }
         var visit = new CompoundTag();
         visit.putLong("Pos", pos.asLong());
         visit.putLong("Next", now+1);
-        visits.put(Long.toString(pos.asLong()), visit);
+        // A failed operator attempt must not shorten an existing regional cooldown.
+        if (!force) visits.put(Long.toString(pos.asLong()), visit);
         data.setDirty();
-        if (!force && !WorldEvents.roll(level,d)) return false;
+        if (!force && !WorldEvents.roll(level,d)) return Result.SKIPPED;
         int[] bounds = data.site(ID,pos).getIntArray("Bounds");
         int count = d.followersMin()+level.random.nextInt(d.followersMax()-d.followersMin()+1);
         int first = level.random.nextInt(8);
-        for (int i=0; i<8; i++) {
-            double angle = (first+i)*Math.PI/4;
-            int x = pos.getX()+(int)Math.round(40*Math.cos(angle));
-            int z = pos.getZ()+(int)Math.round(40*Math.sin(angle));
-            if (bounds.length == 4) {
+        Result failure = Result.SITE;
+        int mountAttempts = 0;
+        for (int i=0; i<24; i++) {
+            double angle = (first+i)*Math.PI/4 + (i/8)*Math.PI/12;
+            int radius = local ? 5+i/8*3 : 32+i/8*8;
+            int x = pos.getX()+(int)Math.round(radius*Math.cos(angle));
+            int z = pos.getZ()+(int)Math.round(radius*Math.sin(angle));
+            if (!local && bounds.length == 4) {
                 if (Math.abs(Math.cos(angle)) > 0.6) x = Math.cos(angle)<0 ? bounds[0]-6 : bounds[2]+6;
                 else z = Math.sin(angle)<0 ? bounds[1]-6 : bounds[3]+6;
             }
             BlockPos base = new BlockPos(x,pos.getY(),z);
             if (!level.hasChunksAt(base.offset(-7,0,-7),base.offset(7,0,7))) continue;
             List<BlockPos> spots = new ArrayList<>();
-            for (int n=-1; n<count+2; n++) {
-                double a = n*Math.PI/4;
+            for (int n=-1; n<12 && spots.size()<count+3; n++) {
+                double a = n*Math.PI/6;
                 var spot = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                         n<0 ? base : base.offset((int)Math.round(4*Math.cos(a)),0,(int)Math.round(4*Math.sin(a))));
                 if (!level.getFluidState(spot.below()).isEmpty() || !level.getBlockState(spot.below()).isSolid()
-                        || !level.getBlockState(spot).isAir() || !level.getBlockState(spot.above()).isAir()
+                        || !level.getFluidState(spot).isEmpty() || !level.getFluidState(spot.above()).isEmpty()
+                        || !level.noCollision(new net.minecraft.world.phys.AABB(spot).expandTowards(0,1,0))
                         || !level.getWorldBorder().isWithinBounds(spot)
-                        || n>=0 && Math.abs(spot.getY()-spots.getFirst().getY())>2) break;
+                        || n>=0 && Math.abs(spot.getY()-spots.getFirst().getY())>2) {
+                    if (n<0) break;
+                    continue;
+                }
                 spots.add(spot);
             }
             if (spots.size()!=count+3) continue;
-            if (!spawn(level, spots, visit)) return false;
+            failure = spawn(level, spots, visit);
+            if (failure==Result.MOUNT && ++mountAttempts<4) continue;
+            if (failure!=Result.SPAWNED) return failure;
+            visits.put(Long.toString(pos.asLong()), visit);
+            visit.putLong("Arrival",spots.getFirst().asLong());
             long end = now+d.stay();
             for (String id : visit.getCompound("Members").getAllKeys()) {
                 if (level.getEntity(UUID.fromString(id)) instanceof WanderingTrader trader) {
@@ -122,28 +150,28 @@ final class CaravanVisits {
             visit.putLong("Next", WorldEvents.next(level,d,end));
             level.players().stream().filter(p -> pos.distToCenterSqr(p.position())<=d.radius()*d.radius())
                     .forEach(p -> p.displayClientMessage(Component.translatable("event.pp_legendarydungeons.caravan"),true));
-            return true;
+            return Result.SPAWNED;
         }
-        return false;
+        return failure;
     }
 
-    private static boolean spawn(ServerLevel level, List<BlockPos> spots, CompoundTag visit) {
+    private static Result spawn(ServerLevel level, List<BlockPos> spots, CompoundTag visit) {
         List<Entity> created = new ArrayList<>();
         try {
             var leader = EntityType.WANDERING_TRADER.spawn(level, spots.getFirst(), MobSpawnType.EVENT);
-            if (leader == null) return false;
+            if (leader == null) return Result.TRADER;
             created.add(leader);
             leader.addTag(NaturalWanderingTraderService.COMMAND_CARAVAN);
             // Trader llamas mirror this countdown minus one. The visit clock owns earlier departures.
             leader.setDespawnDelay(48000);
             var mount = CaravanTrader.attachEventMount(level,leader,spots.getFirst());
-            if (mount == null) return false;
+            if (mount == null) return Result.MOUNT;
             created.add(mount);
             Set<String> used = new HashSet<>();
             boolean map = false;
             for (int i=3;i<spots.size();i++) {
                 var trader = EntityType.WANDERING_TRADER.spawn(level,spots.get(i),MobSpawnType.EVENT);
-                if (trader == null) return false;
+                if (trader == null) return Result.TRADER;
                 created.add(trader);
                 trader.setDespawnDelay(48000);
                 boolean pickMap = !map && WTraderJsonProfileSelector.pickTopLevelResult(level.random,TABLE)
@@ -165,11 +193,11 @@ final class CaravanVisits {
                     map |= "custom_map".equals(profile.traderType);
                     ready = true;
                 }
-                if (!ready) return false;
+                if (!ready) return Result.OFFERS;
             }
             for (int i=1;i<=2;i++) {
                 var llama = EntityType.TRADER_LLAMA.spawn(level,spots.get(i),MobSpawnType.EVENT);
-                if (llama == null) return false;
+                if (llama == null) return Result.LLAMA;
                 created.add(llama);
             }
             CompoundTag members = new CompoundTag();
@@ -180,7 +208,7 @@ final class CaravanVisits {
             visit.putUUID("Lead",leader.getUUID());
             visit.putUUID("Mount",mount.getUUID());
             visit.put("Members",members);
-            return true;
+            return Result.SPAWNED;
         } finally {
             if (!visit.contains("Members")) created.forEach(Entity::discard);
         }

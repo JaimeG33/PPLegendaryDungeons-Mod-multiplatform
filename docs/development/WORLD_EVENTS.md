@@ -29,16 +29,16 @@ Craft a post with three oak planks across the top, lead, emerald and bell across
 /eld event trigger X Y Z
 ```
 
-Replace X Y Z with the block coordinates. Look about 40 blocks out for the group. Test both the post and an existing vanilla village. The village destination comes from the loaded start piece at dawn. No building is added. The village check runs first. Stops within 128 blocks of an attempt share that roll and any subsequent cooldown. A blocked attempt consumes the dawn.
+Replace X Y Z with the block coordinates. Look 32–48 blocks out for the group. A successful trigger reports the spawn coordinates. Test both the post and an existing vanilla village. The village destination comes from the loaded start piece at dawn. No building is added. The village check runs first. Stops within 128 blocks of an attempt share that roll and any subsequent cooldown. A blocked attempt consumes the dawn.
 
-* Check a mounted trader, two llamas and one to four custom followers, with at most one map-bearing follower. Compare with an ordinary `/eld summon caravan`.
+* Check a mounted trader, two llamas and one to four custom followers, with at most one map-bearing follower. Compare with an ordinary `/eld summon caravan`, which keeps the single rider and llamas. Use `/eld summon caravan group` in a separate clearing for a full event visit 5–11 blocks away without a post. This respects the active group limit and shares the regional cooldown.
 * Check movement toward the destination, trading, obstructed approaches and a restart. Kill the lead separately and make sure the wild mount is still available after the group leaves.
 * Use `/time add 1d` to cross each dawn. Arrival has a 10% chance with a player within 96 blocks. Departure is two dawns later. A day 20 arrival leaving on day 22 with six skipped dawns next rolls on day 29. A backward clock change cannot replay dawns. Jumping forward skips intermediate rolls.
 * Temporarily set chance to 1 in the test pack for repeatable dawn checks. Verify that visiting later on a missed day does not roll.
 
 ## Operator pirate prototype
 
-**Use an empty ocean in a disposable world.** The three possible footprints extend east, west and south. Later arrivals and restoration clear ordinary blocks, including player builds, inside a reserved 9 × 9 × 16 volume. An extra row above is checked for clearance. Preview prints bounding boxes. Filled or unopened loot chests, unknown block entities, unbreakable blocks and players block placement.
+**Use an empty ocean in a disposable world.** The three possible footprints extend east, west and south. Later arrivals and restoration clear ordinary blocks, including player builds, inside a reserved 9 × 9 × 16 volume. An extra row above is checked for clearance. Preview prints the slot coordinates and draws private end-rod outlines for ten seconds with an action-bar notification. After initialization it only shows reserved slots. Filled or unopened loot chests, unknown block entities, unbreakable blocks and players block placement.
 
 Place the controller in the first air block above deep open water, normally Y 63. Leave at least three full layers of water below the planned ships. Clear kelp and other obstructions. Use a difficulty above Peaceful.
 
@@ -52,7 +52,7 @@ Place the controller in the first air block above deep open water, normally Y 63
 Keep the same X and Z or substitute absolute coordinates. The first trigger reserves the east slot and at least one extra slot. It saves a sanitized palette from the vanilla upright back half. The fixture currently requires a 9 × 9 × 16 template and uses fixed north-facing slots.
 
 1. Confirm three armed pillagers. Unload their chunks and restart before killing the last one. Only deaths of registered members count.
-2. Check the local defeat message and retained wreck. After 5–10 skipped dawns, each eligible dawn rolls 25%. Trigger manually to bypass the wait and check rotation between extra slots.
+2. Check the local defeat message and retained wreck. After 5–10 skipped dawns, each eligible dawn rolls 25%. Run `/eld event trigger X Y Z` again at the original controller after each crew is defeated to bypass the wait and check rotation between extra slots. The command reports the selected slot and crew count.
 3. Alter the original wreck after defeating the crew. Use `/eld event restore X Y Z confirm` to rebuild blocks without the crew or original inventory. Test a filled chest and a blocked slot separately.
 4. Inspect suspended encounters before using `/eld event reset X Y Z confirm`. Reset forgets missing crew, including unloaded survivors. Account for them first. It cannot undo block changes.
 

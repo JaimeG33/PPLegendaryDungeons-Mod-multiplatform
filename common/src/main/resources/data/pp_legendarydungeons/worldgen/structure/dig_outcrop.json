@@ -4,7 +4,7 @@
   "step": "surface_structures",
   "spawn_overrides": {},
   "start_pool": "pp_legendarydungeons:dig_outcrop",
-  "size": 0,
+  "size": 1,
   "start_height": {
     "absolute": -5
   },
