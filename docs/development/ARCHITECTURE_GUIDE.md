@@ -309,8 +309,8 @@ From the repository root:
 Upload only the remapped platform JARs:
 
 ```text
-fabric/build/libs/cobblemon-eld-1.1.3-fabric-mc1.21.1-cob1.8.2.jar
-neoforge/build/libs/cobblemon-eld-1.1.3-neoforge-mc1.21.1-cob1.8.2.jar
+fabric/build/libs/cobblemon-eld-1.2.0-fabric-mc1.21.1-cob1.8.4.jar
+neoforge/build/libs/cobblemon-eld-1.2.0-neoforge-mc1.21.1-cob1.8.4.jar
 ```
 
 Development slim, development shadow, sources, and common JARs are not player

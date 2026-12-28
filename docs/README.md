@@ -27,7 +27,7 @@ Run a full release build from the repository root:
 
 | Component | Current target |
 |---|---|
-| Mod version | `1.1.3` |
+| Mod version | `1.2.0` |
 | Minecraft | `1.21.1` |
 | Java | `21` |
 | Cobblemon | `1.8.4+1.21.1` |
@@ -159,8 +159,8 @@ because the project has two loaders.
 The uploadable remapped JARs are expected at:
 
 ```text
-fabric/build/libs/cobblemon-eld-1.1.3-fabric-mc1.21.1-cob1.8.4.jar
-neoforge/build/libs/cobblemon-eld-1.1.3-neoforge-mc1.21.1-cob1.8.4.jar
+fabric/build/libs/cobblemon-eld-1.2.0-fabric-mc1.21.1-cob1.8.4.jar
+neoforge/build/libs/cobblemon-eld-1.2.0-neoforge-mc1.21.1-cob1.8.4.jar
 ```
 
 Do not upload:
