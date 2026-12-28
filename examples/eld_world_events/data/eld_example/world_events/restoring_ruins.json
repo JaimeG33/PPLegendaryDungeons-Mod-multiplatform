@@ -1,0 +1,12 @@
+{
+  "trigger": {
+    "type": "manual",
+    "radius": 48
+  },
+  "actions": [
+    {
+      "type": "place_structure",
+      "id": "eld_example:ruins"
+    }
+  ]
+}

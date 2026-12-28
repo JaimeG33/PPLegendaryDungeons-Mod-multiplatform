@@ -1,0 +1,267 @@
+package porker.pp_legendarydungeons.world_events;
+
+import com.google.gson.*;
+import com.cobblemon.mod.common.entity.pokemon.PokemonEntity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.*;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.world.phys.AABB;
+import porker.pp_legendarydungeons.moves.EnvironmentalMoves;
+import porker.pp_legendarydungeons.LegendaryDungeons;
+import java.util.*;
+
+final class AddonEvents {
+    record Trigger(String type,String move,String activation,int radius,int interval) {}
+    record Schedule(String unit,long value,long interval) {
+        long clock(ServerLevel l) {
+            return switch(unit) {
+                case "days","dawn" -> WorldEvents.day(l);
+                case "moon_phase" -> Math.floorDiv(WorldEvents.day(l)-value,8L);
+                case "manual" -> 0L;
+                case "sunset" -> Math.floorDiv(l.getServer().overworld().getDayTime()-12000,24000);
+                case "seconds" -> l.getGameTime()/20;
+                case "ticks" -> l.getGameTime();
+                default -> throw new IllegalArgumentException(unit);
+            };
+        }
+    }
+    record Follow(Schedule schedule,List<JsonObject> conditions,List<WorldEvents.Action> actions,boolean rearm) {}
+    record Spec(Trigger trigger,String scope,Schedule cooldown,List<JsonObject> conditions,
+                List<WorldEvents.Action> actions,List<Follow> after_completion,List<WorldEvents.Action> on_completion) {}
+    static final Map<String,Spec> events = new HashMap<>();
+    static final Map<String,JsonObject> profiles = new TreeMap<>();
+    static boolean fast;
+    static final Gson JSON = new Gson();
+
+    static void reload(ResourceManager manager) {
+        events.clear();
+        fast=false;
+        profiles.clear();
+        for (String folder : List.of("encounter_groups","event_mob_profiles","caravan_profiles",
+                "structure_events","species_groups","spawn_influences")) {
+            manager.listResources(folder,id -> id.getPath().endsWith(".json")).forEach((id,res) -> {
+                String name = id.getPath();
+                try (var reader = res.openAsReader()) {
+                    profiles.put(folder+"/"+id.getNamespace()+":"+name.substring(folder.length()+1,name.length()-5),
+                            JsonParser.parseReader(reader).getAsJsonObject());
+                } catch (Exception ex) { LegendaryDungeons.LOGGER.error("Invalid addon profile {}",id,ex); }
+            });
+        }
+    }
+
+    static void read(ResourceLocation id, JsonElement json) {
+        var spec = JSON.fromJson(json,Spec.class);
+        if (spec.trigger.radius<1 || spec.trigger.radius>192 || spec.actions==null || spec.actions.isEmpty()
+                || !Set.of("move","initialize","interact","daily","interval","manual").contains(spec.trigger.type))
+            throw new IllegalArgumentException("Invalid addon trigger or actions");
+        if ("world".equals(spec.scope) && spec.actions.stream().anyMatch(a->Set.of("place_structure","spawn_encounter").contains(a.type())))
+            throw new IllegalArgumentException("Encounter state needs a dimension-local instance");
+        if (spec.after_completion!=null) for (var follow:spec.after_completion)
+            Objects.requireNonNull(follow.schedule.unit);
+        fast |= spec.trigger.type.equals("interval") || spec.after_completion!=null &&
+                spec.after_completion.stream().anyMatch(f->f.schedule.unit.equals("ticks"));
+        if (spec.scope!=null && !Set.of("player","world","instance").contains(spec.scope))
+            throw new IllegalArgumentException("Invalid event scope");
+        validate(spec.actions);
+        if (spec.on_completion!=null) validate(spec.on_completion);
+        if (spec.after_completion!=null) for (var follow:spec.after_completion)
+            if (follow.actions!=null) validate(follow.actions);
+        events.put(id.toString(),spec);
+    }
+
+    static void validate(List<WorldEvents.Action> actions) {
+        for (var action:actions) {
+            String folder=switch(action.type()) {
+                case "spawn_encounter" -> "encounter_groups";
+                case "spawn_influence" -> "spawn_influences";
+                case "place_structure","restore_structure" -> "structure_events";
+                case "function","trigger_event","reset_event","spawn_caravan","pokemon","loot","mob","message","set_flag","excavate" -> null;
+                default -> throw new IllegalArgumentException("Unknown action "+action.type());
+            };
+            if (folder!=null && !profiles.containsKey(folder+"/"+action.id()))
+                throw new IllegalArgumentException("Missing "+folder+"/"+action.id());
+            if (action.profile()!=null && !profiles.containsKey("caravan_profiles/"+action.profile()))
+                throw new IllegalArgumentException("Missing caravan profile "+action.profile());
+            if ("structure_events".equals(folder) && actions.size()!=1)
+                throw new IllegalArgumentException("Structure placement must run alone");
+        }
+    }
+
+    static CompoundTag progress(ServerLevel level, BlockPos pos,String id,Spec spec,ServerPlayer player) {
+        if ("world".equals(spec.scope)) return EventData.get(level.getServer().overworld()).site(id+"/global",BlockPos.ZERO);
+        var state = EventData.get(level).site(id,pos);
+        if (!"player".equals(spec.scope)) return state;
+        String key = "Player/"+player.getUUID();
+        if (!state.contains(key)) state.put(key,new CompoundTag());
+        return state.getCompound(key);
+    }
+
+    record Context(ServerLevel level, BlockPos pos, ServerPlayer player, CompoundTag state) {
+        boolean matches(List<JsonObject> conditions) {
+            return conditions==null || conditions.stream().allMatch(this::test);
+        }
+
+        boolean test(JsonObject c) {
+            if (c.has("not")) return !test(c.getAsJsonObject("not"));
+            for (String op : List.of("all","any")) if (c.has(op)) {
+                boolean all = op.equals("all");
+                for (var child : c.getAsJsonArray(op)) if (test(child.getAsJsonObject())!=all) return !all;
+                return all;
+            }
+            String value = c.has("value") ? c.get("value").getAsString() : "";
+            return switch(c.get("type").getAsString()) {
+                case "moon_phase" -> level.getServer().overworld().getMoonPhase()==Integer.parseInt(value);
+                case "time" -> value.equals("night") ? level.isNight() : level.isDay();
+                case "dimension" -> level.dimension().location().toString().equals(value);
+                case "biome" -> level.getBiome(pos).is(ResourceLocation.parse(value));
+                case "weather" -> switch(value) {
+                    case "thunder" -> level.isThundering();
+                    case "rain" -> level.isRaining();
+                    default -> !level.isRaining();
+                };
+                case "chance" -> level.random.nextDouble()<Double.parseDouble(value);
+                case "tag" -> player.getTags().contains(value);
+                case "contributor" -> state.getCompound("Contributors").getBoolean(player.getUUID().toString());
+                case "event_complete" -> {
+                    var other=Objects.requireNonNull(events.get(value));
+                    var target=pos.offset(c.has("x")?c.get("x").getAsInt():0,c.has("y")?c.get("y").getAsInt():0,
+                            c.has("z")?c.get("z").getAsInt():0);
+                    yield progress(level,target,value,other,player).getLong("Completions")>0;
+                }
+                case "flag" -> state.getBoolean("Flag/"+value);
+                case "advancement" -> {
+                    var adv = level.getServer().getAdvancements().get(ResourceLocation.parse(value));
+                    yield adv!=null && player.getAdvancements().getOrStartProgress(adv).isDone();
+                }
+                case "nbt" -> {
+                    try {
+                        yield NbtUtils.compareNbt(TagParser.parseTag(value),player.saveWithoutId(new CompoundTag()),true);
+                    } catch (com.mojang.brigadier.exceptions.CommandSyntaxException ex) {
+                        throw new IllegalArgumentException(ex);
+                    }
+                }
+                case "scoreboard" -> {
+                    String name = c.get("objective").getAsString();
+                    int score = score(name);
+                    yield "increased".equals(c.has("comparison")?c.get("comparison").getAsString():"")
+                            ? score>state.getInt("Seen/"+name) : score>=Integer.parseInt(value);
+                }
+                default -> throw new IllegalArgumentException("Unknown condition "+c);
+            };
+        }
+
+        int score(String name) {
+            var board = level.getScoreboard();
+            var objective = board.getObjective(name);
+            var result = objective==null ? null : board.getPlayerScoreInfo(player,objective);
+            return result==null ? 0 : result.value();
+        }
+
+        void baseline(Follow follow) {
+            if (follow.conditions!=null) for (var c : follow.conditions) if (c.has("objective")) {
+                String name = c.get("objective").getAsString();
+                state.putInt("Seen/"+name,score(name));
+            }
+        }
+
+        boolean run(List<WorldEvents.Action> actions, int radius, PokemonEntity pokemon) {
+            if (actions==null || actions.isEmpty()) return true;
+            var def = new WorldEvents.Definition("addon",null,radius,1,null,1,0,0,0,0,0,0,null,-1,null,actions,null,null);
+            return WorldEvents.activate(level,EventData.get(level),state,pos,def,WorldEvents.day(level),player,pokemon);
+        }
+    }
+
+    static void evaluate(EventBlock.Anchor anchor, Spec spec, ServerPlayer user, boolean dawn,boolean force) {
+        var level = (ServerLevel)anchor.getLevel();
+        var pos = anchor.getBlockPos();
+        var t = spec.trigger;
+        if (level==null || !level.hasChunkAt(pos)) return;
+        for (var player : user==null ? level.players() : List.of(user)) {
+            if (player.isSpectator() || !player.isAlive() || pos.distToCenterSqr(player.position())>t.radius*t.radius) continue;
+            var state = progress(level,pos,anchor.id(),spec,player);
+            if (state.getBoolean("Suspended")) continue;
+            var ctx = new Context(level,pos,player,state);
+            try {
+                if (state.contains("Encounter")) {
+                    if (EventGroups.waiting(level,state)) continue;
+                    if (spec.cooldown!=null) state.putLong("Ready",spec.cooldown.clock(level)+Math.max(1,spec.cooldown.value));
+                    if (!ctx.run(spec.on_completion,t.radius,null)) state.putBoolean("Suspended",true);
+                    state.putLong("Completions",state.getLong("Completions")+1);
+                    dirty(level);
+                    continue;
+                }
+                if (state.getBoolean("Done") && !force) {
+                    if (spec.after_completion!=null) {
+                        int i=0;
+                        for (var f : spec.after_completion) {
+                            String key="Poll/"+i++;
+                            long clock=f.schedule.clock(level);
+                            if (clock<state.getLong(key)) continue;
+                            state.putLong(key,clock+Math.max(1,f.schedule.interval));
+                            boolean passed=ctx.matches(f.conditions);
+                            if (!passed) {
+                                if (state.contains(key+"/Held")) dirty(level);
+                                state.remove(key+"/Held");
+                            }
+                            if (passed && !state.getBoolean(key+"/Held") && ctx.run(f.actions,t.radius,null)) {
+                                ctx.baseline(f);
+                                state.putBoolean(key+"/Held",true);
+                                if (f.rearm) state.remove("Done");
+                                dirty(level);
+                                break;
+                            }
+                        }
+                    }
+                    continue;
+                }
+                boolean click = "interact".equals(t.type) || "interact".equals(t.activation);
+                if (!force && (click!=(user!=null) || t.type.equals("manual") || t.type.equals("daily") && !dawn)) continue;
+                PokemonEntity pokemon=null;
+                if (!force && t.type.equals("move")) {
+                    pokemon=level.getEntitiesOfClass(PokemonEntity.class,new AABB(pos.above()).inflate(t.radius),
+                            p -> p.getPokemon().getOwnerPlayer()==player &&
+                                    EnvironmentalMoves.matchesSite(p,level,pos.above(),t.move,t.radius))
+                            .stream().findFirst().orElse(null);
+                    String edge="Present/"+player.getUUID();
+                    if (pokemon==null) { state.remove(edge); continue; }
+                    if (!click && state.getLong(edge)>=level.getGameTime()-21 && state.contains(edge)) {
+                        state.putLong(edge,level.getGameTime());
+                        continue;
+                    }
+                    if (!click) state.putLong(edge,level.getGameTime());
+                }
+                if (!force && (spec.cooldown!=null && spec.cooldown.clock(level)<state.getLong("Ready")
+                        || state.getLong("Attempt")==level.getGameTime() || level.getGameTime()<state.getLong("Due"))) continue;
+                state.putLong("Attempt",level.getGameTime());
+                if (t.type.equals("interval")) state.putLong("Due",level.getGameTime()+Math.max(1,t.interval));
+                if (!force && !ctx.matches(spec.conditions)) continue;
+                if (!ctx.run(spec.actions,t.radius,pokemon)) continue;
+                if (!state.contains("Encounter")) {
+                    if (!ctx.run(spec.on_completion,t.radius,pokemon)) state.putBoolean("Suspended",true);
+                    state.putLong("Completions",state.getLong("Completions")+1);
+                }
+                if (spec.cooldown!=null) state.putLong("Ready",spec.cooldown.clock(level)+Math.max(1,spec.cooldown.value));
+                if (spec.after_completion!=null || spec.cooldown==null && !t.type.equals("interval")) state.putBoolean("Done",true);
+                if (spec.after_completion!=null) {
+                    int index=0;
+                    for (var f:spec.after_completion) {
+                        ctx.baseline(f);
+                        state.putBoolean("Poll/"+index+++"/Held",ctx.matches(f.conditions));
+                    }
+                }
+                dirty(level);
+            } catch (RuntimeException ex) {
+                state.putBoolean("Suspended",true);
+                dirty(level);
+                LegendaryDungeons.LOGGER.error("Suspended {} at {}",anchor.id(),pos,ex);
+            }
+        }
+    }
+
+    static void dirty(ServerLevel level) {
+        EventData.get(level).setDirty();
+        EventData.get(level.getServer().overworld()).setDirty();
+    }
+}

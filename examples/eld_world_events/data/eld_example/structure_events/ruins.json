@@ -1,0 +1,13 @@
+{
+  "placement_policy": "overwrite",
+  "slots": [
+    {
+      "offset": [
+        10,
+        0,
+        0
+      ],
+      "template": "minecraft:shipwreck/rightsideup_backhalf"
+    }
+  ]
+}

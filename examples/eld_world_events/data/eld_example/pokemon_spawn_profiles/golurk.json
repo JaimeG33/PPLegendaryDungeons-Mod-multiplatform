@@ -1,0 +1,9 @@
+{
+  "base_properties": "golurk",
+  "generation": {
+    "level": {
+      "min": 35,
+      "max": 40
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "members": [
+    {
+      "type": "mob",
+      "profile": "eld_example:pirate",
+      "behavior": "pp_legendarydungeons:pirate",
+      "offset": [
+        2,
+        5,
+        5
+      ]
+    },
+    {
+      "type": "mob",
+      "profile": "eld_example:pirate",
+      "behavior": "pp_legendarydungeons:pirate",
+      "offset": [
+        6,
+        5,
+        5
+      ]
+    },
+    {
+      "type": "mob",
+      "profile": "eld_example:pirate",
+      "behavior": "pp_legendarydungeons:pirate",
+      "offset": [
+        4,
+        8,
+        10
+      ]
+    }
+  ]
+}

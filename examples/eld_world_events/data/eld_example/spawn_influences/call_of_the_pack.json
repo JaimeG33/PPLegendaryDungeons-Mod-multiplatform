@@ -1,0 +1,19 @@
+{
+  "area": {
+    "type": "radius",
+    "radius": 96
+  },
+  "duration": {
+    "unit": "ticks",
+    "value": 24000
+  },
+  "priority": 10,
+  "species_group": "eld_example:wolves",
+  "effects": [
+    {
+      "type": "cobblemon:shiny_reroll",
+      "chance": 1.0,
+      "value": 2
+    }
+  ]
+}

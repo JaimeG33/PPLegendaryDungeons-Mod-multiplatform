@@ -1,0 +1,36 @@
+{
+  "entries": [
+    {
+      "species": "cobblemon:rockruff",
+      "bucket": "common",
+      "weight": 8,
+      "insert": true,
+      "minLevel": 12,
+      "maxLevel": 24
+    },
+    {
+      "species": "cobblemon:lycanroc",
+      "bucket": "uncommon",
+      "weight": 6,
+      "insert": true,
+      "minLevel": 12,
+      "maxLevel": 24
+    },
+    {
+      "species": "cobblemon:poochyena",
+      "bucket": "common",
+      "weight": 7,
+      "insert": true,
+      "minLevel": 12,
+      "maxLevel": 24
+    },
+    {
+      "species": "cobblemon:mightyena",
+      "bucket": "uncommon",
+      "weight": 5,
+      "insert": true,
+      "minLevel": 12,
+      "maxLevel": 24
+    }
+  ]
+}

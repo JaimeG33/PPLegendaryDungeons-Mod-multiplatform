@@ -1,0 +1,101 @@
+{
+  "id": "eld_example:desert",
+  "top_level_rolls": [
+    {
+      "result": "custom_no_map",
+      "weight": 40
+    },
+    {
+      "result": "custom_map",
+      "weight": 40
+    }
+  ],
+  "custom_no_map_profiles": [
+    {
+      "profile": "pp_legendarydungeons:wtraders_nomap/random_cheap",
+      "weight": 10
+    },
+    {
+      "profile": "pp_legendarydungeons:wtraders_nomap/random_nocheap",
+      "weight": 10
+    },
+    {
+      "profile": "pp_legendarydungeons:wtraders_nomap/chud_miner",
+      "weight": 60
+    },
+    {
+      "profile": "pp_legendarydungeons:wtraders_nomap/chud_farmer",
+      "weight": 10
+    },
+    {
+      "profile": "pp_legendarydungeons:wtraders_nomap/master_ball_collector",
+      "weight": 2
+    }
+  ],
+  "custom_map_profile_groups": [
+    {
+      "group": "single_target",
+      "weight": 48,
+      "profiles": [
+        {
+          "profile": "pp_legendarydungeons:wtraders_map/to_skypillar",
+          "weight": 10
+        },
+        {
+          "profile": "pp_legendarydungeons:wtraders_map/to_ancient_city",
+          "weight": 10
+        },
+        {
+          "profile": "pp_legendarydungeons:wtraders_map/to_trial_chambers",
+          "weight": 10
+        },
+        {
+          "profile": "pp_legendarydungeons:wtraders_map/to_fishing_boat",
+          "weight": 5
+        },
+        {
+          "profile": "pp_legendarydungeons:wtraders_map/to_shipwreck_cove",
+          "weight": 10
+        },
+        {
+          "profile": "pp_legendarydungeons:wtraders_map/mega_showdown/to_mega_site",
+          "weight": 10
+        },
+        {
+          "profile": "pp_legendarydungeons:wtraders_map/mega_showdown/to_wishing_weald",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "group": "random_misc",
+      "weight": 30,
+      "profiles": [
+        {
+          "profile": "pp_legendarydungeons:wtraders_map/random_misc_map_trader",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "group": "random_research_outpost",
+      "weight": 20,
+      "profiles": [
+        {
+          "profile": "pp_legendarydungeons:wtraders_map/random_research_outpost_map_trader",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "group": "random_dungeon",
+      "weight": 5,
+      "profiles": [
+        {
+          "profile": "pp_legendarydungeons:wtraders_map/random_dungeon_map_trader",
+          "weight": 10
+        }
+      ]
+    }
+  ]
+}

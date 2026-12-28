@@ -1,0 +1,33 @@
+{
+  "trigger": {
+    "type": "move",
+    "activation": "interact",
+    "move": "howl",
+    "radius": 6
+  },
+  "actions": [
+    {
+      "type": "spawn_influence",
+      "id": "eld_example:call_of_the_pack"
+    },
+    {
+      "type": "function",
+      "id": "eld_example:howl",
+      "executor": "triggering_player"
+    }
+  ],
+  "conditions": [
+    {
+      "type": "moon_phase",
+      "value": 0
+    },
+    {
+      "type": "time",
+      "value": "night"
+    }
+  ],
+  "cooldown": {
+    "unit": "days",
+    "value": 8
+  }
+}

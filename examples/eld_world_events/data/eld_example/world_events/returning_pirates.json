@@ -1,0 +1,22 @@
+{
+  "trigger": {
+    "type": "initialize",
+    "radius": 48
+  },
+  "actions": [
+    {
+      "type": "place_structure",
+      "id": "eld_example:returning_pirates"
+    }
+  ],
+  "cooldown": {
+    "unit": "days",
+    "value": 6
+  },
+  "on_completion": [
+    {
+      "type": "message",
+      "id": "event.pp_legendarydungeons.defeated"
+    }
+  ]
+}

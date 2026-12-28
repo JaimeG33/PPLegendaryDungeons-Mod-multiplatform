@@ -1,0 +1,33 @@
+{
+  "initialization": "place_template",
+  "placement_policy": "overwrite",
+  "slots": [
+    {
+      "offset": [
+        12,
+        -3,
+        -8
+      ],
+      "template": "minecraft:shipwreck/rightsideup_backhalf",
+      "encounter": "eld_example:crew"
+    },
+    {
+      "offset": [
+        -21,
+        -3,
+        -8
+      ],
+      "template": "minecraft:shipwreck/rightsideup_backhalf",
+      "encounter": "eld_example:crew"
+    },
+    {
+      "offset": [
+        -4,
+        -3,
+        16
+      ],
+      "template": "minecraft:shipwreck/rightsideup_backhalf",
+      "encounter": "eld_example:crew"
+    }
+  ]
+}

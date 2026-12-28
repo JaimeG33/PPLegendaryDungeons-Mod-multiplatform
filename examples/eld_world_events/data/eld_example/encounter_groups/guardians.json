@@ -1,0 +1,25 @@
+{
+  "assist": true,
+  "members": [
+    {
+      "type": "mob",
+      "profile": "eld_example:iron_guard",
+      "behavior": "pp_legendarydungeons:pirate",
+      "offset": [
+        3,
+        0,
+        0
+      ]
+    },
+    {
+      "type": "pokemon",
+      "profile": "eld_example:golurk",
+      "behavior": "pp_legendarydungeons:pirate",
+      "offset": [
+        -3,
+        0,
+        0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "biome": "minecraft:desert",
+  "automatic": true,
+  "weight": 10,
+  "mount": "copperajah",
+  "followersMin": 2,
+  "followersMax": 4,
+  "llamas": 2,
+  "stay": 2,
+  "max_map_traders": 1,
+  "follower_selection_table": "eld_example:desert",
+  "lead_selection_table": "pp_legendarydungeons:vanilla_wtrader_spawns",
+  "cargo_loot_table": "pp_legendarydungeons:caravans/copperajah_trader"
+}

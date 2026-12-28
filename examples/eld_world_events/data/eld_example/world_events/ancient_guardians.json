@@ -1,0 +1,16 @@
+{
+  "trigger": {
+    "type": "interact",
+    "radius": 8
+  },
+  "actions": [
+    {
+      "type": "spawn_encounter",
+      "id": "eld_example:guardians"
+    }
+  ],
+  "cooldown": {
+    "unit": "days",
+    "value": 3
+  }
+}

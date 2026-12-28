@@ -1,0 +1,17 @@
+{
+  "trigger": {
+    "type": "interact",
+    "radius": 8
+  },
+  "actions": [
+    {
+      "type": "spawn_caravan",
+      "id": "pp_legendarydungeons:caravan",
+      "profile": "eld_example:desert"
+    }
+  ],
+  "cooldown": {
+    "unit": "days",
+    "value": 8
+  }
+}
