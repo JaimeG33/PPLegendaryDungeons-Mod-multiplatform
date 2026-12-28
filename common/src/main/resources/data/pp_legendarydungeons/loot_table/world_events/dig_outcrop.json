@@ -1,0 +1,45 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:raw_iron",
+          "weight": 45
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:emerald",
+          "weight": 30
+        },
+        {
+          "type": "minecraft:item",
+          "name": "pp_legendarydungeons:common_geode",
+          "weight": 20
+        },
+        {
+          "type": "minecraft:item",
+          "name": "pp_legendarydungeons:rare_geode",
+          "weight": 5
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [
+        {
+          "condition": "minecraft:random_chance",
+          "chance": 0.05
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:loot_table",
+          "value": "pp_legendarydungeons:maps/random/find_random_dungeon"
+        }
+      ]
+    }
+  ]
+}

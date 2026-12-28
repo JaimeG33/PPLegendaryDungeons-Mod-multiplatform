@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "pp_legendarydungeons:dig_outcrop",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 18,
+    "separation": 8,
+    "salt": 83915571
+  }
+}

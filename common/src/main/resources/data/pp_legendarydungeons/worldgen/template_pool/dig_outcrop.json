@@ -1,0 +1,15 @@
+{
+  "name": "pp_legendarydungeons:dig_outcrop",
+  "fallback": "minecraft:empty",
+  "elements": [
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "cobblemon:habitats/rocky_outcrop5",
+        "processors": "pp_legendarydungeons:dig_outcrop",
+        "projection": "rigid"
+      }
+    }
+  ]
+}

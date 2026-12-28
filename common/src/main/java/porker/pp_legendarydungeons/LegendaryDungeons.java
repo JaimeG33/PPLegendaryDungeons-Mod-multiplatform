@@ -79,6 +79,7 @@ public final class LegendaryDungeons {
 
         WTraderJsonReloadRegistrar.register();
         CaravanTrader.register();
+        porker.pp_legendarydungeons.world_events.WorldEvents.register();
         PokemonChest.register();
         DungeonCombatCommands.register();
         EncounterDamage.register();

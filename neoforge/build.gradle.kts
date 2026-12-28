@@ -58,6 +58,9 @@ dependencies {
     modRuntimeOnly(
         "maven.modrinth:SszvX85I:${property("mega_showdown_neoforge_version_id")}"
     )
+    modRuntimeOnly(
+        "maven.modrinth:AlzhH9hU:${property("skeletal_armor_stands_neoforge_version_id")}"
+    )
     if (providers.gradleProperty("lootr_dev_enabled").orNull.toBoolean()) {
         val version = property("lootr_neoforge_version_id")
         val localJar = file("run/lootr-dev/$version.jar")

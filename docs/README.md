@@ -3,6 +3,8 @@
 This is the main documentation index for the Architectury-based Fabric and
 NeoForge project.
 
+[Repeatable world events and manual checks](development/WORLD_EVENTS.md)
+
 ## Build and output
 
 Run a full release build from the repository root:

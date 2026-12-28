@@ -1,0 +1,247 @@
+package porker.pp_legendarydungeons.world_events;
+
+import com.cobblemon.mod.common.entity.pokemon.PokemonEntity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.StructureTags;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.animal.horse.TraderLlama;
+import net.minecraft.world.entity.npc.WanderingTrader;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+import porker.pp_legendarydungeons.features.wtraders.CaravanTrader;
+import porker.pp_legendarydungeons.features.wtraders.json.*;
+import porker.pp_legendarydungeons.features.wtraders.natural.NaturalWanderingTraderService;
+import porker.pp_legendarydungeons.features.wtraders.runtime.WTraderProfileOfferFactory;
+import java.util.*;
+
+final class CaravanVisits {
+    private static final String ID = "pp_legendarydungeons:caravan";
+    private static final ResourceLocation TABLE = ResourceLocation.parse(ID);
+
+    static void update(ServerLevel level, EventData data, long now, boolean dawn) {
+        if (!data.root.contains("Visits")) data.root.put("Visits", new CompoundTag());
+        var visits = data.root.getCompound("Visits");
+        for (String key : List.copyOf(visits.getAllKeys())) {
+            var visit = visits.getCompound(key);
+            if (visit.contains("Members")) guide(level, data, visit, now);
+            // Missing UUIDs include dead members. Retire the visit after its cooldown.
+            // Remaining unloaded traders retain a native lifetime as a fallback.
+            if (now>=visit.getLong("Next") && visit.contains("Members")
+                    && visit.getCompound("Members").getAllKeys().stream()
+                    .noneMatch(id -> level.getEntity(UUID.fromString(id)) instanceof WanderingTrader t && t.isTrading()))
+                visit.remove("Members");
+            if (!visit.contains("Members") && now >= visit.getLong("Next")) {
+                visits.remove(key);
+                data.setDirty();
+            }
+        }
+        var d = WorldEvents.definitions.get(ID);
+        if (!dawn || d == null) return;
+        // Only inspect already loaded start chunks in the players' vicinity.
+        Set<Long> checked = new HashSet<>();
+        int range = d.radius() / 16 + 2;
+        for (var player : level.players()) {
+            if (player.isSpectator()) continue;
+            var center = player.chunkPosition();
+            for (int x = center.x - range; x <= center.x + range; x++)
+                for (int z = center.z - range; z <= center.z + range; z++) {
+                    if (!checked.add(net.minecraft.world.level.ChunkPos.asLong(x, z))) continue;
+                    var chunk = level.getChunkSource().getChunkNow(x,z);
+                    if (chunk == null) continue;
+                    for (var start : chunk.getAllStarts().values()) {
+                        if (!start.isValid() || !level.registryAccess().registryOrThrow(
+                                net.minecraft.core.registries.Registries.STRUCTURE).wrapAsHolder(start.getStructure())
+                                .is(StructureTags.VILLAGE)) continue;
+                        var first = start.getPieces().getFirst();
+                        if (first instanceof net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece piece
+                                && piece.getElement().toString().contains("/zombie/")) continue;
+                        var pos = first.getBoundingBox().getCenter();
+                        if (!level.hasChunkAt(pos) || !WorldEvents.near(level, pos, d.radius())) continue;
+                        var bounds = start.getBoundingBox();
+                        var site = data.site(ID, pos);
+                        site.putIntArray("Bounds", new int[]{bounds.minX(),bounds.minZ(),bounds.maxX(),bounds.maxZ()});
+                        attempt(level, data, pos, d, now, false);
+                    }
+                }
+        }
+    }
+
+    static boolean attempt(ServerLevel level, EventData data, BlockPos pos, WorldEvents.Definition d,
+                           long now, boolean force) {
+        if (!data.root.contains("Visits")) data.root.put("Visits", new CompoundTag());
+        var visits = data.root.getCompound("Visits");
+        for (var key : visits.getAllKeys()) {
+            var other = visits.getCompound(key);
+            if (BlockPos.of(other.getLong("Pos")).distSqr(pos) <= (double)d.spacing()*d.spacing()
+                    && (other.contains("Members") || !force && now < other.getLong("Next"))) return false;
+        }
+        var visit = new CompoundTag();
+        visit.putLong("Pos", pos.asLong());
+        visit.putLong("Next", now+1);
+        visits.put(Long.toString(pos.asLong()), visit);
+        data.setDirty();
+        if (!force && !WorldEvents.roll(level,d)) return false;
+        int[] bounds = data.site(ID,pos).getIntArray("Bounds");
+        int count = d.followersMin()+level.random.nextInt(d.followersMax()-d.followersMin()+1);
+        int first = level.random.nextInt(8);
+        for (int i=0; i<8; i++) {
+            double angle = (first+i)*Math.PI/4;
+            int x = pos.getX()+(int)Math.round(40*Math.cos(angle));
+            int z = pos.getZ()+(int)Math.round(40*Math.sin(angle));
+            if (bounds.length == 4) {
+                if (Math.abs(Math.cos(angle)) > 0.6) x = Math.cos(angle)<0 ? bounds[0]-6 : bounds[2]+6;
+                else z = Math.sin(angle)<0 ? bounds[1]-6 : bounds[3]+6;
+            }
+            BlockPos base = new BlockPos(x,pos.getY(),z);
+            if (!level.hasChunksAt(base.offset(-7,0,-7),base.offset(7,0,7))) continue;
+            List<BlockPos> spots = new ArrayList<>();
+            for (int n=-1; n<count+2; n++) {
+                double a = n*Math.PI/4;
+                var spot = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                        n<0 ? base : base.offset((int)Math.round(4*Math.cos(a)),0,(int)Math.round(4*Math.sin(a))));
+                if (!level.getFluidState(spot.below()).isEmpty() || !level.getBlockState(spot.below()).isSolid()
+                        || !level.getBlockState(spot).isAir() || !level.getBlockState(spot.above()).isAir()
+                        || !level.getWorldBorder().isWithinBounds(spot)
+                        || n>=0 && Math.abs(spot.getY()-spots.getFirst().getY())>2) break;
+                spots.add(spot);
+            }
+            if (spots.size()!=count+3) continue;
+            if (!spawn(level, spots, visit)) return false;
+            long end = now+d.stay();
+            for (String id : visit.getCompound("Members").getAllKeys()) {
+                if (level.getEntity(UUID.fromString(id)) instanceof WanderingTrader trader) {
+                    trader.setDespawnDelay((int)Math.min(Integer.MAX_VALUE, 24000L*(d.stay()+1L)));
+                    trader.addTag("pp_visit_end_"+end);
+                }
+            }
+            visit.putLong("End", end);
+            visit.putLong("Next", WorldEvents.next(level,d,end));
+            level.players().stream().filter(p -> pos.distToCenterSqr(p.position())<=d.radius()*d.radius())
+                    .forEach(p -> p.displayClientMessage(Component.translatable("event.pp_legendarydungeons.caravan"),true));
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean spawn(ServerLevel level, List<BlockPos> spots, CompoundTag visit) {
+        List<Entity> created = new ArrayList<>();
+        try {
+            var leader = EntityType.WANDERING_TRADER.spawn(level, spots.getFirst(), MobSpawnType.EVENT);
+            if (leader == null) return false;
+            created.add(leader);
+            leader.addTag(NaturalWanderingTraderService.COMMAND_CARAVAN);
+            // Trader llamas mirror this countdown minus one. The visit clock owns earlier departures.
+            leader.setDespawnDelay(48000);
+            var mount = CaravanTrader.attachEventMount(level,leader,spots.getFirst());
+            if (mount == null) return false;
+            created.add(mount);
+            Set<String> used = new HashSet<>();
+            boolean map = false;
+            for (int i=3;i<spots.size();i++) {
+                var trader = EntityType.WANDERING_TRADER.spawn(level,spots.get(i),MobSpawnType.EVENT);
+                if (trader == null) return false;
+                created.add(trader);
+                trader.setDespawnDelay(48000);
+                boolean pickMap = !map && WTraderJsonProfileSelector.pickTopLevelResult(level.random,TABLE)
+                        .orElse("").equals("custom_map");
+                boolean ready = false;
+                for (int retry=0; retry<10 && !ready; retry++) {
+                    var selected = pickMap && retry==0 ? WTraderJsonProfileSelector.pickMapProfile(level.random,TABLE)
+                            : WTraderJsonProfileSelector.pickNoMapProfile(level.random,TABLE);
+                    if (selected.isEmpty()) continue;
+                    var profile = selected.get();
+                    if (retry<8 && used.contains(profile.id)) continue;
+                    var offers = WTraderProfileOfferFactory.createOffers(level,trader,profile);
+                    if (offers.isEmpty() || offers.get().isEmpty()) continue;
+                    trader.getOffers().clear();
+                    trader.getOffers().addAll(offers.get());
+                    trader.addTag("pp_custom_trader");
+                    if (profile.displayName != null) trader.setCustomName(Component.literal(profile.displayName));
+                    used.add(profile.id);
+                    map |= "custom_map".equals(profile.traderType);
+                    ready = true;
+                }
+                if (!ready) return false;
+            }
+            for (int i=1;i<=2;i++) {
+                var llama = EntityType.TRADER_LLAMA.spawn(level,spots.get(i),MobSpawnType.EVENT);
+                if (llama == null) return false;
+                created.add(llama);
+            }
+            CompoundTag members = new CompoundTag();
+            for (Entity entity : created) {
+                if (entity instanceof TraderLlama llama) llama.setLeashedTo(mount,true);
+                members.putString(entity.getUUID().toString(),entity==leader?"lead":entity==mount?"mount":"extra");
+            }
+            visit.putUUID("Lead",leader.getUUID());
+            visit.putUUID("Mount",mount.getUUID());
+            visit.put("Members",members);
+            return true;
+        } finally {
+            if (!visit.contains("Members")) created.forEach(Entity::discard);
+        }
+    }
+
+    private static void guide(ServerLevel level, EventData data, CompoundTag visit, long now) {
+        var members = visit.getCompound("Members");
+        var leader = level.getEntity(visit.getUUID("Lead"));
+        var mount = level.getEntity(visit.getUUID("Mount"));
+        var pos = BlockPos.of(visit.getLong(visit.contains("Camp") ? "Camp" : "Pos"));
+        boolean expired = now>=visit.getLong("End");
+        if (expired && members.getAllKeys().stream().anyMatch(id ->
+                level.getEntity(UUID.fromString(id)) instanceof WanderingTrader t && t.isTrading())) return;
+        for (String id : List.copyOf(members.getAllKeys())) {
+            Entity entity = level.getEntity(UUID.fromString(id));
+            if (!(entity instanceof Mob mob)) continue;
+            if (mob instanceof PokemonEntity pokemon && (pokemon.getPokemon().isPlayerOwned()
+                    || !pokemon.getPokemon().getPersistentData().hasUUID("pp_legendarydungeons:trader_rider"))) {
+                members.remove(id);
+                data.setDirty();
+                continue;
+            }
+            if (expired) {
+                if (!(mob instanceof TraderLlama llama) || llama.getLeashHolder()==mount && mount!=null)
+                    mob.discard();
+                members.remove(id);
+                data.setDirty();
+                continue;
+            }
+            if (mob.isPassenger() || mob instanceof TraderLlama || mob instanceof WanderingTrader trader && trader.isTrading()) continue;
+            if (mob instanceof PokemonEntity pokemon && (pokemon.isBusy() || pokemon.isBattling() || pokemon.isSleeping()
+                    || pokemon.getBrain().hasMemoryValue(net.minecraft.world.entity.ai.memory.MemoryModuleType.AVOID_TARGET)
+                    || pokemon.getBrain().hasMemoryValue(net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET)))
+                continue;
+            if (mob == mount && (!(leader instanceof WanderingTrader t) || t.isTrading()
+                    || t.getVehicle()!=mount || mob.getTarget()!=null)) continue;
+            boolean follow = mob!=mount && mob!=leader && leader!=null;
+            if (!level.hasChunkAt(pos)) continue;
+            Vec3 target = follow ? leader.position() : Vec3.atBottomCenterOf(
+                    level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,pos));
+            if (mob.distanceToSqr(target)<=(follow?36:256) || !level.hasChunkAt(BlockPos.containing(target))) continue;
+            // Walk toward distant stops in short segments. Only try side paths after a blocked approach.
+            Vec3 delta = target.subtract(mob.position());
+            Vec3 waypoint = delta.length()>12 ? mob.position().add(delta.normalize().scale(12)) : target;
+            if (level.hasChunkAt(BlockPos.containing(waypoint)) &&
+                    mob.getNavigation().moveTo(waypoint.x,waypoint.y,waypoint.z,1.05)) continue;
+            if (mob!=mount) continue;
+            int misses = visit.getInt("Misses")+1;
+            visit.putInt("Misses",misses);
+            data.setDirty();
+            if (misses>=30) {
+                visit.putLong("Camp",mob.blockPosition().asLong());
+                visit.remove("Misses");
+                continue;
+            }
+            var side = BlockPos.containing(waypoint).offset(level.random.nextInt(11)-5,0,level.random.nextInt(11)-5);
+            if (level.hasChunkAt(side)) {
+                var alternate = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,side);
+                mob.getNavigation().moveTo(alternate.getX()+0.5,alternate.getY(),alternate.getZ()+0.5,1);
+            }
+        }
+        if (members.isEmpty()) visit.remove("Members");
+    }
+}

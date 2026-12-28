@@ -48,6 +48,7 @@ public final class ServerTickScheduler {
          * entities explicitly registered with the dungeon encounter managers.
          */
         Currents.tick(server);
+        porker.pp_legendarydungeons.world_events.WorldEvents.tick(server, tickCount);
         EntityLegendarySummonTicker.tick(server, tickCount);
         FeatureTicker.tick(server, tickCount);
         DungeonPokemonManager.tick(server, tickCount);

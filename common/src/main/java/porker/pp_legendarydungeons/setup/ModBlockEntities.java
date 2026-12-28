@@ -5,6 +5,7 @@ import porker.pp_legendarydungeons.tidal.TidalCrystal;
 import dev.architectury.registry.registries.DeferredRegister;
 import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.core.registries.Registries;
+import porker.pp_legendarydungeons.world_events.EventBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import porker.pp_legendarydungeons.moves.MoveController;
 import porker.pp_legendarydungeons.LegendaryDungeons;
@@ -61,6 +62,10 @@ public final class ModBlockEntities {
                             )
                             .build(null)
             );
+
+    public static final RegistrySupplier<BlockEntityType<EventBlock.Anchor>> EVENT =
+            BLOCK_ENTITY_TYPES.register("world_event_controller", () -> BlockEntityType.Builder
+                    .of(EventBlock.Anchor::new, ModBlocks.DIG_SITE.get(), ModBlocks.POST.get(), ModBlocks.EVENT.get()).build(null));
 
     public static final RegistrySupplier<BlockEntityType<MoveController>> MOVE_CONTROLLER =
             BLOCK_ENTITY_TYPES.register("move_controller", () -> BlockEntityType.Builder

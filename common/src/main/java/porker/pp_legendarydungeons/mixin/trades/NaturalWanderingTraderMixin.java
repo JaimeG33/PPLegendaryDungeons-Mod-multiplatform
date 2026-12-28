@@ -16,6 +16,22 @@ import porker.pp_legendarydungeons.features.wtraders.natural.NaturalWanderingTra
  */
 @Mixin(WanderingTrader.class)
 public abstract class NaturalWanderingTraderMixin {
+    @Inject(method = "aiStep", at = @At("HEAD"))
+    private void ppLegendaryDungeons$expireVisit(CallbackInfo callback) {
+        WanderingTrader trader = (WanderingTrader)(Object)this;
+        if (!(trader.level() instanceof net.minecraft.server.level.ServerLevel level)
+                || trader.isTrading() || trader.tickCount % 20 != 0) return;
+        for (String tag : trader.getTags()) {
+            if (!tag.startsWith("pp_visit_end_")) continue;
+            try {
+                long end = Long.parseLong(tag.substring("pp_visit_end_".length()));
+                if (level.getServer().overworld().getDayTime()/24000L >= end) trader.setDespawnDelay(1);
+            } catch (NumberFormatException ignored) {
+                // Unrelated command-authored tag.
+            }
+        }
+    }
+
     @Inject(
             method = "updateTrades",
             at = @At("TAIL")

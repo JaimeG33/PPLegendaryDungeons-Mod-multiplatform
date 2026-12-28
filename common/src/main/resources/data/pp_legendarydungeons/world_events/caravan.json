@@ -1,0 +1,11 @@
+{
+  "trigger": "caravan",
+  "radius": 96,
+  "chance": 0.1,
+  "minSkip": 5,
+  "maxSkip": 10,
+  "stay": 2,
+  "followersMin": 1,
+  "followersMax": 4,
+  "spacing": 128
+}

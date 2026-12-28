@@ -1,0 +1,15 @@
+{
+	"name": "pp_legendarydungeons:dungeon/crystal_caves/details/small/4by4/crystal_chunk",
+	"fallback": "minecraft:empty",
+	"elements": [
+		{
+			"weight": 1,
+			"element": {
+				"element_type": "minecraft:single_pool_element",
+				"projection": "rigid",
+				"location": "pp_legendarydungeons:dungeon/specific/crystal_caves/details/arp/royal_rubble_pile",
+				"processors": "minecraft:empty"
+			}
+		}
+	]
+}

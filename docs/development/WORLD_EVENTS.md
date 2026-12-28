@@ -1,0 +1,80 @@
+# Repeatable world events
+
+Development version for Fabric and NeoForge. Use a disposable world for placement and raid checks.
+
+## Dig at a Rocky Outcrop
+
+The structure pool references Cobblemon 1.8.4’s `cobblemon:habitats/rocky_outcrop5`. Only the ELD variant changes the single exposed azalea into a dusty coarse-dirt Dig site. Its processor keeps one habitat block and converts the other four to dripstone. The original habitat feature and Crystal Caves pools are unchanged. The new variant uses a separate random-spread structure set with 18-chunk spacing and 8-chunk separation in plains, meadows, windswept hills, windswept gravelly hills, savannas and stony peaks.
+
+In a new area of a test world, try the following commands. Placing a structure can overwrite terrain. For a quick interaction check, use just the last command over a flat surface.
+
+```mcfunction
+/place structure pp_legendarydungeons:dig_outcrop
+/eld event list ~ ~ ~
+/setblock ~3 ~ ~ pp_legendarydungeons:dig_site
+```
+
+1. Bring your own healthy idle Pokémon within four blocks of the dust with Dig equipped. Keep a clear sightline and stay near your Pokémon. Walk-in and send-out use a one-second check. No battle move is needed.
+2. Expect one roll for raw iron, emerald, common geode or rare geode with weights 45, 30, 20 and 5. A separate 5% bonus roll uses `pp_legendarydungeons:maps/random/find_random_dungeon`. That table calls `prepare_map` and the dungeon branch creates an uncharted item. Keep that path when editing the pool.
+3. Stay nearby, reload and rejoin. Check that rewards do not repeat. Advance five days, leave the radius for at least a second, then re-enter. Check a Pokémon without Dig, a busy Pokémon and two players arriving together.
+4. To check the map deterministically, override the bonus chance to 1 in a test datapack, run `/reload`, then use `/eld event trigger X Y Z` on the site. Check the uncharted map and its existing charting workflow. Restore the normal chance afterward.
+
+## Caravans
+
+Craft a post with three oak planks across the top, lead, emerald and bell across the middle, and an oak fence in the bottom center. For an operator test, place it on open ground.
+
+```mcfunction
+/give @s pp_legendarydungeons:caravan_post
+/eld event inspect X Y Z
+/eld event trigger X Y Z
+```
+
+Replace X Y Z with the block coordinates. Look about 40 blocks out for the group. Test both the post and an existing vanilla village. The village destination comes from the loaded start piece at dawn. No building is added. The village check runs first. Stops within 128 blocks of an attempt share that roll and any subsequent cooldown. A blocked attempt consumes the dawn.
+
+* Check a mounted trader, two llamas and one to four custom followers, with at most one map-bearing follower. Compare with an ordinary `/eld summon caravan`.
+* Check movement toward the destination, trading, obstructed approaches and a restart. Kill the lead separately and make sure the wild mount is still available after the group leaves.
+* Use `/time add 1d` to cross each dawn. Arrival has a 10% chance with a player within 96 blocks. Departure is two dawns later. A day 20 arrival leaving on day 22 with six skipped dawns next rolls on day 29. A backward clock change cannot replay dawns. Jumping forward skips intermediate rolls.
+* Temporarily set chance to 1 in the test pack for repeatable dawn checks. Verify that visiting later on a missed day does not roll.
+
+## Operator pirate prototype
+
+**Use an empty ocean in a disposable world.** The three possible footprints extend east, west and south. Later arrivals and restoration clear ordinary blocks, including player builds, inside a reserved 9 × 9 × 16 volume. An extra row above is checked for clearance. Preview prints bounding boxes. Filled or unopened loot chests, unknown block entities, unbreakable blocks and players block placement.
+
+Place the controller in the first air block above deep open water, normally Y 63. Leave at least three full layers of water below the planned ships. Clear kelp and other obstructions. Use a difficulty above Peaceful.
+
+```mcfunction
+/setblock ~ 63 ~ pp_legendarydungeons:world_event_controller
+/eld event preview ~ 63 ~
+/eld event trigger ~ 63 ~
+/eld event inspect ~ 63 ~
+```
+
+Keep the same X and Z or substitute absolute coordinates. The first trigger reserves the east slot and at least one extra slot. It saves a sanitized palette from the vanilla upright back half. The fixture currently requires a 9 × 9 × 16 template and uses fixed north-facing slots.
+
+1. Confirm three armed pillagers. Unload their chunks and restart before killing the last one. Only deaths of registered members count.
+2. Check the local defeat message and retained wreck. After 5–10 skipped dawns, each eligible dawn rolls 25%. Trigger manually to bypass the wait and check rotation between extra slots.
+3. Alter the original wreck after defeating the crew. Use `/eld event restore X Y Z confirm` to rebuild blocks without the crew or original inventory. Test a filled chest and a blocked slot separately.
+4. Inspect suspended encounters before using `/eld event reset X Y Z confirm`. Reset forgets missing crew, including unloaded survivors. Account for them first. It cannot undo block changes.
+
+## Authoring
+
+Place JSON under `data/<namespace>/world_events/` and use `/reload`. An operator can set a controller’s `Definition` string with `/data merge block X Y Z {Definition:"example:my_event"}`. Saved state is scoped by dimension, definition and position. Removing a definition pauses new activations. Use a new ID for incompatible changes.
+
+The bundled definitions demonstrate `move`, `caravan` and `raid`. Caravan and raid use dedicated lifecycle handlers. Generic `daily`, `move` and `defeat` definitions accept a positive cooldown in days and a loot ID or ordered actions. Probability defaults to 1. Moon is optional, with values 0–7. A defeat target is a Minecraft entity type or Cobblemon species ID. Defeat callbacks require a world entity.
+
+```json
+{
+  "trigger": "defeat",
+  "target": "minecraft:pillager",
+  "radius": 16,
+  "cooldown": 2,
+  "actions": [
+    {"type": "loot", "id": "pp_legendarydungeons:world_events/dig_outcrop", "y": 1},
+    {"type": "message", "id": "event.pp_legendarydungeons.defeated"}
+  ]
+}
+```
+
+Action offsets use world axes. A `pokemon` action uses a spawn profile ID. A `mob` action uses a supported dungeon mob ID and a `behavior` combat profile. An `excavate` action must stand alone and point to an existing configured move controller. The controller owns its delayed excavation and spent state. The repeatable outcrop leaves its terrain intact.
+
+Operator commands require permission level 2. List searches nearby loaded physical anchors. Inspect reports stored state, preview reports radius and raid bounds, and trigger bypasses ordinary timing. A forced trigger can grant loot again. Avoid repeated resets or forced placement on live servers.

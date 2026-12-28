@@ -1,4 +1,9 @@
 {
+  "block.pp_legendarydungeons.caravan_post": "Caravan Post",
+  "block.pp_legendarydungeons.dig_site": "Rocky Dig Site",
+  "block.pp_legendarydungeons.world_event_controller": "World Event Controller",
+  "event.pp_legendarydungeons.caravan": "A merchant caravan is approaching!",
+  "event.pp_legendarydungeons.defeated": "The pirates have been defeated. Maybe they'll return another day.",
   "item.pp_legendarydungeons.poke_caravan_saddle": "Poké Caravan Saddle",
   "item.pp_legendarydungeons.poke_caravan_saddle.color": "Color: %s",
   "pp_legendarydungeons.saddle.open": "Access Inventory",

@@ -1,0 +1,26 @@
+{
+  "trigger": "raid",
+  "radius": 96,
+  "chance": 0.25,
+  "minSkip": 5,
+  "maxSkip": 10,
+  "template": "minecraft:shipwreck/rightsideup_backhalf",
+  "behavior": "pp_legendarydungeons:pirate",
+  "crew": [
+    {
+      "x": 2,
+      "y": 5,
+      "z": 5
+    },
+    {
+      "x": 6,
+      "y": 5,
+      "z": 5
+    },
+    {
+      "x": 4,
+      "y": 8,
+      "z": 10
+    }
+  ]
+}

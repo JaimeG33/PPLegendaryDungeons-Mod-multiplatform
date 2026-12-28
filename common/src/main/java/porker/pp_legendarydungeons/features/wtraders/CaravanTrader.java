@@ -257,6 +257,11 @@ public final class CaravanTrader {
         return 1;
     }
 
+    public static PokemonEntity attachEventMount(ServerLevel level, WanderingTrader trader, BlockPos origin) {
+        var type = CaravanBiomeSelector.select(level.getBiome(origin), level.random);
+        return attach(level, trader, type, Vec3.atBottomCenterOf(origin));
+    }
+
     private static int failed(CommandSourceStack source) {
         source.sendFailure(Component.literal("Could not summon caravan. Check the mount data and use open, dry ground."));
         return 0;

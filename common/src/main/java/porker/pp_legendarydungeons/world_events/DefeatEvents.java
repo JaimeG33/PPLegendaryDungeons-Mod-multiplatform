@@ -1,0 +1,59 @@
+package porker.pp_legendarydungeons.world_events;
+
+import com.cobblemon.mod.common.api.Priority;
+import com.cobblemon.mod.common.api.events.CobblemonEvents;
+import com.cobblemon.mod.common.entity.pokemon.PokemonEntity;
+import dev.architectury.event.EventResult;
+import dev.architectury.event.events.common.EntityEvent;
+import kotlin.Unit;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.TickTask;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
+import java.util.List;
+
+final class DefeatEvents {
+    static void register() {
+        EntityEvent.LIVING_DEATH.register((victim, source) -> {
+            enqueue(victim, false);
+            return EventResult.pass();
+        });
+        CobblemonEvents.POKEMON_FAINTED.subscribe(Priority.NORMAL, event -> {
+            enqueue(event.getPokemon().getEntity(), true);
+            return Unit.INSTANCE;
+        });
+        CobblemonEvents.BATTLE_FAINTED.subscribe(Priority.NORMAL, event -> {
+            enqueue(event.getKilled().getEffectedPokemon().getEntity(), true);
+            return Unit.INSTANCE;
+        });
+    }
+
+    private static void enqueue(LivingEntity victim, boolean faint) {
+        if (victim == null || !(victim.level() instanceof ServerLevel level)) return;
+        var point = victim.position();
+        var server = level.getServer();
+        server.tell(new TickTask(server.getTickCount()+1, () -> {
+            if (faint ? !(victim instanceof PokemonEntity p && p.getPokemon().isFainted())
+                    : !victim.isDeadOrDying()) return;
+            String target = victim instanceof PokemonEntity pokemon
+                    ? pokemon.getPokemon().getSpecies().getResourceIdentifier().toString()
+                    : BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType()).toString();
+            for (var anchor : List.copyOf(WorldEvents.loaded)) {
+                if (anchor.isRemoved() || anchor.getLevel()!=level) continue;
+                var d = WorldEvents.definitions.get(anchor.id());
+                if (d==null || !d.trigger().equals("defeat") || !target.equals(d.target())) continue;
+                var pos = anchor.getBlockPos();
+                if (pos.distToCenterSqr(point)>d.radius()*d.radius()) continue;
+                var data = EventData.get(level);
+                var state = data.site(anchor.id(),pos);
+                long now = WorldEvents.day(level);
+                if (now<state.getLong("Next") || state.hasUUID("Last") && state.getUUID("Last").equals(victim.getUUID())
+                        && level.getGameTime()-state.getLong("LastTick")<40) continue;
+                state.putUUID("Last",victim.getUUID());
+                state.putLong("LastTick",level.getGameTime());
+                data.setDirty();
+                if (WorldEvents.roll(level,d)) WorldEvents.activate(level,data,state,pos,d,now);
+            }
+        }));
+    }
+}

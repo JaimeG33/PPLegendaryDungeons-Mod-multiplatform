@@ -5,6 +5,7 @@ import dev.architectury.registry.registries.RegistrySupplier;
 import java.util.List;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import porker.pp_legendarydungeons.world_events.EventBlock;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -170,6 +171,17 @@ public final class ModBlocks {
 
     public static final RegistrySupplier<BlockItem> SUSPICIOUS_STONE_ITEM =
             ITEMS.register("suspicious_stone", () -> new BlockItem(SUSPICIOUS_STONE.get(), new Item.Properties()));
+
+    public static final RegistrySupplier<EventBlock> DIG_SITE = BLOCKS.register("dig_site", () ->
+            new EventBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.COARSE_DIRT).noLootTable()));
+    public static final RegistrySupplier<EventBlock> POST = BLOCKS.register("caravan_post", () ->
+            new EventBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.OAK_PLANKS).noOcclusion()));
+    public static final RegistrySupplier<EventBlock> EVENT = BLOCKS.register("world_event_controller", () ->
+            new EventBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BEDROCK).noLootTable()));
+    public static final RegistrySupplier<BlockItem> POST_ITEM = ITEMS.register("caravan_post", () ->
+            new BlockItem(POST.get(), new Item.Properties()));
+    public static final RegistrySupplier<BlockItem> EVENT_ITEM = ITEMS.register("world_event_controller", () ->
+            new BlockItem(EVENT.get(), new Item.Properties()));
 
     public static final RegistrySupplier<MoveControllerBlock> MOVE_CONTROLLER =
             BLOCKS.register("move_controller", () -> new MoveControllerBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.BEDROCK).noLootTable()));

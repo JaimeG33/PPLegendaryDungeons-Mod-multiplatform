@@ -47,6 +47,9 @@ dependencies {
 
     // Development convenience only; not bundled into the published mod.
     modRuntimeOnly("maven.modrinth:modmenu:11.0.3")
+    modRuntimeOnly(
+        "maven.modrinth:AlzhH9hU:${property("skeletal_armor_stands_fabric_version_id")}"
+    )
     val lootr = providers.gradleProperty("lootr_dev_enabled").orNull.toBoolean()
     val fightOrFlight = providers.gradleProperty("fight_or_flight_dev_enabled").orNull.toBoolean()
     if (lootr) {

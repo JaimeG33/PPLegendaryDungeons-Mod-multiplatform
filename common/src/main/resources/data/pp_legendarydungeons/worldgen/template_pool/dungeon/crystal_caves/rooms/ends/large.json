@@ -19,6 +19,24 @@
 				"location": "pp_legendarydungeons:dungeon/specific/crystal_caves/rooms/ends/strip_mine_start",
 				"processors": "minecraft:empty"
 			}
+		},
+		{
+			"weight": 5,
+			"element": {
+				"element_type": "minecraft:single_pool_element",
+				"projection": "rigid",
+				"location": "pp_legendarydungeons:dungeon/specific/crystal_caves/rooms/ends/large/crystal_river_1",
+				"processors": "minecraft:empty"
+			}
+		},
+		{
+			"weight": 5,
+			"element": {
+				"element_type": "minecraft:single_pool_element",
+				"projection": "rigid",
+				"location": "pp_legendarydungeons:dungeon/specific/crystal_caves/rooms/ends/large/dripstone_cave1",
+				"processors": "minecraft:empty"
+			}
 		}
 	]
 }

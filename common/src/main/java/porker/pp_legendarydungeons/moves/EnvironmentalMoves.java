@@ -58,6 +58,14 @@ public final class EnvironmentalMoves {
         });
     }
 
+    public static boolean matchesSite(PokemonEntity pokemon, ServerLevel level, BlockPos marker, String move, int radius) {
+        ServerPlayer owner = pokemon.getPokemon().getOwnerPlayer();
+        return eligible(owner, pokemon) && owner.distanceToSqr(pokemon) <= 256
+                && marker.distToCenterSqr(pokemon.position()) <= radius * radius && equipped(pokemon).contains(move)
+                && level.clip(new ClipContext(pokemon.getEyePosition(), marker.getCenter(),
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, pokemon)).getType() == HitResult.Type.MISS;
+    }
+
     private static boolean eligible(ServerPlayer owner, PokemonEntity pokemon) {
         return owner != null && owner.isAlive() && !owner.isSpectator()
                 && pokemon.level() == owner.level() && pokemon.isAlive() && !pokemon.isRemoved()
@@ -224,6 +232,19 @@ public final class EnvironmentalMoves {
         player.displayClientMessage(Component.translatable("move.pp_legendarydungeons.start",
                 match.pokemon().getDisplayName(), moveName(match.move())), true);
         level.playSound(null, origin, SoundEvents.GRAVEL_BREAK, SoundSource.BLOCKS, 1, 0.75f);
+    }
+
+    /** Explicit datapack action. Reuse the same frozen targets, conflicts and scheduled completion. */
+    public static boolean startExcavation(ServerLevel level, BlockPos origin) {
+        if (!(level.getBlockEntity(origin) instanceof MoveController controller)
+                || controller.active() || controller.spent() || !controller.configured()
+                || !"excavate".equals(controller.action())) return false;
+        var area = controller.bounds();
+        var controllers = nearby(level, area, DigBox.REACH, true);
+        if (!controllers.contains(controller) || !controller.begin(level, area)) return false;
+        if (!conflict(controller, area, controllers, controller.targets())) return true;
+        controller.reset();
+        return false;
     }
 
     static void finish(ServerLevel level, MoveController controller) {

@@ -1,0 +1,8 @@
+{
+  "trigger": "move",
+  "move": "dig",
+  "radius": 4,
+  "cooldown": 5,
+  "loot": "pp_legendarydungeons:world_events/dig_outcrop",
+  "chance": 1
+}
