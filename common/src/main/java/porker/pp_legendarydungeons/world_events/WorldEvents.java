@@ -60,6 +60,7 @@ public final class WorldEvents extends SimpleJsonResourceReloadListener {
                                    ProfilerFiller profiler) {
         definitions.clear();
         EventInfluences.cache.clear();
+        EventWheel.invalidate();
         AddonEvents.reload(manager);
         resources.forEach((id, json) -> {
             try {
@@ -102,7 +103,11 @@ public final class WorldEvents extends SimpleJsonResourceReloadListener {
     }
 
     public static void tick(MinecraftServer server, long tick) {
-        loaded.removeIf(EventSite::isRemoved);
+        if (tick%10==0) loaded.removeIf(site->{
+            if (!site.isRemoved()) return false;
+            if (site.getLevel() instanceof ServerLevel serverLevel) NearbySites.changed(serverLevel);
+            return true;
+        });
         for (ServerLevel level : server.getAllLevels()) {
             EventData data = EventData.get(level);
             long now = day(level);
@@ -112,13 +117,8 @@ public final class WorldEvents extends SimpleJsonResourceReloadListener {
                 data.root.putLong("Day", now);
                 data.setDirty();
             }
-            if (!AddonEvents.events.isEmpty() && (dawn || tick%20==0 || AddonEvents.fast)) for (var anchor : List.copyOf(loaded)) {
-                if (anchor.getLevel()!=level || anchor.isRemoved()) continue;
-                var spec = AddonEvents.events.get(anchor.id());
-                if (spec!=null && (dawn || tick%20==0 || spec.trigger().type().equals("interval")
-                        || spec.after_completion()!=null && spec.after_completion().stream().anyMatch(f -> "ticks".equals(f.schedule().unit()))))
-                    AddonEvents.evaluate(anchor,spec,null,dawn,false);
-            }
+            boolean full=dawn || tick%20==0;
+            if (!AddonEvents.events.isEmpty() && (full || AddonEvents.fast)) NearbySites.tick(level,dawn,full);
             if (tick%10==0) EventWheel.refresh(level);
             if (!dawn && tick % 20 != 0) continue;
             try {
@@ -234,6 +234,7 @@ public final class WorldEvents extends SimpleJsonResourceReloadListener {
         }
         state.putBoolean("Suspended",true);
         data.setDirty();
+        boolean applied=false;
         try {
             for (var a : actions) {
                 if (a.effect()) continue;
@@ -242,6 +243,7 @@ public final class WorldEvents extends SimpleJsonResourceReloadListener {
                 switch (a.type) {
                     case "excavate" -> {
                         if (!EnvironmentalMoves.startExcavation(level,at)) {
+                            if (applied) throw new IllegalStateException("Excavation blocked after an earlier action");
                             state.remove("Suspended");
                             return false;
                         }
@@ -249,6 +251,16 @@ public final class WorldEvents extends SimpleJsonResourceReloadListener {
                     case "function" -> {
                         var functions=level.getServer().getFunctions();
                         var source=level.getServer().createCommandSourceStack().withLevel(level);
+                        if ("contributors".equals(a.executor)) {
+                            var function=functions.get(ResourceLocation.parse(a.id)).orElseThrow();
+                            var credit=state.getCompound("Contributors");
+                            for (var recipient:List.copyOf(level.players())) {
+                                if (credit.getBoolean(recipient.getUUID().toString()))
+                                    functions.execute(function,source.withEntity(recipient).withPosition(point)
+                                            .withPermission(2).withSuppressedOutput());
+                            }
+                            break;
+                        }
                         if ("triggering_player".equals(a.executor)) source=source.withEntity(Objects.requireNonNull(player));
                         if ("pokemon".equals(a.executor)) source=source.withEntity(Objects.requireNonNull(pokemon));
                         functions.execute(functions.get(ResourceLocation.parse(a.id)).orElseThrow(),
@@ -298,6 +310,7 @@ public final class WorldEvents extends SimpleJsonResourceReloadListener {
                     }
                     default -> throw new IllegalArgumentException("Unknown action "+a.type);
                 }
+                applied=true;
             }
             // Emit feedback only once the placement or encounter has succeeded.
             for (var a : actions) if (a.effect()) EventEffects.play(level,pos,player,d.radius,a);
@@ -306,6 +319,10 @@ public final class WorldEvents extends SimpleJsonResourceReloadListener {
             if (d.trigger.equals("move")) level.levelEvent(2001,pos,Block.getId(level.getBlockState(pos)));
             return true;
         } catch (EventGroups.Deferred blocked) {
+            if (applied) {
+                LegendaryDungeons.LOGGER.warn("Suspended partially applied event at {} to prevent duplicate actions",pos);
+                return false;
+            }
             state.remove("Suspended");
             state.putLong("Due",level.getGameTime()+100);
             return false;

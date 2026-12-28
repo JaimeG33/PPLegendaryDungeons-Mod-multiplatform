@@ -28,12 +28,59 @@ public final class EventGroups {
         return Objects.requireNonNull(AddonEvents.JSON.fromJson(AddonEvents.profiles.get(path),type),path);
     }
 
+    private static BlockPos feet(BlockPos origin,Member member,Rotation rotation,Mirror mirror) {
+        var offset=member.offset;
+        if (offset==null || offset.length!=3) throw new IllegalArgumentException("Invalid encounter offset");
+        return origin.offset(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate
+                .transform(new BlockPos(offset[0],offset[1],offset[2]),mirror,rotation,BlockPos.ZERO));
+    }
+
+    // Resolve the whole roster before changing terrain or creating the first entity.
+    private static Group plan(ServerLevel level,BlockPos origin,String id,Rotation rotation,Mirror mirror,boolean checkAir) {
+        var group=read("encounter_groups/"+id,Group.class);
+        int required=0;
+        for (var member:group.members) {
+            var at=feet(origin,member,rotation,mirror);
+            if (!level.getWorldBorder().isWithinBounds(at) || level.isOutsideBuildHeight(at))
+                throw new IllegalArgumentException("Invalid encounter position "+at);
+            if (!level.hasChunkAt(at) || checkAir && !level.getBlockState(at).isAir()) throw new Deferred();
+            if (!Boolean.FALSE.equals(member.required)) required++;
+            boolean pokemon="pokemon".equals(member.type);
+            if (member.behavior!=null) DungeonCombatSpawns.enrollment(level,at,
+                    ResourceLocation.parse(member.behavior),"",false,pokemon);
+            if (pokemon) {
+                var profile=porker.pp_legendarydungeons.features.dungeon_pokemon.DungeonPokemonProfileRegistry
+                        .get(ResourceLocation.parse(member.profile)).orElseThrow();
+                porker.pp_legendarydungeons.pokemon.spawn.PokemonSpawnProfileRegistry
+                        .get(ResourceLocation.parse(profile.spawn_profile)).orElseThrow();
+            } else {
+                var profile=read("event_mob_profiles/"+member.profile,MobProfile.class);
+                var type=ResourceLocation.parse(profile.entity);
+                BuiltInRegistries.ENTITY_TYPE.getOptional(type).orElseThrow();
+                if (member.behavior!=null && !DungeonCombatSpawns.MOB_TYPES.containsKey(type))
+                    throw new IllegalArgumentException("Unsupported dungeon mob "+type);
+                if (profile.attributes!=null) for (var key:profile.attributes.keySet())
+                    BuiltInRegistries.ATTRIBUTE.getHolder(ResourceLocation.parse(key)).orElseThrow();
+                if (profile.effects!=null) for (var buff:profile.effects)
+                    BuiltInRegistries.MOB_EFFECT.getHolder(ResourceLocation.parse(buff.id)).orElseThrow();
+                if (profile.equipment!=null) profile.equipment.forEach((slot,item)->{
+                    EquipmentSlot.valueOf(slot.toUpperCase(Locale.ROOT));
+                    BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(item)).orElseThrow();
+                });
+                if (profile.drop_chances!=null) for (var slot:profile.drop_chances.keySet())
+                    EquipmentSlot.valueOf(slot.toUpperCase(Locale.ROOT));
+            }
+        }
+        if (required==0 || group.defeats>required) throw new IllegalArgumentException("Invalid required members");
+        return group;
+    }
+
     static void spawn(ServerLevel level,BlockPos pos,String id,CompoundTag state) {
         spawn(level,pos,id,state,Rotation.NONE,Mirror.NONE);
     }
 
     static void spawn(ServerLevel level,BlockPos pos,String id,CompoundTag state,Rotation rotation,Mirror mirror) {
-        var group=read("encounter_groups/"+id,Group.class);
+        var group=plan(level,pos,id,rotation,mirror,true);
         if (state.contains("Encounter")) throw new IllegalStateException("Encounter already active");
         String key="Group/"+UUID.randomUUID();
         var data=EventData.get(level);
@@ -43,12 +90,7 @@ public final class EventGroups {
         boolean complete=false;
         try {
             for (var m:group.members) {
-                var offset=new BlockPos(m.offset[0],m.offset[1],m.offset[2]);
-                var feet=pos.offset(net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate
-                        .transform(offset,mirror,rotation,BlockPos.ZERO));
-                if (!level.hasChunkAt(feet) || !level.getWorldBorder().isWithinBounds(feet)
-                        || level.isOutsideBuildHeight(feet) || !level.getBlockState(feet).isAir())
-                    throw new IllegalArgumentException("Blocked encounter position "+feet);
+                var feet=feet(pos,m,rotation,mirror);
                 boolean pokemon="pokemon".equals(m.type);
                 String team=DungeonRuleManager.findInstanceAt(level,feet).isPresent() ? "" : key.substring(6);
                 var role=m.behavior==null ? null : DungeonCombatSpawns.enrollment(level,feet,
@@ -98,8 +140,7 @@ public final class EventGroups {
                     entity.addTag("eld_team_"+key.substring(6));
                 }
                 if (!Boolean.FALSE.equals(m.required)) {
-                    UUID uuid=entity instanceof PokemonEntity p ? p.getPokemon().getUuid() : entity.getUUID();
-                    members.putBoolean(uuid.toString(),m.capture);
+                    members.putBoolean(memberId(entity).toString(),m.capture);
                 }
             }
             if (members.isEmpty() || group.defeats>members.size()) throw new IllegalArgumentException("Invalid required members");
@@ -116,13 +157,22 @@ public final class EventGroups {
         }
     }
 
+    // Keep the PokemonEntity local out of the spawn loop. Architectury merges
+    // reused local slots before NeoForge applies Cobblemon's access transformers.
+    static UUID memberId(LivingEntity entity) {
+        if (entity instanceof PokemonEntity pokemon) return pokemon.getPokemon().getUuid();
+        return entity.getUUID();
+    }
+
     public static void credit(ServerLevel level,LivingEntity victim,UUID player) {
         var data=EventData.get(level);
-        var id=victim instanceof PokemonEntity p ? p.getPokemon().getUuid() : victim.getUUID();
-        String key=data.root.getString("Member/"+id);
+        String key=data.root.getString("Member/"+memberId(victim));
         if (key.isEmpty()) return;
-        data.root.getCompound(key).getCompound("Credit").putBoolean(player.toString(),true);
-        data.setDirty();
+        var credit=data.root.getCompound(key).getCompound("Credit");
+        if (!credit.getBoolean(player.toString())) {
+            credit.putBoolean(player.toString(),true);
+            data.setDirty();
+        }
     }
 
     static void battleVictory(ServerLevel level,UUID target,UUID player) {
@@ -136,12 +186,17 @@ public final class EventGroups {
     }
 
     static void defeat(ServerLevel level,UUID id,boolean capture) {
+        defeat(level,id,capture,null);
+    }
+
+    static void defeat(ServerLevel level,UUID id,boolean capture,UUID participant) {
         var data=EventData.get(level);
         String key=data.root.getString("Member/"+id);
         if (key.isEmpty()) return;
         var record=data.root.getCompound(key);
         var members=record.getCompound("Members");
         if (capture && !members.getBoolean(id.toString())) return;
+        if (participant!=null) record.getCompound("Credit").putBoolean(participant.toString(),true);
         data.root.putString("Fainted/"+id,key);
         var finished=record.getCompound("Finished");
         finished.putBoolean(id.toString(),true);
@@ -157,7 +212,8 @@ public final class EventGroups {
         var data=EventData.get(level);
         var key=state.getString("Encounter");
         var record=data.root.getCompound(key);
-        if (!record.contains("Remaining") || record.getInt("Remaining")>0) return true;
+        if (!record.contains("Remaining")) throw new IllegalStateException("Missing encounter record "+key);
+        if (record.getInt("Remaining")>0) return true;
         for (String id:record.getCompound("Members").getAllKeys()) data.root.remove("Member/"+id);
         for (String id:record.getCompound("Finished").getAllKeys()) data.root.remove("Fainted/"+id);
         state.put("Contributors",record.getCompound("Credit"));
@@ -168,6 +224,11 @@ public final class EventGroups {
     }
 
     static void place(ServerLevel level,BlockPos anchor,String id,CompoundTag state,boolean restore) {
+        if (state.contains("PendingCrew")) {
+            if (restore) throw new IllegalStateException("Finish pending crew before restoration");
+            finishCrew(level,id,state);
+            return;
+        }
         var layout=read("structure_events/"+id,Layout.class);
         if (layout.slots.isEmpty() || layout.slots.size()>16) throw new IllegalArgumentException("Expected 1 to 16 slots");
         var data=EventData.get(level);
@@ -201,6 +262,8 @@ public final class EventGroups {
         var min=new BlockPos(bounds.minX(),bounds.minY(),bounds.minZ());
         var max=new BlockPos(bounds.maxX(),bounds.maxY(),bounds.maxZ());
         if (!level.hasChunksAt(min.offset(-1,0,-1),max.offset(1,0,1))) throw new Deferred();
+        if (!restore && selected.encounter!=null)
+            plan(level,template.origin(),selected.encounter,rotation,mirror,existing);
         if (!existing) preflight(level,layout,bounds,min,max);
         else {
             if (rotation!=Rotation.NONE || mirror!=Mirror.NONE)
@@ -209,14 +272,36 @@ public final class EventGroups {
             original.fillFromWorld(level,min,template.template().getSize(),false,Blocks.STRUCTURE_VOID);
             pending.put("Layout/"+id+"/0",RuntimeTemplate.sanitize(level,original));
         }
+        if (!existing) template.apply(level);
         reservations.merge(claims);
         state.merge(pending);
         data.setDirty();
-        if (!existing) template.apply(level);
-        if (!restore) {
-            if (selected.encounter!=null) spawn(level,template.origin(),selected.encounter,state,rotation,mirror);
-            state.putInt("Slot",index+1<layout.slots.size()?index+1:layout.slots.size()>1?1:0);
+        if (restore) return;
+        int next=index+1<layout.slots.size()?index+1:layout.slots.size()>1?1:0;
+        if (selected.encounter==null) {
+            state.putInt("Slot",next);
+            return;
         }
+        // The blocks are committed. A retry must only enroll the crew.
+        var crew=new CompoundTag();
+        crew.putString("Layout",id);
+        crew.putString("Group",selected.encounter);
+        crew.putLong("Origin",template.origin().asLong());
+        crew.putString("Rotation",rotation.name());
+        crew.putString("Mirror",mirror.name());
+        crew.putInt("NextSlot",next);
+        state.put("PendingCrew",crew);
+        finishCrew(level,id,state);
+    }
+
+    private static void finishCrew(ServerLevel level,String id,CompoundTag state) {
+        var crew=state.getCompound("PendingCrew");
+        if (!id.equals(crew.getString("Layout"))) throw new IllegalStateException("Pending layout changed");
+        spawn(level,BlockPos.of(crew.getLong("Origin")),crew.getString("Group"),state,
+                Rotation.valueOf(crew.getString("Rotation")),Mirror.valueOf(crew.getString("Mirror")));
+        state.putInt("Slot",crew.getInt("NextSlot"));
+        state.remove("PendingCrew");
+        EventData.get(level).setDirty();
     }
 
     private static RuntimeTemplate resolve(ServerLevel level,BlockPos anchor,String id,CompoundTag state,Layout layout,

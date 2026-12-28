@@ -30,12 +30,13 @@ public interface EventSite {
 
     static Marker track(Interaction entity,Marker previous) {
         if (previous!=null && !previous.isRemoved()) return previous;
-        if (previous!=null) WorldEvents.loaded.remove(previous);
+        if (previous!=null) { WorldEvents.loaded.remove(previous); NearbySites.changed((ServerLevel)entity.level()); }
         if (entity.isRemoved()) return null;
         for (String tag:entity.getTags()) {
             if (!tag.startsWith("eld_event=") || tag.length()==10) continue;
             var marker=new Marker(entity,entity.blockPosition().immutable(),tag.substring(10));
             WorldEvents.loaded.add(marker);
+            NearbySites.changed((ServerLevel)entity.level());
             return marker;
         }
         return null;

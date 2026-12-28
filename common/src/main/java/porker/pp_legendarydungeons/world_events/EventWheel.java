@@ -68,33 +68,35 @@ public final class EventWheel {
                 }));
     }
 
-    static void clear() { sent.clear(); }
+    private static final Map<EventSite,Long> retry=new WeakHashMap<>();
+    static void invalidate() { NearbySites.clear(); retry.clear(); sent.clear(); }
+    static void clear() { invalidate(); }
 
     static void refresh(ServerLevel level) {
         Map<ServerPlayer,List<Offer>> byPlayer=new HashMap<>();
-        for (var site:WorldEvents.loaded) {
+        var index=NearbySites.wheel(level);
+        var nearby=new LinkedHashSet<EventSite>();
+        for (var player:level.players()) {
+            if (player.isSpectator() || !player.isAlive()) continue;
+            for (var site:index.at(player.blockPosition())) {
+                var spec=AddonEvents.events.get(site.id());
+                if (spec==null) continue;
+                int radius=spec.trigger().radius();
+                if (site.getBlockPos().distToCenterSqr(player.position())<=radius*radius) nearby.add(site);
+            }
+        }
+        for (var site:nearby) {
+            if (retry.getOrDefault(site,0L)>level.getGameTime()) continue;
             if (site.getLevel()!=level || site.isRemoved()) continue;
             var spec=AddonEvents.events.get(site.id());
             if (spec==null || !enabled(spec.trigger())) continue;
-            var t=spec.trigger();
             var pos=site.getBlockPos();
             try {
-                if (!level.hasChunkAt(pos) || !WorldEvents.near(level,pos,t.radius())) continue;
-                for (var mon:level.getEntitiesOfClass(PokemonEntity.class,new AABB(pos.above()).inflate(t.radius()))) {
-                    var player=mon.getPokemon().getOwnerPlayer();
-                    if (player==null || player.isSpectator() || pos.distToCenterSqr(player.position())>t.radius()*t.radius()
-                            || !EnvironmentalMoves.matchesSite(mon,level,pos.above(),t.move(),t.radius())) continue;
-                    var state=AddonEvents.progress(level,pos,site.id(),spec,player);
-                    if (state.getBoolean("Done") || state.getBoolean("Suspended") || state.contains("Encounter")
-                            || level.getGameTime()<state.getLong("Due")
-                            || spec.cooldown()!=null && spec.cooldown().clock(level)<state.getLong("Ready")) continue;
-                    // Random conditions must roll only at activation.
-                    if (!new AddonEvents.Context(level,pos,player,state,true).matches(spec.conditions())) continue;
-                    byPlayer.computeIfAbsent(player,k->new ArrayList<>()).add(new Offer(mon.getUUID(),pos,t.move()));
-                }
+                if (!level.hasChunkAt(pos)) continue;
+                collect(level,site,spec,byPlayer);
             } catch (RuntimeException ex) {
-                porker.pp_legendarydungeons.LegendaryDungeons.LOGGER.error("Invalid wheel definition {}",site.id(),ex);
-                AddonEvents.events.remove(site.id());
+                porker.pp_legendarydungeons.LegendaryDungeons.LOGGER.error("Wheel lookup failed for {} at {} in {}. Retrying in 30 seconds",site.id(),pos,level.dimension(),ex);
+                retry.put(site,level.getGameTime()+600);
             }
         }
         for (var player:level.players()) {
@@ -106,6 +108,24 @@ public final class EventWheel {
                 sent.put(player,snapshot);
                 NetworkManager.sendToPlayer(player,snapshot);
             }
+        }
+    }
+
+    private static void collect(ServerLevel level,EventSite site,AddonEvents.Spec spec,
+                                Map<ServerPlayer,List<Offer>> byPlayer) {
+        var t=spec.trigger();
+        var pos=site.getBlockPos();
+        for (var mon:level.getEntitiesOfClass(PokemonEntity.class,new AABB(pos.above()).inflate(t.radius()))) {
+            var player=mon.getPokemon().getOwnerPlayer();
+            if (player==null || player.isSpectator() || pos.distToCenterSqr(player.position())>t.radius()*t.radius()
+                    || !EnvironmentalMoves.matchesSite(mon,level,pos.above(),t.move(),t.radius())) continue;
+            var state=AddonEvents.progress(level,pos,site.id(),spec,player);
+            if (state.getBoolean("Done") || state.getBoolean("Suspended") || state.contains("Encounter") || state.contains("PendingCrew")
+                    || level.getGameTime()<state.getLong("Due")
+                    || spec.cooldown()!=null && spec.cooldown().clock(level)<state.getLong("Ready")) continue;
+            // Random conditions must roll only at activation.
+            if (!new AddonEvents.Context(level,pos,player,state,true).matches(spec.conditions())) continue;
+            byPlayer.computeIfAbsent(player,k->new ArrayList<>()).add(new Offer(mon.getUUID(),pos,t.move()));
         }
     }
 }

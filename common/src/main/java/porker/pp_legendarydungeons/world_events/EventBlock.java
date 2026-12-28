@@ -96,21 +96,21 @@ public final class EventBlock extends Block implements EntityBlock {
         @Override public void setLevel(Level level) {
             super.setLevel(level);
             if (level instanceof ServerLevel server) server.getServer().execute(() -> {
-                if (!isRemoved()) WorldEvents.loaded.add(this);
+                if (!isRemoved() && WorldEvents.loaded.add(this)) NearbySites.changed(server);
             });
         }
 
         @Override public void clearRemoved() {
             super.clearRemoved();
             if (level instanceof ServerLevel server) server.getServer().execute(() -> {
-                if (!isRemoved()) WorldEvents.loaded.add(this);
+                if (!isRemoved() && WorldEvents.loaded.add(this)) NearbySites.changed(server);
             });
         }
 
         @Override public void setRemoved() {
             super.setRemoved();
             if (level instanceof ServerLevel server)
-                server.getServer().execute(() -> WorldEvents.loaded.remove(this));
+                server.getServer().execute(() -> { WorldEvents.loaded.remove(this); NearbySites.changed(server); });
         }
 
         @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
@@ -126,6 +126,7 @@ public final class EventBlock extends Block implements EntityBlock {
             texture=tag.contains("DisplayTexture") ? net.minecraft.resources.ResourceLocation.tryParse(tag.getString("DisplayTexture")) : null;
             model=null;
             if (tag.contains("Definition")) definition = tag.getString("Definition");
+            if (level instanceof ServerLevel server) NearbySites.changed(server);
         }
     }
 }

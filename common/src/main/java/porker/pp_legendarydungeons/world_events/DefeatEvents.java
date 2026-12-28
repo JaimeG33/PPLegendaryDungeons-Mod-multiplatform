@@ -15,6 +15,8 @@ import java.util.List;
 final class DefeatEvents {
     static void register() {
         EntityEvent.LIVING_DEATH.register((victim, source) -> {
+            if (victim.level() instanceof ServerLevel level && source.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)
+                EventGroups.credit(level,victim,player.getUUID());
             enqueue(victim, false);
             return EventResult.pass();
         });
@@ -29,7 +31,7 @@ final class DefeatEvents {
             return Unit.INSTANCE;
         });
         CobblemonEvents.POKEMON_CAPTURED.subscribe(Priority.NORMAL, event -> {
-            EventGroups.defeat(event.getPlayer().serverLevel(),event.getPokemon().getUuid(),true);
+            EventGroups.defeat(event.getPlayer().serverLevel(),event.getPokemon().getUuid(),true,event.getPlayer().getUUID());
             return Unit.INSTANCE;
         });
         CobblemonEvents.POKEMON_FAINTED.subscribe(Priority.NORMAL, event -> {
@@ -49,7 +51,7 @@ final class DefeatEvents {
         server.tell(new TickTask(server.getTickCount()+1, () -> {
             if (faint ? !(victim instanceof PokemonEntity p && p.getPokemon().isFainted())
                     : !victim.isDeadOrDying()) return;
-            EventGroups.defeat(level,victim instanceof PokemonEntity mon ? mon.getPokemon().getUuid() : victim.getUUID(),false);
+            EventGroups.defeat(level,EventGroups.memberId(victim),false);
             String target = victim instanceof PokemonEntity pokemon
                     ? pokemon.getPokemon().getSpecies().getResourceIdentifier().toString()
                     : BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType()).toString();

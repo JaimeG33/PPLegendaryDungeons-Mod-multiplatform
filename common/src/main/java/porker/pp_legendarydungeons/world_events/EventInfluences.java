@@ -24,6 +24,10 @@ final class EventInfluences implements SpawningInfluenceDetector {
     record Active(BlockPos center,Profile profile,long end,Map<String,Rule> rules,SpawnBaitInfluence bait) {
         boolean matches(SpawnablePosition p) {
             var a=profile.area;
+            if ("radius".equals(a.type) && center.distSqr(p.getPosition())>(double)a.radius*a.radius) return false;
+            if ("box".equals(a.type) && (Math.abs(center.getX()-p.getPosition().getX())>a.radius
+                    || Math.abs(center.getZ()-p.getPosition().getZ())>a.radius
+                    || Math.abs(center.getY()-p.getPosition().getY())>a.height)) return false;
             if (a.biome!=null && !(a.biome.startsWith("#") ?
                     p.getBiomeHolder().is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BIOME,
                             ResourceLocation.parse(a.biome.substring(1)))) : p.getBiomeName().toString().equals(a.biome))) return false;
@@ -43,14 +47,15 @@ final class EventInfluences implements SpawningInfluenceDetector {
                 }
                 if (!inside) return false;
             }
-            if ("dimension".equals(a.type)) return true;
-            if ("box".equals(a.type)) return Math.abs(center.getX()-p.getPosition().getX())<=a.radius
-                    && Math.abs(center.getZ()-p.getPosition().getZ())<=a.radius
-                    && Math.abs(center.getY()-p.getPosition().getY())<=a.height;
-            return center.distSqr(p.getPosition())<=(double)a.radius*a.radius;
+            return true;
         }
     }
-    static final Map<ServerLevel,List<Active>> cache=new IdentityHashMap<>();
+    record Snapshot(List<Active> effects, AreaIndex<Active> index) {}
+    static final Map<ServerLevel,Snapshot> cache=new java.util.concurrent.ConcurrentHashMap<>();
+    static List<Active> active(ServerLevel level) {
+        var snapshot=cache.get(level);
+        return snapshot==null ? List.of() : snapshot.effects;
+    }
     record Trace(java.util.UUID viewer,BlockPos pos,long until,Set<String> samples) {}
     static final Map<ServerLevel,Trace> traces=new IdentityHashMap<>();
     static final List<String> order=List.of("common","uncommon","rare","ultra-rare");
@@ -65,6 +70,10 @@ final class EventInfluences implements SpawningInfluenceDetector {
         var profile=Objects.requireNonNull(AddonEvents.JSON.fromJson(AddonEvents.profiles.get("spawn_influences/"+id),Profile.class));
         if (profile.area==null || profile.duration==null || !Set.of("radius","dimension","box").contains(profile.area.type))
             throw new IllegalArgumentException("Invalid influence area or duration");
+        var area=profile.area;
+        if (area.radius<0 || area.height<0) throw new IllegalArgumentException("Negative influence size");
+        if (area.biome!=null) ResourceLocation.parse(area.biome.startsWith("#")?area.biome.substring(1):area.biome);
+        if (area.structure!=null) ResourceLocation.parse(area.structure);
         var rules=new LinkedHashMap<String,Rule>();
         if (profile.species_group!=null) {
             var group=AddonEvents.JSON.fromJson(AddonEvents.profiles.get("species_groups/"+profile.species_group),Group.class);
@@ -80,7 +89,7 @@ final class EventInfluences implements SpawningInfluenceDetector {
         return new Active(pos,profile,0,rules,new SpawnBaitInfluence(effects,(n,p)->kotlin.Unit.INSTANCE));
     }
 
-    static String path(String id) { return id==null ? "" : id.replaceFirst("^cobblemon:",""); }
+    static String path(String id) { return id==null ? "" : id.startsWith("cobblemon:") ? id.substring(10) : id; }
 
     static void start(ServerLevel level,BlockPos pos,String id) {
         var active=compile(id,pos);
@@ -97,7 +106,7 @@ final class EventInfluences implements SpawningInfluenceDetector {
 
     static void refresh(ServerLevel level) {
         var list=cache.get(level);
-        if (list!=null && list.stream().noneMatch(a->a.profile.duration.clock(level)>=a.end)) return;
+        if (list!=null && list.effects.stream().noneMatch(a->a.profile.duration.clock(level)>=a.end)) return;
         var saved=store(level);
         var result=new ArrayList<Active>();
         for (String key: new TreeSet<>(saved.getAllKeys())) {
@@ -114,7 +123,8 @@ final class EventInfluences implements SpawningInfluenceDetector {
             }
         }
         result.sort(Comparator.comparingInt((Active a)->a.profile.priority).reversed());
-        cache.put(level,List.copyOf(result));
+        cache.put(level,new Snapshot(List.copyOf(result),new AreaIndex<>(result,Active::center,
+                effect->"dimension".equals(effect.profile.area.type) ? -1 : effect.profile.area.radius)));
     }
 
     @Override public List<SpawningZoneInfluence> detectFromBlock(ServerLevel l, BlockPos p, BlockState b) {
@@ -123,18 +133,18 @@ final class EventInfluences implements SpawningInfluenceDetector {
 
     @Override public List<SpawningZoneInfluence> detectFromInput(Spawner spawner, SpawningZoneInput input) {
         var effects=cache.get(input.getWorld());
-        if (!(spawner instanceof PlayerSpawner) || effects==null || effects.isEmpty()) return List.of();
-        return List.of(new Zone(spawner,effects));
+        if (!(spawner instanceof PlayerSpawner) || effects==null || effects.effects.isEmpty()) return List.of();
+        return List.of(new Zone(spawner,effects.index));
     }
 
-    record Zone(Spawner spawner,List<Active> effects) implements ConditionalSpawningZoneInfluence, SpawningInfluence {
+    record Zone(Spawner spawner,AreaIndex<Active> effects) implements ConditionalSpawningZoneInfluence, SpawningInfluence {
         @Override public SpawningInfluence getInfluence() { return this; }
         @Override public boolean appliesTo(SpawnablePosition p) {
-            for (var effect:effects) if (effect.matches(p)) return true;
+            for (var effect:effects.at(p.getPosition())) if (effect.matches(p)) return true;
             return false;
         }
         @Override public void affectSpawnablePosition(SpawnablePosition p) {
-            for (var effect:effects) if (effect.matches(p)) {
+            for (var effect:effects.at(p.getPosition())) if (effect.matches(p)) {
                 p.getInfluences().add(new Local(effect,spawner,p));
                 break;
             }
@@ -161,8 +171,13 @@ final class EventInfluences implements SpawningInfluenceDetector {
             for (String bucket:order) if (spawner.getBuckets().containsKey(bucket)) for (var detail:spawner.getSpawnPool().retrieve(bucket,p)) {
                 if (!(detail instanceof PokemonSpawnDetail mon) || mon.getSpawnablePositionType()!=type) continue;
                 String key=path(mon.getPokemon().getSpecies());
-                if (active.rules.containsKey(key) && !originals.containsKey(key) && mon.isSatisfiedBy(p))
-                    originals.put(key,mon);
+                if (!active.rules.containsKey(key)) continue;
+                var candidate=originals.get(key);
+                if (candidate!=null && (!candidate.getBucket().equals(mon.getBucket())
+                        || candidate.getWeight()>=mon.getWeight())) continue;
+                if (!mon.isSatisfiedBy(p)) continue;
+                // Prefer the most common eligible bucket, then the highest base weight.
+                originals.put(key,mon);
             }
             for (var entry:active.rules.entrySet()) {
                 var key=entry.getKey();

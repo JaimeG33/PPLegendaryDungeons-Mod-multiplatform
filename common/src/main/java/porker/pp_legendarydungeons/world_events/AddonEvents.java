@@ -69,12 +69,19 @@ final class AddonEvents {
             throw new IllegalArgumentException("Invalid event scope");
         validate(spec.actions);
         if (spec.on_completion!=null) validate(spec.on_completion);
+        if (spec.actions.stream().anyMatch(a->"contributors".equals(a.executor())))
+            throw new IllegalArgumentException("Contributor functions belong in on_completion");
+        if (spec.actions.stream().anyMatch(a->"spawn_encounter".equals(a.type()) || "place_structure".equals(a.type()))
+                && spec.on_completion!=null && spec.on_completion.stream().anyMatch(a->"pokemon".equals(a.executor())))
+            throw new IllegalArgumentException("Encounter completion has no move Pokemon");
         if (spec.after_completion!=null) for (var follow:spec.after_completion)
             if (follow.actions!=null) validate(follow.actions);
         events.put(id.toString(),spec);
     }
 
     static void validate(List<WorldEvents.Action> actions) {
+        if (actions.stream().filter(a->"spawn_encounter".equals(a.type())).count()>1)
+            throw new IllegalArgumentException("Use a single group for a mixed encounter");
         for (var action:actions) {
             if (action.effect()) { EventEffects.validate(action); continue; }
             String folder=switch(action.type()) {
@@ -142,6 +149,9 @@ final class AddonEvents {
                 };
                 case "chance" -> preview || level.random.nextDouble()<Double.parseDouble(value);
                 case "tag" -> player.getTags().contains(value);
+                case "participant" -> state.getCompound("Contributors").getBoolean(player.getUUID().toString())
+                        || state.hasUUID("Initiator") && state.getUUID("Initiator").equals(player.getUUID());
+                case "initiator" -> state.hasUUID("Initiator") && state.getUUID("Initiator").equals(player.getUUID());
                 case "contributor" -> state.getCompound("Contributors").getBoolean(player.getUUID().toString());
                 case "event_complete" -> {
                     var other=Objects.requireNonNull(events.get(value));
@@ -192,27 +202,71 @@ final class AddonEvents {
         }
     }
 
+    private static boolean needsInitiator(Spec spec) {
+        return spec.on_completion!=null && spec.on_completion.stream().anyMatch(a->
+                "triggering_player".equals(a.executor()) || "triggering_player".equals(a.target())
+                        || "trigger_event".equals(a.type()) || "reset_event".equals(a.type()));
+    }
+
+    private static void complete(Context ctx,Spec spec,PokemonEntity pokemon) {
+        var state=ctx.state;
+        if (!ctx.run(spec.on_completion,spec.trigger.radius,pokemon)) {
+            state.putBoolean("Suspended",true);
+            dirty(ctx.level);
+            return;
+        }
+        state.putLong("Completions",state.getLong("Completions")+1);
+        if (spec.cooldown!=null) state.putLong("Ready",spec.cooldown.clock(ctx.level)+Math.max(1,spec.cooldown.value));
+        if (spec.after_completion!=null || spec.cooldown==null && !spec.trigger.type.equals("interval"))
+            state.putBoolean("Done",true);
+        if (spec.after_completion!=null) {
+            int index=0;
+            for (var f:spec.after_completion) {
+                ctx.baseline(f);
+                String key="Poll/"+index++;
+                state.putBoolean(key+"/Held",ctx.matches(f.conditions));
+                state.putLong(key,f.schedule.clock(ctx.level)+Math.max(1,f.schedule.interval));
+            }
+        }
+        dirty(ctx.level);
+    }
+
     static void evaluate(EventSite anchor, Spec spec, ServerPlayer user, boolean dawn,boolean force) {
         evaluate(anchor,spec,user,dawn,force,null);
     }
 
     static void evaluate(EventSite anchor, Spec spec, ServerPlayer user, boolean dawn,boolean force,PokemonEntity selected) {
+        evaluate(anchor,spec,user,dawn,force,selected,null);
+    }
+
+    static void evaluate(EventSite anchor,Spec spec,ServerPlayer user,boolean dawn,boolean force,
+                         PokemonEntity selected,ServerPlayer observer) {
         var level = (ServerLevel)anchor.getLevel();
         var pos = anchor.getBlockPos();
         var t = spec.trigger;
         if (level==null || !level.hasChunkAt(pos)) return;
-        for (var player : user==null ? level.players() : List.of(user)) {
+        for (var player : observer!=null ? List.of(observer) : user==null ? List.copyOf(level.players()) : List.of(user)) {
             if (player.isSpectator() || !player.isAlive() || pos.distToCenterSqr(player.position())>t.radius*t.radius) continue;
             var state = progress(level,pos,anchor.id(),spec,player);
             if (state.getBoolean("Suspended")) continue;
             var ctx = new Context(level,pos,player,state);
             try {
                 if (state.contains("Encounter")) {
+                    // Only a personal callback needs to wait for the original actor.
+                    if (needsInitiator(spec) && state.hasUUID("Initiator")
+                            && !player.getUUID().equals(state.getUUID("Initiator"))) continue;
                     if (EventGroups.waiting(level,state)) continue;
-                    if (spec.cooldown!=null) state.putLong("Ready",spec.cooldown.clock(level)+Math.max(1,spec.cooldown.value));
-                    if (!ctx.run(spec.on_completion,t.radius,null)) state.putBoolean("Suspended",true);
-                    state.putLong("Completions",state.getLong("Completions")+1);
-                    dirty(level);
+                    if (needsInitiator(spec) && !state.hasUUID("Initiator") && !"player".equals(spec.scope))
+                        throw new IllegalStateException("Legacy encounter has no recorded initiator");
+                    complete(ctx,spec,null);
+                    continue;
+                }
+                if (state.contains("PendingCrew")) {
+                    if (level.getGameTime()<state.getLong("Due") && !force) continue;
+                    if (spec.actions.stream().noneMatch(a->"place_structure".equals(a.type())
+                            && a.id().equals(state.getCompound("PendingCrew").getString("Layout"))))
+                        throw new IllegalStateException("Cannot resume a changed structure definition");
+                    if (ctx.run(spec.actions,t.radius,null)) dirty(level);
                     continue;
                 }
                 if (state.getBoolean("Done") && !force) {
@@ -261,21 +315,15 @@ final class AddonEvents {
                 state.putLong("Attempt",level.getGameTime());
                 if (t.type.equals("interval")) state.putLong("Due",level.getGameTime()+Math.max(1,t.interval));
                 if (!force && !ctx.matches(spec.conditions)) continue;
-                if (!ctx.run(spec.actions,t.radius,pokemon)) continue;
-                if (!state.contains("Encounter")) {
-                    if (!ctx.run(spec.on_completion,t.radius,pokemon)) state.putBoolean("Suspended",true);
-                    state.putLong("Completions",state.getLong("Completions")+1);
+                boolean success=ctx.run(spec.actions,t.radius,pokemon);
+                if (state.contains("Encounter") || state.contains("PendingCrew")) {
+                    state.putUUID("Initiator",player.getUUID());
+                    dirty(level);
+                } else if (success) {
+                    state.remove("Contributors");
+                    state.putUUID("Initiator",player.getUUID());
+                    complete(ctx,spec,pokemon);
                 }
-                if (spec.cooldown!=null) state.putLong("Ready",spec.cooldown.clock(level)+Math.max(1,spec.cooldown.value));
-                if (spec.after_completion!=null || spec.cooldown==null && !t.type.equals("interval")) state.putBoolean("Done",true);
-                if (spec.after_completion!=null) {
-                    int index=0;
-                    for (var f:spec.after_completion) {
-                        ctx.baseline(f);
-                        state.putBoolean("Poll/"+index+++"/Held",ctx.matches(f.conditions));
-                    }
-                }
-                dirty(level);
             } catch (RuntimeException ex) {
                 state.putBoolean("Suspended",true);
                 dirty(level);

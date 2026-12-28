@@ -80,3 +80,24 @@ The bundled definitions demonstrate `move`, `caravan` and `raid`. Caravan and ra
 Action offsets use world axes. A `pokemon` action uses a spawn profile ID. A `mob` action uses a supported dungeon mob ID and a `behavior` combat profile. An `excavate` action must stand alone and point to an existing configured move controller. The controller owns its delayed excavation and spent state. The repeatable outcrop leaves its terrain intact.
 
 Operator commands require permission level 2. List searches nearby loaded physical anchors. Inspect reports stored state, preview reports radius and raid bounds, and trigger bypasses ordinary timing. A forced trigger can grant loot again. Avoid repeated resets or forced placement on live servers.
+
+## NeoForge development startup
+
+If the launch fails with `PokemonEntity overrides final method` and the trace includes
+`TransformerClassWriter.getCommonSuperClass` and `Frame.merge`, Architectury is
+resolving class types before NeoForge applies Cobblemon's access transformers.
+The named method can change from `getDimensions` to `canBreatheUnderwater` when
+only the first access rule is copied. Check the code that triggers class loading
+before adding access rules.
+
+In the original mixed encounter loop, javac reused one local slot for the native
+entity, an effect and the `PokemonEntity` pattern variable. Keep the typed lookup
+inside `EventGroups.memberId`. It returns the persistent Pokémon UUID for Cobblemon
+and the entity UUID for ordinary mobs. Registration, damage credit and defeat
+tracking must use the same ID. See also `PokemonChest.cargoDropSource`.
+
+For manual verification, start the NeoForge development client and confirm it
+reaches the title screen. In a disposable world with the example pack, activate
+`eld_example:ancient_guardians`. Defeat one member, save and reload, then defeat
+the other. Check `/eld event progress X Y Z` for one completion and no active
+encounter. Repeat with the defeat order reversed after the cooldown.

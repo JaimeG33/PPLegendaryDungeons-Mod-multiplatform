@@ -12,12 +12,6 @@ architectury {
 loom {
     enableTransitiveAccessWideners.set(true)
     silentMojangMappingsLicense()
-
-    // Architectury resolves PokemonEntity before NeoForge applies dependency ATs.
-    // Mirror Cobblemon's rule on Loom's development Minecraft jar only.
-    neoForge {
-        accessTransformer(file("src/dev/cobblemon-access.cfg"))
-    }
 }
 
 val shadowCommon: Configuration by configurations.creating {

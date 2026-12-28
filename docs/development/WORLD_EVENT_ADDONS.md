@@ -87,7 +87,7 @@ Use on_completion for follow-up actions. A failed action can suspend progress. I
 
 [Howl](../../examples/eld_world_events/data/eld_example/world_events/howl_shrine.json) references a spawn influence with an area, duration, priority, species_group and effects. Areas accept radius, box with horizontal radius and half-height, or explicit dimension. Optional biome ID or #tag and structure ID narrow positions. Structure membership uses loaded start bounds. Duration supports ticks, seconds, days, dawn, sunset and moon_phase (value is the phase). Equal profiles at one position refresh. Highest priority wins at each position, then saved key order.
 
-Species groups contain entries with species, bucket, weight and optional insert, minLevel and maxLevel. In common, uncommon, rare, ultra-rare order, use the first eligible matching detail. Add weight in the same bucket, average and promote one tier when rarer, preserve a more common entry. Explicit insert permits a new grounded entry if none is eligible, including when ordinary weather or time rules exclude it. This can intentionally broaden availability. It does not create a new rarity bucket. Default natural spawn caps still apply.
+Species groups contain entries with species, bucket, weight and optional insert, minLevel and maxLevel. In common, uncommon, rare, ultra-rare order, use the highest base weight among eligible details in the first matching bucket. Ties retain pool order. Add weight in the same bucket, average and promote one tier when rarer, preserve a more common entry. Explicit insert permits a new grounded entry if none is eligible, including when ordinary weather or time rules exclude it. This can intentionally broaden availability. It does not create a new rarity bucket. Default natural spawn caps still apply.
 
 Effects use Cobblemon bait IDs, optional subcategory, chance and value. Example types include shiny_reroll, iv, level_raise, nature, typing and egg_group under cobblemon. Values use native effect semantics. Check actual weights with debug_spawn and confirm no changes outside the region, during fishing or at a Poké Snack.
 
@@ -105,6 +105,25 @@ Structure layouts accept up to 16 slots. Each has template, offset, optional rot
 
 Safe placement requires replaceable blocks. Explicit overwrite permits ordinary player blocks to be replaced at template positions. It protects players, unbreakable blocks and stored inventories. Use existing_structure to capture the first unrotated footprint before enrolling the first crew. Otherwise the first template is placed. The runtime loader strips entities, structure markers and chest contents and rejects unsupported block entities. Keep controllers outside footprints.
 
+## Multiplayer completion and recovery
+
+For shared encounters, the player whose action starts the encounter is stored as `Initiator`. With automatic initialization this is the first eligible player processed. A completion function with `executor` set to `triggering_player`, an effect targeting that player or a linked event waits until the initiator is in range. Shared callbacks can finish with another player present. An older shared encounter missing its initiator suspends a personal callback to avoid paying an observer. Finish such encounters before updating if possible.
+
+Use the following completion action for a contributor reward.
+
+```json
+{"on_completion":[{"type":"function","id":"example:grant_credit","executor":"contributors"}]}
+```
+
+The function runs at the event offset once per credited player online in the same dimension when completion runs. Use `@s` inside the function. Offline players and players elsewhere receive no queued reward. Credit includes tracked combat damage, direct player kills, winning trainers and eligible captures. The conditions `initiator`, `contributor` and `participant` refer to the initiating player, credited players and their union. Merely observing a fight grants no combat credit.
+
+Encounter roster checks run before placement. After successful block placement, `PendingCrew` retains the group, orientation and origin until enrollment succeeds. A blocked spawn retries after 100 ticks when a player is nearby. Inspect with `/eld event progress X Y Z`. For a suspended crew, correct the underlying problem and use `/eld event reset X Y Z confirm` to resume without rewriting blocks. Existing reservations and the original encounter group ID remain. A failed multi-action list can have earlier side effects. Inspect before manually retrying. Minecraft block writes and arbitrary functions cannot be rolled back atomically.
+
+Controllers and spawn influences use 64-block horizontal cells and exact range checks. Large influences over 512 blocks and dimension effects use a shared fallback. Wheel lookup failures pause the affected site for 600 ticks. A datapack reload clears the pause.
+
 ## Manual verification
 
 Use the example README on both loaders. Check legacy events after an upgrade, inspect errors on reload, compare two players at the cache, repeat a guardian fight across a restart and confirm no shared aggro across groups. Compare weights before and after the Howl duration. For placement, block a slot with a filled chest and verify deferral. Test biome-specific caravan selection separately from the existing command. Run these checks in disposable worlds.
+
+
+For multiplayer, let A start the guardians, B fight and C observe. Move A out of range before the last defeat. Check that a personal callback waits for A, while a contributor-only callback credits B and skips C. Restart with one survivor. For a pending crew test, place a solid block at an expected spawn point in a prebuilt ship, then clear it. Separately block a crew offset in a test template, inspect PendingCrew after placement and clear the obstruction. Verify that retry leaves edits to the deck intact. Compare server tick times with players spread across distant sites and gathered at one site.

@@ -61,7 +61,7 @@ final class EventCommands {
                 EventInfluences.traces.put(level,new EventInfluences.Trace(viewer.getUUID(),pos,level.getGameTime()+600,new HashSet<>()));
                 source.sendSuccess(() -> Component.literal("Sampling influenced spawn weights for 30 seconds."),false);
             }
-            for (var effect:EventInfluences.cache.getOrDefault(level,List.of())) {
+            for (var effect:EventInfluences.active(level)) {
                 source.sendSuccess(() -> Component.literal("Center "+effect.center().toShortString()
                         +" priority "+effect.profile().priority()+" rules "+effect.rules()),false);
             }
@@ -96,6 +96,14 @@ final class EventCommands {
                 AddonEvents.evaluate(anchor,spec,player,false,false);
             }
             if (action.equals("trigger") || action.equals("initialize")) AddonEvents.evaluate(anchor,spec,player,false,true);
+            if (action.equals("reset") && (progress.contains("PendingCrew") ||
+                    progress.contains("Encounter") && progress.getBoolean("Suspended"))) {
+                progress.remove("Suspended");
+                progress.remove("Due");
+                AddonEvents.dirty(level);
+                source.sendSuccess(()->Component.literal("Encounter processing resumed. Existing blocks and participants are preserved."),false);
+                return 1;
+            }
             if (action.equals("reset") && !progress.contains("Encounter")) {
                 for (String key:List.copyOf(progress.getAllKeys())) if (!key.startsWith("Layout/") && !key.startsWith("Origin/") && !key.equals("ReservationId")) progress.remove(key);
                 AddonEvents.dirty(level);
