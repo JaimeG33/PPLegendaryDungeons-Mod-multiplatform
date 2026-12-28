@@ -7,6 +7,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import porker.pp_legendarydungeons.features.wtraders.CaravanTrader;
 
+// The class file is public, but TraderLlama declares this nested goal protected.
+@SuppressWarnings("public-target")
 @Mixin(targets = "net.minecraft.world.entity.animal.horse.TraderLlama$TraderLlamaDefendWanderingTraderGoal")
 abstract class TraderLlamaDefenseMixin {
     @Redirect(method = {"canUse", "start"},
