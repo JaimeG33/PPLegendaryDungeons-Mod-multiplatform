@@ -1,0 +1,7 @@
+{
+  "trigger": { "type": "move", "move": "dig", "activation": "wheel", "radius": 6 },
+  "scope": "player",
+  "actions": [
+    { "type": "function", "id": "eld_example:personal_dig", "executor": "triggering_player" }
+  ]
+}

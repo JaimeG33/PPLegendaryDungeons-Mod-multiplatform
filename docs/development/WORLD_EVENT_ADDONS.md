@@ -3,10 +3,10 @@
 ## Java integration foundation
 
 The server-side contracts live in `porker.pp_legendarydungeons.api.worldevents`.
-They define planned caravan, personal marker, fishing, structure and encounter
-operations. Feature implementations and service access will be connected in
-the corresponding integration phases. These interfaces cannot invoke the
-features yet.
+Access the caravan, marker and fishing services through
+`WorldEvents.caravans()`, `WorldEvents.moveMarkers()` and
+`WorldEvents.fishing()`. Structure and encounter contracts remain reserved
+for the next integration phase.
 
 Use dimension-aware `WorldEventTypes.Location` values and stable caller-owned
 UUIDs or resource IDs to identify work across restarts. Operations are intended
@@ -16,6 +16,42 @@ can unregister listeners when stopping.
 Integration storage is isolated under `IntegrationData` in the existing
 per-level event saved data. Internal writes mark the data dirty. Existing event
 keys and saves remain unchanged. Storage is internal to ELD.
+
+### Integration examples
+
+Call these methods on the server thread with a loaded server level.
+
+```java
+var caravans = WorldEvents.caravans();
+var subscription = caravans.onResult(result -> {
+    if (result.status() == CaravanApi.Status.SPAWNED) {
+        // Advance the caller's own state using result.id().
+    }
+});
+var result = caravans.request(level, new CaravanApi.Request(
+        requestId, destination, null));
+// Query caravans.result(level, requestId) after restart.
+// Close subscription when the integration stops.
+```
+
+Use `moveMarkers().create` through `WorldEvents` with a unique instance UUID,
+owner UUID, move event ID and dimension-aware location. The instance UUID is
+also the interaction entity UUID. Subscribe to `onActivation` and remove
+the marker when the caller no longer needs it.
+
+Fishing profiles live under `fishing_influences`. Event actions
+`start_fishing_influence` and `stop_fishing_influence` take the profile ID as
+`id` and require a triggering player. The action offset supplies the origin.
+The datapack instance is stable for the dimension, event position, player and
+profile. Reusing an exhausted instance does not replenish its allowance.
+Java callers can supply a fresh UUID and remote origin through `activate`.
+
+The example profile is in
+[`magikarp_variants.json`](../../examples/eld_world_events/data/eld_example/fishing_influences/magikarp_variants.json).
+Fishing selection uses an explicit probability roll and falls back to the
+native target when no alternative eligible Pokémon entry exists. Alternative
+entries are selected by their base weights across available buckets. Verify
+distribution and appearance in gameplay before relying on these rates.
 
 [Installable examples and manual checks](../../examples/eld_world_events/README.md) · [Existing definitions](WORLD_EVENTS.md) · [WTrader tables](WTRADER_JSON_SCHEMA.md)
 

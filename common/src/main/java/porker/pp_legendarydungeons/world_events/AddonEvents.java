@@ -40,7 +40,7 @@ final class AddonEvents {
         fast=false;
         profiles.clear();
         for (String folder : List.of("encounter_groups","event_mob_profiles","caravan_profiles",
-                "structure_events","species_groups","spawn_influences")) {
+                "structure_events","species_groups","spawn_influences","fishing_influences")) {
             manager.listResources(folder,id -> id.getPath().endsWith(".json")).forEach((id,res) -> {
                 String name = id.getPath();
                 try (var reader = res.openAsReader()) {
@@ -87,6 +87,7 @@ final class AddonEvents {
             String folder=switch(action.type()) {
                 case "spawn_encounter" -> "encounter_groups";
                 case "spawn_influence" -> "spawn_influences";
+                case "start_fishing_influence","stop_fishing_influence" -> "fishing_influences";
                 case "place_structure","restore_structure" -> "structure_events";
                 case "function","trigger_event","reset_event","spawn_caravan","pokemon","loot","mob","message","set_flag","excavate" -> null;
                 default -> throw new IllegalArgumentException("Unknown action "+action.type());
@@ -246,8 +247,8 @@ final class AddonEvents {
         var t = spec.trigger;
         if (level==null || !level.hasChunkAt(pos)) return;
         for (var player : observer!=null ? List.of(observer) : user==null ? List.copyOf(level.players()) : List.of(user)) {
-            if (player.isSpectator() || !player.isAlive() || pos.distToCenterSqr(player.position())>t.radius*t.radius) continue;
-            var state = progress(level,pos,anchor.id(),spec,player);
+            if (!anchor.permits(player) || player.isSpectator() || !player.isAlive() || pos.distToCenterSqr(player.position())>t.radius*t.radius) continue;
+            var state = progress(level,pos,anchor.progressId(),spec,player);
             if (state.getBoolean("Suspended")) continue;
             var ctx = new Context(level,pos,player,state);
             try {
@@ -323,6 +324,7 @@ final class AddonEvents {
                     state.remove("Contributors");
                     state.putUUID("Initiator",player.getUUID());
                     complete(ctx,spec,pokemon);
+                    if (!state.getBoolean("Suspended")) PersonalMarkers.activated(anchor,player,pokemon,t.move);
                 }
             } catch (RuntimeException ex) {
                 state.putBoolean("Suspended",true);

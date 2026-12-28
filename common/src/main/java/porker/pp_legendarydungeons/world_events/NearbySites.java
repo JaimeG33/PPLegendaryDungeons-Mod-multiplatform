@@ -46,6 +46,12 @@ final class NearbySites {
                 var spec=AddonEvents.events.get(site.id());
                 if (spec==null) continue;
                 int radius=spec.trigger().radius();
+                if (site instanceof EventSite.Marker marker && marker.owner()!=null && marker.permits(player)
+                        && site.getBlockPos().distToCenterSqr(player.position())<=radius*radius && full) {
+                    var pos=site.getBlockPos();
+                    level.sendParticles(player,net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,true,
+                            pos.getX()+0.5,pos.getY()+0.6,pos.getZ()+0.5,2,0.2,0.15,0.2,0);
+                }
                 if (site.getBlockPos().distToCenterSqr(player.position())<=radius*radius)
                     AddonEvents.evaluate(site,spec,null,dawn,false,null,player);
             }

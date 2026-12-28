@@ -30,7 +30,8 @@ public interface CaravanApi {
     }
     enum Status { PENDING, BLOCKED, SPAWNED, CANCELLED, MISSING_DESTINATION, INVALID_PROFILE }
     record Request(UUID id, Destination destination, ResourceLocation profile) {}
-    record Result(UUID id, Status status, String reason, BlockPos arrival) {
+    record Result(UUID id, Status status, String reason, BlockPos arrival, Double chance) {
+        public Result(UUID id, Status status, String reason, BlockPos arrival) { this(id,status,reason,arrival,null); }
         public Result { arrival = arrival == null ? null : arrival.immutable(); }
     }
     Subscription registerProvider(ResourceLocation id, DestinationProvider provider);

@@ -19,14 +19,16 @@ import java.util.*;
 public final class EventWheel {
     private static final Map<ServerPlayer,Snapshot> sent=new WeakHashMap<>();
 
-    public record Offer(UUID pokemon,BlockPos pos,String move) {
+    public record Offer(UUID pokemon,BlockPos pos,String move,UUID marker) {
         void write(net.minecraft.network.FriendlyByteBuf buf) {
             buf.writeUUID(pokemon);
             buf.writeBlockPos(pos);
             buf.writeUtf(move,128);
+            buf.writeBoolean(marker!=null);
+            if (marker!=null) buf.writeUUID(marker);
         }
         static Offer read(net.minecraft.network.FriendlyByteBuf buf) {
-            return new Offer(buf.readUUID(),buf.readBlockPos(),buf.readUtf(128));
+            return new Offer(buf.readUUID(),buf.readBlockPos(),buf.readUtf(128),buf.readBoolean()?buf.readUUID():null);
         }
     }
 
@@ -60,8 +62,11 @@ public final class EventWheel {
                     var last=sent.get(player);
                     if (last==null || !last.offers.contains(offer) || !level.hasChunkAt(offer.pos)
                             || !(level.getEntity(offer.pokemon) instanceof PokemonEntity pokemon)) return;
-                    var site=EventSite.find(level,offer.pos);
-                    if (site==null) return;
+                    EventSite site=offer.marker==null ? EventSite.find(level,offer.pos) :
+                            WorldEvents.loaded.stream().filter(s->s instanceof EventSite.Marker m
+                                    && m.entity().getUUID().equals(offer.marker) && m.getLevel()==level
+                                    && m.getBlockPos().equals(offer.pos) && !m.isRemoved()).findFirst().orElse(null);
+                    if (site==null || !site.permits(player)) return;
                     var spec=AddonEvents.events.get(site.id());
                     if (spec!=null && enabled(spec.trigger()) && offer.move.equals(spec.trigger().move()))
                         AddonEvents.evaluate(site,spec,player,false,false,pokemon);
@@ -117,15 +122,16 @@ public final class EventWheel {
         var pos=site.getBlockPos();
         for (var mon:level.getEntitiesOfClass(PokemonEntity.class,new AABB(pos.above()).inflate(t.radius()))) {
             var player=mon.getPokemon().getOwnerPlayer();
-            if (player==null || player.isSpectator() || pos.distToCenterSqr(player.position())>t.radius()*t.radius()
+            if (player==null || !site.permits(player) || player.isSpectator() || pos.distToCenterSqr(player.position())>t.radius()*t.radius()
                     || !EnvironmentalMoves.matchesSite(mon,level,pos.above(),t.move(),t.radius())) continue;
-            var state=AddonEvents.progress(level,pos,site.id(),spec,player);
+            var state=AddonEvents.progress(level,pos,site.progressId(),spec,player);
             if (state.getBoolean("Done") || state.getBoolean("Suspended") || state.contains("Encounter") || state.contains("PendingCrew")
                     || level.getGameTime()<state.getLong("Due")
                     || spec.cooldown()!=null && spec.cooldown().clock(level)<state.getLong("Ready")) continue;
             // Random conditions must roll only at activation.
             if (!new AddonEvents.Context(level,pos,player,state,true).matches(spec.conditions())) continue;
-            byPlayer.computeIfAbsent(player,k->new ArrayList<>()).add(new Offer(mon.getUUID(),pos,t.move()));
+            byPlayer.computeIfAbsent(player,k->new ArrayList<>()).add(new Offer(mon.getUUID(),pos,t.move(),
+                    site instanceof EventSite.Marker m ? m.entity().getUUID() : null));
         }
     }
 }

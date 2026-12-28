@@ -15,6 +15,8 @@ import java.util.List;
 final class DefeatEvents {
     static void register() {
         EntityEvent.LIVING_DEATH.register((victim, source) -> {
+            if (victim.level() instanceof ServerLevel level && victim instanceof com.cobblemon.mod.common.entity.pokemon.PokemonEntity mon)
+                WorldEvents.fishing.defeated(level,mon.getPokemon().getUuid());
             if (victim.level() instanceof ServerLevel level && source.getEntity() instanceof net.minecraft.server.level.ServerPlayer player)
                 EventGroups.credit(level,victim,player.getUUID());
             enqueue(victim, false);
@@ -35,6 +37,8 @@ final class DefeatEvents {
             return Unit.INSTANCE;
         });
         CobblemonEvents.POKEMON_FAINTED.subscribe(Priority.NORMAL, event -> {
+            if (event.getPokemon().getEntity()!=null && event.getPokemon().getEntity().level() instanceof ServerLevel level)
+                WorldEvents.fishing.defeated(level,event.getPokemon().getUuid());
             enqueue(event.getPokemon().getEntity(), true);
             return Unit.INSTANCE;
         });

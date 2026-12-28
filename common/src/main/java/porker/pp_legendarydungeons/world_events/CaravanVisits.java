@@ -17,6 +17,8 @@ import porker.pp_legendarydungeons.features.wtraders.json.*;
 import porker.pp_legendarydungeons.features.wtraders.natural.NaturalWanderingTraderService;
 import porker.pp_legendarydungeons.features.wtraders.runtime.WTraderProfileOfferFactory;
 import java.util.*;
+import porker.pp_legendarydungeons.api.worldevents.CaravanApi.Destination;
+import porker.pp_legendarydungeons.api.worldevents.WorldEventTypes.Location;
 
 final class CaravanVisits {
     private static final String ID = "pp_legendarydungeons:caravan";
@@ -108,6 +110,7 @@ final class CaravanVisits {
         if (!dawn || d == null) return;
         // Only inspect already loaded start chunks in the players' vicinity.
         Set<Long> checked = new HashSet<>();
+        Map<BlockPos,Destination> destinations=new LinkedHashMap<>();
         int range = d.radius() / 16 + 2;
         for (var player : level.players()) {
             if (player.isSpectator()) continue;
@@ -129,9 +132,40 @@ final class CaravanVisits {
                         var bounds = start.getBoundingBox();
                         var site = data.site(ID, pos);
                         site.putIntArray("Bounds", new int[]{bounds.minX(),bounds.minZ(),bounds.maxX(),bounds.maxZ()});
-                        attempt(level, data, pos, d, now, false);
+                        data.setDirty();
+                        destinations.putIfAbsent(pos,new Destination(
+                                ResourceLocation.fromNamespaceAndPath("minecraft","village/"+pos.asLong()),
+                                new Location(level.dimension(),pos),pos,bounds));
                     }
                 }
+        }
+        for (var player:level.players()) {
+            if (player.isSpectator() || !player.isAlive()) continue;
+            for (var destination:WorldEvents.caravans.nearby(level,player.blockPosition(),d.radius())) {
+                var pos=destination.villageStart()!=null?destination.villageStart():destination.location().position();
+                destinations.put(pos,destination);
+                if (destination.villageBounds()!=null) {
+                    var b=destination.villageBounds();
+                    data.site(ID,pos).putIntArray("Bounds",new int[]{b.minX(),b.minZ(),b.maxX(),b.maxZ()});
+                    data.setDirty();
+                }
+            }
+        }
+        for (var site:WorldEvents.loaded) {
+            if (!(site instanceof EventBlock.Anchor anchor) || anchor.getLevel()!=level
+                    || !anchor.getBlockState().is(porker.pp_legendarydungeons.setup.ModBlocks.POST.get())) continue;
+            var pos=anchor.getBlockPos();
+            if (!WorldEvents.near(level,pos,d.radius())) continue;
+            boolean covered=destinations.values().stream().anyMatch(v->v.villageBounds()!=null
+                    && v.villageBounds().isInside(pos));
+            if (!covered) destinations.putIfAbsent(pos,new Destination(
+                    ResourceLocation.fromNamespaceAndPath("pp_legendarydungeons","post/"+pos.asLong()),
+                    new Location(level.dimension(),pos),null,null));
+        }
+        for (var destination:destinations.values()) {
+            var pos=destination.villageStart()!=null?destination.villageStart():destination.location().position();
+            if (level.hasChunkAt(pos) && WorldEvents.near(level,pos,d.radius()))
+                attempt(level,data,pos,d,now,false,false,null,destination);
         }
     }
 
@@ -147,6 +181,11 @@ final class CaravanVisits {
 
     static Result attempt(ServerLevel level, EventData data, BlockPos pos, WorldEvents.Definition d,
                           long now, boolean force, boolean local, String requested) {
+        return attempt(level,data,pos,d,now,force,local,requested,null);
+    }
+
+    private static Result attempt(ServerLevel level, EventData data, BlockPos pos, WorldEvents.Definition d,
+                          long now, boolean force, boolean local, String requested,Destination destination) {
         if (!data.root.contains("Visits")) data.root.put("Visits", new CompoundTag());
         var visits = data.root.getCompound("Visits");
         for (var key : visits.getAllKeys()) {
@@ -160,7 +199,11 @@ final class CaravanVisits {
         // A failed operator attempt must not shorten an existing regional cooldown.
         if (!force) visits.put(Long.toString(pos.asLong()), visit);
         data.setDirty();
-        if (!force && !WorldEvents.roll(level,d)) return Result.SKIPPED;
+        if (!force) {
+            double chance=destination==null?d.chance():WorldEvents.caravans.chance(level,destination,d.chance());
+            if (d.moon()>=0 && level.getServer().overworld().getMoonPhase()!=d.moon()
+                    || level.random.nextDouble()>=chance) return Result.SKIPPED;
+        }
         int[] bounds = data.site(ID,pos).getIntArray("Bounds");
         Profile profile=select(level,pos,requested);
         int min=profile!=null && profile.followersMin!=null ? profile.followersMin:d.followersMin();

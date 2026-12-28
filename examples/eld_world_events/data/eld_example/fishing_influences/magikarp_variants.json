@@ -1,0 +1,15 @@
+{
+  "radius": 32,
+  "priority": 100,
+  "max_captures": 10,
+  "species": "cobblemon:magikarp",
+  "encounter_chance": 0.75,
+  "properties": {
+    "magikarp_jump": {
+      "random_choice": true,
+      "exclude": ["standard"]
+    }
+  },
+  "shiny_chance": { "numerator": 1, "denominator": 30 },
+  "ivs": { "minimum": 20, "perfect_chance_per_stat": 0.1 }
+}

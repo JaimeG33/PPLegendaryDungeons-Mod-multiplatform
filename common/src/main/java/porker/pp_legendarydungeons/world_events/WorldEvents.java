@@ -22,6 +22,12 @@ import porker.pp_legendarydungeons.moves.EnvironmentalMoves;
 import java.util.*;
 
 public final class WorldEvents extends SimpleJsonResourceReloadListener {
+    static final PersonalMarkers personalMarkers=new PersonalMarkers();
+    static final CaravanIntegration caravans=new CaravanIntegration();
+    static final FishingIntegration fishing=new FishingIntegration();
+    public static porker.pp_legendarydungeons.api.worldevents.CaravanApi caravans() { return caravans; }
+    public static porker.pp_legendarydungeons.api.worldevents.FishingInfluenceApi fishing() { return fishing; }
+    public static porker.pp_legendarydungeons.api.worldevents.MoveMarkerApi moveMarkers() { return personalMarkers; }
     record Definition(String trigger, String move, int radius, int cooldown, String loot,
                       double chance, int minSkip, int maxSkip, int stay, int followersMin,
                       int followersMax, int spacing, String template, int moon, String target, List<Action> actions,
@@ -40,12 +46,15 @@ public final class WorldEvents extends SimpleJsonResourceReloadListener {
     private WorldEvents() { super(GSON, "world_events"); }
 
     public static void register() {
+        fishing.register();
         EventWheel.register();
         ReloadListenerRegistry.register(PackType.SERVER_DATA, new WorldEvents(),
                 ResourceLocation.parse("pp_legendarydungeons:world_events"));
         com.cobblemon.mod.common.api.spawning.influence.detector.SpawningInfluenceDetector.getDetectors()
                 .add(new EventInfluences());
         LifecycleEvent.SERVER_STOPPED.register(server -> {
+            personalMarkers.clear();
+            caravans.clear();
             loaded.clear();
             EventWheel.clear();
             EventInfluences.cache.clear();
@@ -123,6 +132,10 @@ public final class WorldEvents extends SimpleJsonResourceReloadListener {
             if (!dawn && tick % 20 != 0) continue;
             try {
                 CaravanVisits.update(level, data, now, dawn);
+                if (tick%200==0) {
+                    caravans.update(level);
+                    fishing.update(level);
+                }
             } catch (RuntimeException ex) {
                 LegendaryDungeons.LOGGER.error("Caravan update failed in {}", level.dimension(), ex);
             }
@@ -151,7 +164,7 @@ public final class WorldEvents extends SimpleJsonResourceReloadListener {
                         }
                         case "move" -> dig(level, data, state, pos, d, now);
                         case "caravan" -> {
-                            if (dawn) CaravanVisits.attempt(level, data, pos, d, now, false);
+                            // Posts are processed with village and provider destinations in CaravanVisits.
                         }
                         case "raid" -> PirateEvent.update(level, data, state, pos, d, now, dawn, false);
                     }
@@ -295,6 +308,16 @@ public final class WorldEvents extends SimpleJsonResourceReloadListener {
                     }
                     case "spawn_encounter" -> EventGroups.spawn(level,at,a.id,state);
                     case "spawn_influence" -> EventInfluences.start(level,at,a.id);
+                    case "start_fishing_influence","stop_fishing_influence" -> {
+                        var actor=Objects.requireNonNull(player,"Fishing influence requires a triggering player");
+                        var profile=ResourceLocation.parse(a.id);
+                        var key=UUID.nameUUIDFromBytes((level.dimension().location()+"/"+pos.asLong()+"/"
+                                +actor.getUUID()+"/"+profile).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                        if (a.type.equals("start_fishing_influence"))
+                            fishing.activate(level,new porker.pp_legendarydungeons.api.worldevents.FishingInfluenceApi.Activation(
+                                    key,actor.getUUID(),profile,new porker.pp_legendarydungeons.api.worldevents.WorldEventTypes.Location(level.dimension(),at)));
+                        else fishing.revoke(level,key);
+                    }
                     case "place_structure" -> EventGroups.place(level,at,a.id,state,false);
                     case "restore_structure" -> EventGroups.place(level,at,a.id,state,true);
                     case "loot" -> loot(level,at,a.id);
