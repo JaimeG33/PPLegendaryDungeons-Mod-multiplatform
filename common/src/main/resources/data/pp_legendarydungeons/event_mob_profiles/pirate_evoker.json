@@ -1,0 +1,27 @@
+{
+  "entity": "minecraft:evoker",
+  "name": "Pirate Evoker",
+  "effects": [
+    {
+      "id": "minecraft:strength",
+      "ticks": -1,
+      "amplifier": 0,
+      "show_particles": false,
+      "show_icon": false
+    },
+    {
+      "id": "minecraft:resistance",
+      "ticks": -1,
+      "amplifier": 0,
+      "show_particles": false,
+      "show_icon": false
+    },
+    {
+      "id": "minecraft:speed",
+      "ticks": -1,
+      "amplifier": 0,
+      "show_particles": false,
+      "show_icon": false
+    }
+  ]
+}

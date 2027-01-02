@@ -82,6 +82,17 @@ dependencies {
         isTransitive = false
     }
 
+    // SAS 1.2.0's Fabric API jar was built with Loom 1.17.495.
+    // Warning mode affects the entire module. Revisit when changing the pin.
+    val sasVersion = property("skeletal_armor_stands_fabric_version_id")
+    val loomVersionCheck = "loom.ignoreDependencyLoomVersionValidation"
+    if (sasVersion == "HJhFchM1" && !project.hasProperty(loomVersionCheck)) {
+        project.extensions.extraProperties.set(loomVersionCheck, "true")
+    }
+    modCompileOnly("maven.modrinth:AlzhH9hU:$sasVersion") {
+        isTransitive = false
+    }
+
     testImplementation(
         "org.junit.jupiter:junit-jupiter-api:${property("junit_version")}"
     )

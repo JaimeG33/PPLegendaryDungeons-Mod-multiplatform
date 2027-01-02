@@ -1,4 +1,5 @@
 {
+  "event.pp_legendarydungeons.pirate_kyogre": "Kyogre has emerged from the depths!",
   "event.pp_legendarydungeons.use_move": "Use Move: %s",
   "event.pp_legendarydungeons.preview": "Showing event bounding boxes for 10 seconds",
   "block.pp_legendarydungeons.caravan_post": "Caravan Post",

@@ -1,0 +1,18 @@
+{
+  "sequence": "pp_sas:final_stand",
+  "overrides": {
+    "drown": {
+      "next": "signal"
+    },
+    "signal": {
+      "replace": {
+        "actions": [
+          {
+            "type": "pp_legendarydungeons:signal_world_event"
+          }
+        ],
+        "next": "vanish"
+      }
+    }
+  }
+}

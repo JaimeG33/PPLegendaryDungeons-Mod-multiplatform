@@ -18,7 +18,13 @@ import java.util.*;
 public final class EventGroups {
     record Member(String type,String profile,String behavior,int[] offset,Boolean required,boolean capture) {}
     record Group(List<Member> members,boolean assist,int defeats) {}
-    record Buff(String id,int ticks,int amplifier) {}
+    record Buff(String id,int ticks,int amplifier,Boolean show_particles,Boolean show_icon) {
+        void apply(LivingEntity mob) {
+            var holder=BuiltInRegistries.MOB_EFFECT.getHolder(ResourceLocation.parse(id)).orElseThrow();
+            mob.addEffect(new net.minecraft.world.effect.MobEffectInstance(holder,ticks,amplifier,false,
+                    !Boolean.FALSE.equals(show_particles), !Boolean.FALSE.equals(show_icon)));
+        }
+    }
     record MobProfile(String entity,String name,Map<String,String> equipment,Map<String,Float> drop_chances,
                       Map<String,Double> attributes,List<Buff> effects,Map<String,Equipment> enchanted_equipment) {}
     record Equipment(String item,Map<String,Integer> enchantments) {}
@@ -46,8 +52,7 @@ public final class EventGroups {
         });
         mob.setHealth(mob.getMaxHealth());
         if (profile.effects()!=null) for (var effect:profile.effects()) {
-            var holder=BuiltInRegistries.MOB_EFFECT.getHolder(ResourceLocation.parse(effect.id())).orElseThrow();
-            mob.addEffect(new net.minecraft.world.effect.MobEffectInstance(holder,effect.ticks(),effect.amplifier()));
+            effect.apply(mob);
         }
         if (profile.equipment()!=null) profile.equipment().forEach((slot,item)->
                 mob.setItemSlot(EquipmentSlot.valueOf(slot.toUpperCase(Locale.ROOT)),
@@ -164,8 +169,7 @@ public final class EventGroups {
                         entity.setHealth(entity.getMaxHealth());
                     }
                     if (profile.effects!=null) for (var buff:profile.effects) {
-                        var holder=BuiltInRegistries.MOB_EFFECT.getHolder(ResourceLocation.parse(buff.id)).orElseThrow();
-                        entity.addEffect(new net.minecraft.world.effect.MobEffectInstance(holder,buff.ticks,buff.amplifier));
+                        buff.apply(entity);
                     }
                     if (profile.drop_chances!=null) profile.drop_chances.forEach((slot,chance)->
                             entity.setDropChance(EquipmentSlot.valueOf(slot.toUpperCase(Locale.ROOT)),chance));

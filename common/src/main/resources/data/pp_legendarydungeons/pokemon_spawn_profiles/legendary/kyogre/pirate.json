@@ -1,0 +1,13 @@
+{
+  "base_properties": "kyogre",
+  "generation": {
+    "level": {
+      "min": 70,
+      "max": 70
+    }
+  },
+  "entity": {
+    "persistent": true,
+    "counts_towards_spawn_cap": false
+  }
+}

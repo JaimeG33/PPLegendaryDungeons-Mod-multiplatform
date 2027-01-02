@@ -1,0 +1,184 @@
+{
+  "trigger": {
+    "type": "signal",
+    "radius": 64
+  },
+  "actions": [
+    {
+      "type": "wait",
+      "ticks": 20
+    },
+    {
+      "type": "sound",
+      "id": "minecraft:entity.warden.sonic_charge",
+      "x": 4,
+      "y": 2,
+      "z": 14,
+      "pitch": 0.6,
+      "volume": 3
+    },
+    {
+      "type": "wait",
+      "ticks": 30
+    },
+    {
+      "type": "place_overlay",
+      "id": "pp_legendarydungeons:pillager_pirates/ice_spike_1",
+      "x": -8,
+      "y": -1,
+      "z": -2,
+      "rotation": "CLOCKWISE_180",
+      "damage": true
+    },
+    {
+      "type": "sound",
+      "id": "minecraft:block.glass.break",
+      "x": 0,
+      "y": 4,
+      "z": 9,
+      "pitch": 0.55,
+      "volume": 3
+    },
+    {
+      "type": "sound",
+      "id": "minecraft:block.amethyst_cluster.break",
+      "x": 0,
+      "y": 4,
+      "z": 9,
+      "pitch": 0.65,
+      "volume": 3
+    },
+    {
+      "type": "sound",
+      "id": "minecraft:entity.zombie.break_wooden_door",
+      "x": 0,
+      "y": 5,
+      "z": 9,
+      "pitch": 0.8,
+      "volume": 3
+    },
+    {
+      "type": "sound",
+      "id": "minecraft:block.wood.break",
+      "x": 0,
+      "y": 5,
+      "z": 9,
+      "pitch": 0.6,
+      "volume": 3
+    },
+    {
+      "type": "wait",
+      "ticks": 40
+    },
+    {
+      "type": "place_overlay",
+      "id": "pp_legendarydungeons:pillager_pirates/ice_spike_1",
+      "x": 5,
+      "y": -1,
+      "z": 10,
+      "rotation": "NONE",
+      "damage": false
+    },
+    {
+      "type": "sound",
+      "id": "minecraft:block.glass.break",
+      "x": 16,
+      "y": 4,
+      "z": 12,
+      "pitch": 0.55,
+      "volume": 3
+    },
+    {
+      "type": "sound",
+      "id": "minecraft:block.amethyst_cluster.break",
+      "x": 16,
+      "y": 4,
+      "z": 12,
+      "pitch": 0.65,
+      "volume": 3
+    },
+    {
+      "type": "wait",
+      "ticks": 30
+    },
+    {
+      "type": "place_overlay",
+      "id": "pp_legendarydungeons:pillager_pirates/ice_spike_1",
+      "x": -1,
+      "y": -1,
+      "z": 18,
+      "rotation": "CLOCKWISE_180",
+      "damage": true
+    },
+    {
+      "type": "sound",
+      "id": "minecraft:block.glass.break",
+      "x": 5,
+      "y": 4,
+      "z": 27,
+      "pitch": 0.55,
+      "volume": 3
+    },
+    {
+      "type": "sound",
+      "id": "minecraft:block.amethyst_cluster.break",
+      "x": 5,
+      "y": 4,
+      "z": 27,
+      "pitch": 0.65,
+      "volume": 3
+    },
+    {
+      "type": "sound",
+      "id": "minecraft:entity.zombie.break_wooden_door",
+      "x": 5,
+      "y": 5,
+      "z": 27,
+      "pitch": 0.8,
+      "volume": 3
+    },
+    {
+      "type": "sound",
+      "id": "minecraft:block.wood.break",
+      "x": 5,
+      "y": 5,
+      "z": 27,
+      "pitch": 0.6,
+      "volume": 3
+    },
+    {
+      "type": "wait",
+      "ticks": 60
+    },
+    {
+      "type": "dungeon_pokemon",
+      "id": "pp_legendarydungeons:pirate_kyogre",
+      "x": 4,
+      "y": 2,
+      "z": -9,
+      "radius": 32
+    },
+    {
+      "type": "sound",
+      "id": "minecraft:entity.generic.splash",
+      "x": 4,
+      "y": 2,
+      "z": -9,
+      "pitch": 0.55,
+      "volume": 3
+    },
+    {
+      "type": "sound",
+      "id": "cobblemon:pokemon.kyogre.cry",
+      "x": 4,
+      "y": 2,
+      "z": -9,
+      "pitch": 1,
+      "volume": 3
+    },
+    {
+      "type": "message",
+      "id": "event.pp_legendarydungeons.pirate_kyogre"
+    }
+  ]
+}

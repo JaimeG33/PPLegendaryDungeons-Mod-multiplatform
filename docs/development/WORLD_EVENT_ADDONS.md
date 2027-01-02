@@ -208,3 +208,53 @@ Use the example README on both loaders. Check legacy events after an upgrade, in
 
 
 For multiplayer, let A start the guardians, B fight and C observe. Move A out of range before the last defeat. Check that a personal callback waits for A, while a contributor-only callback credits B and skips C. Restart with one survivor. For a pending crew test, place a solid block at an expected spawn point in a prebuilt ship, then clear it. Separately block a crew offset in a test template, inspect PendingCrew after placement and clear the obstruction. Verify that retry leaves edits to the deck intact. Compare server tick times with players spread across distant sites and gathered at one site.
+
+## Ocean ships and SAS signals
+
+Use a disposable open ocean on non-Peaceful difficulty. Run the following as an operator.
+
+```mcfunction
+/eld event place pirate_ship
+/eld event place ocean pp_legendarydungeons:pirate_ship
+/eld event signal_status <site-uuid>
+```
+
+The first two are equivalent. Each places a new site and prints its UUID and minimum coordinates. Placement searches loaded ocean 40-64 blocks from the executor. The site and ice remain indefinitely. Use the ELD placement command so the crew receives its site identity.
+
+### Authoring another ship
+
+Copy the pirate_ship layout under structure_events. Set template, rotation (Minecraft enum, default NONE) and waterline (local Y of the highest water block). Use a trusted template containing vanilla loot chests/barrels and SAS armor stands. Give each stand a pp_stopmotion sequence. Include one player_proximity checker and omit checker on the rest.
+
+SAS 1.2.0 provides individual triggers and reanimation. ELD supplies group membership per placement and these extensions in the pp_legendarydungeons namespace.
+
+- Use activate_group before reanimate on the lookout. ELD starts the saved idle members by UUID, including unloaded members once they return. No follower proximity checks are required.
+- For reanimate use an explicit entity, inherit all and an npc object with initializer pp_legendarydungeons:dungeon_enemy and profile set to an event_mob_profiles ID. The initializer applies name, persistence, effects and Final Stand. Gear comes from the stand. Effects accept show_particles and show_icon, both defaulting to true.
+- On one source actor add npc.signal and npc.patch as in stopmotion/pirates/evoker.json. The drowning_signal patch routes only the water ending through signal_world_event. The action flags the actor. Successful completion checks its victim UUID before starting the signal. Land completion closes the opportunity. No global SAS resources are replaced.
+- Ordinary scs_dungeon_enemy markers can also use pirate_pillager, pirate_vindicator and pirate_evoker without a ship signal.
+
+### Timed world events
+
+Use a world_events definition with trigger type signal, radius and actions. The signal runner supports wait, sound, particle, message, place_overlay and dungeon_pokemon. Wait is specific to signal lists. Existing controller lists retain their original semantics.
+
+```json
+{
+  "trigger": {"type": "signal", "radius": 64},
+  "actions": [
+    {"type": "wait", "ticks": 20},
+    {"type": "sound", "id": "minecraft:entity.warden.sonic_charge", "volume": 3},
+    {"type": "wait", "ticks": 30},
+    {"type": "place_overlay", "id": "pp_legendarydungeons:pillager_pirates/ice_spike_1",
+     "x": -8, "y": -1, "z": -2, "rotation": "CLOCKWISE_180", "damage": true}
+  ]
+}
+```
+
+Coordinates follow the template axes. An overlay uses the rotated template minimum and must omit air. Damage permits replacing matching original hull blocks. Keep block entities out of overlays. Obstructions delay placement. Dungeon_pokemon takes a dungeon profile ID and a water search radius up to 64. Subsequent sounds and particles originate at the successful spawn. Messages use the site's trigger radius. Timers pause while the origin is unloaded. A changed or missing timeline suspends pending work. Inspect Index, Remaining, Done and Suspended with signal_status.
+
+### Manual checks
+
+1. Inspect the waterline, dry hold, three chests and seven barrels with and without Lootr. Use fresh placements each time.
+2. Approach the diamond axe in Survival from beyond 32 blocks. Expect eight enchanted crossbows, one diamond axe, two iron axes and one unarmed evoker. Confirm hidden Strength I, Resistance I and Speed I. A second nearby crew should stay idle until its own lookout triggers.
+3. Kill the evoker on deck. Expect no revival and no event. On a fresh ship lure it outside and knock it into water. Other drowning pirates must not trigger the sequence.
+4. Count from the end of the water animation. Expect a warning at tick 20, port impact at 50, starboard ice at 90, stern impact at 120 and level 70 Kyogre at 180. Check wood damage only at port and stern. Move clear of the ice if placement waits.
+5. Repeat across unload/restart and with two players. Check for one spawn and one announcement. Confirm hostile behavior, normal battle suspension and cleared dungeon state after capture.

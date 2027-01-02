@@ -1,0 +1,211 @@
+package porker.pp_legendarydungeons.world_events;
+
+import com.google.gson.JsonObject;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.*;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.phys.*;
+import porker.pp_legendarydungeons.LegendaryDungeons;
+import porker.pp_legendarydungeons.features.dungeon_pokemon.DungeonPokemonSpawner;
+import java.util.*;
+
+/** A persisted action cursor for signals from an instance, independent of player presence. */
+record SignalSequence(int radius,List<JsonObject> actions) {
+    static final Map<String,SignalSequence> events=new HashMap<>();
+
+    static void read(ResourceLocation id,JsonObject json) {
+        int radius=json.getAsJsonObject("trigger").get("radius").getAsInt();
+        var actions=new ArrayList<JsonObject>();
+        for (var element:json.getAsJsonArray("actions")) {
+            var action=element.getAsJsonObject();
+            switch (action.get("type").getAsString()) {
+                case "wait" -> {
+                    if (number(action,"ticks")<1) throw new IllegalArgumentException("Expected positive wait");
+                }
+                case "sound","particle" -> EventEffects.validate(AddonEvents.JSON.fromJson(action,WorldEvents.Action.class));
+                case "message" -> action.get("id").getAsString();
+                case "place_overlay" -> {
+                    ResourceLocation.parse(action.get("id").getAsString());
+                    rotation(action);
+                }
+                case "dungeon_pokemon" -> {
+                    ResourceLocation.parse(action.get("id").getAsString());
+                    if (number(action,"radius")<0 || number(action,"radius")>64)
+                        throw new IllegalArgumentException("Invalid search radius");
+                }
+                default -> throw new IllegalArgumentException("Unknown signal action "+action);
+            }
+            actions.add(action);
+        }
+        if (actions.isEmpty() || radius<1 || radius>192) throw new IllegalArgumentException("Invalid signal");
+        events.put(id.toString(),new SignalSequence(radius,List.copyOf(actions)));
+    }
+
+    private static int number(JsonObject action,String field) {
+        return action.has(field)?action.get(field).getAsInt():0;
+    }
+
+    private static Rotation rotation(JsonObject action) {
+        return action.has("rotation")?Rotation.valueOf(action.get("rotation").getAsString()):Rotation.NONE;
+    }
+
+    static void queue(ServerLevel level,CompoundTag site) {
+        var data=EventData.get(level);
+        data.integrationStore("ActiveSignals").putBoolean(site.getString("Id"),true);
+        data.setDirty();
+    }
+
+    static void start(ServerLevel level,CompoundTag site,String id) {
+        if (site.contains("Event") || site.getBoolean("Done")) return;
+        site.putString("Event",id);
+        site.putLong("Last",level.getGameTime());
+        var event=events.get(id);
+        if (event!=null) site.putInt("Revision",event.hashCode());
+        queue(level,site);
+    }
+
+    static void tick(ServerLevel level,EventData data) {
+        var active=data.integrationStore("ActiveSignals");
+        if (active.isEmpty()) return;
+        for (String key:List.copyOf(active.getAllKeys())) {
+            var site=StandEvents.sites(level).getCompound(key);
+            try {
+                if (site.getBoolean("Awake")) StandEvents.wake(level,site);
+                if (site.contains("Event") && !site.getBoolean("Done")) {
+                    var event=events.get(site.getString("Event"));
+                    if (event==null || event.hashCode()!=site.getInt("Revision"))
+                        throw new IllegalStateException("Missing or changed signal definition");
+                    event.advance(level,site);
+                    if (!site.getBoolean("Done")) continue;
+                }
+                if (!site.getBoolean("Awake")) {
+                    active.remove(key);
+                    data.setDirty();
+                }
+            } catch (RuntimeException failure) {
+                active.remove(key);
+                site.putBoolean("Suspended",true);
+                data.setDirty();
+                LegendaryDungeons.LOGGER.error("Suspended signal site "+key,failure);
+            }
+        }
+    }
+
+    private void advance(ServerLevel level,CompoundTag site) {
+        var origin=BlockPos.of(site.getLong("Origin"));
+        var facing=Rotation.valueOf(site.getString("Rotation"));
+        long now=level.getGameTime();
+        long elapsed=Math.clamp(now-site.getLong("Last"),0L,1L);
+        site.putLong("Last",now);
+        if (!level.hasChunkAt(origin)) return;
+        int remaining=site.getInt("Remaining")-(int)elapsed;
+        EventData.get(level).setDirty();
+        if (remaining>0) {
+            site.putInt("Remaining",remaining);
+            return;
+        }
+        site.remove("Remaining");
+        for (int index=site.getInt("Index");index<actions.size();index++) {
+            var a=actions.get(index);
+            var local=new BlockPos(number(a,"x"),number(a,"y"),number(a,"z"));
+            var at=origin.offset(local.rotate(facing));
+            String id=a.has("id")?a.get("id").getAsString():"";
+            switch (a.get("type").getAsString()) {
+                case "wait" -> {
+                    int delay=number(a,"ticks")-(index==0?(int)elapsed:0);
+                    site.putInt("Index",index+1);
+                    if (delay>0) {
+                        site.putInt("Remaining",delay);
+                        return;
+                    }
+                }
+                case "place_overlay" -> {
+                    if (!overlay(level,site,a,at,facing,id)) {
+                        site.putInt("Remaining",10);
+                        return;
+                    }
+                }
+                case "dungeon_pokemon" -> {
+                    var mob=spawn(level,at,number(a,"radius"),id);
+                    if (mob==null) {
+                        site.putInt("Remaining",20);
+                        return;
+                    }
+                    site.putLong("Spawn",mob.blockPosition().asLong());
+                }
+                case "sound","particle" -> {
+                    var effect=a.deepCopy();
+                    for (String axis:List.of("x","y","z")) effect.remove(axis);
+                    var center=site.contains("Spawn")?BlockPos.of(site.getLong("Spawn")):at;
+                    EventEffects.play(level,center,null,radius,AddonEvents.JSON.fromJson(effect,WorldEvents.Action.class));
+                }
+                case "message" -> {
+                    for (var player:level.players()) if (at.distToCenterSqr(player.position())<=radius*radius)
+                        player.displayClientMessage(Component.translatable(id),true);
+                }
+            }
+            site.putInt("Index",index+1);
+        }
+        site.putBoolean("Done",true);
+        site.remove("Hull");
+    }
+
+    private static boolean overlay(ServerLevel level,CompoundTag site,JsonObject action,BlockPos at,
+                                   Rotation facing,String id) {
+        var snapshot=RuntimeTemplate.snapshot(level,id);
+        var size=snapshot.getList("size",Tag.TAG_INT);
+        int x=size.getInt(0)-1,z=size.getInt(2)-1;
+        var local=rotation(action);
+        if (local==Rotation.CLOCKWISE_90 || local==Rotation.COUNTERCLOCKWISE_90) {
+            int swap=x; x=z; z=swap;
+        }
+        var opposite=at.offset(new BlockPos(x,0,z).rotate(facing));
+        var min=new BlockPos(Math.min(at.getX(),opposite.getX()),at.getY(),Math.min(at.getZ(),opposite.getZ()));
+        var turn=facing.getRotated(local);
+        var placement=RuntimeTemplate.resolve(level,snapshot,min,turn,Mirror.NONE);
+        var box=placement.bounds();
+        if (!level.hasChunksAt(min.offset(-1,0,-1),new BlockPos(box.maxX()+1,box.maxY(),box.maxZ()+1))) return false;
+        var hull=site.getCompound("Hull");
+        boolean damage=action.has("damage") && action.get("damage").getAsBoolean();
+        var palette=snapshot.getList("palette",Tag.TAG_COMPOUND);
+        for (Tag entry:snapshot.getList("blocks",Tag.TAG_COMPOUND)) {
+            var block=(CompoundTag)entry;
+            var coords=block.getList("pos",Tag.TAG_INT);
+            var pos=placement.origin().offset(new BlockPos(coords.getInt(0),coords.getInt(1),coords.getInt(2)).rotate(turn));
+            var state=level.getBlockState(pos);
+            if (state.hasBlockEntity() || state.getDestroySpeed(level,pos)<0) return false;
+            if (!state.isAir() && !state.is(Blocks.WATER) && !(damage &&
+                    hull.getString(Long.toString(pos.asLong())).equals(BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString())))
+                return false;
+            if (palette.getCompound(block.getInt("state")).getString("Name").equals("minecraft:air"))
+                throw new IllegalArgumentException("Overlays must omit air");
+            if (!level.getEntitiesOfClass(LivingEntity.class,new AABB(pos),e->!e.isSpectator()).isEmpty()) return false;
+        }
+        placement.apply(level);
+        return true;
+    }
+
+    private static Mob spawn(ServerLevel level,BlockPos at,int radius,String profile) {
+        return DungeonPokemonSpawner.spawnChecked(level,Vec3.atBottomCenterOf(at),0,0,null,
+                ResourceLocation.parse(profile),null,mob->{
+                    for (var p:BlockPos.spiralAround(at,radius,net.minecraft.core.Direction.EAST,net.minecraft.core.Direction.SOUTH)) {
+                        if (p.distSqr(at)>radius*radius || !level.hasChunkAt(p) || !level.getBlockState(p).is(Blocks.WATER)) continue;
+                        mob.moveTo(p.getX()+0.5,p.getY(),p.getZ()+0.5,0,0);
+                        var box=mob.getBoundingBox().inflate(0.25);
+                        var min=BlockPos.containing(box.minX,box.minY,box.minZ);
+                        var max=BlockPos.containing(box.maxX,box.maxY,box.maxZ);
+                        if (!level.hasChunksAt(min,max) || !level.getWorldBorder().isWithinBounds(min)
+                                || !level.getWorldBorder().isWithinBounds(max) || !level.noCollision(mob,box)
+                                || !level.getEntities(mob,box,e->!e.isSpectator()).isEmpty()) continue;
+                        if (BlockPos.betweenClosedStream(min,new BlockPos(max.getX(),p.getY(),max.getZ()))
+                                .allMatch(q->level.getBlockState(q).is(Blocks.WATER))) return true;
+                    }
+                    return false;
+                });
+    }
+}

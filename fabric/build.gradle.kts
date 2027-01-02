@@ -47,19 +47,19 @@ dependencies {
 
     // Development convenience only; not bundled into the published mod.
     modRuntimeOnly("maven.modrinth:modmenu:11.0.3")
-    modRuntimeOnly(
-        "maven.modrinth:AlzhH9hU:${property("skeletal_armor_stands_fabric_version_id")}"
-    )
+    val sasVersion = property("skeletal_armor_stands_fabric_version_id")
     val lootr = providers.gradleProperty("lootr_dev_enabled").orNull.toBoolean()
     val fightOrFlight = providers.gradleProperty("fight_or_flight_dev_enabled").orNull.toBoolean()
+    // SAS uses Loom 1.17.495 and Lootr uses 1.14.7. Warning mode applies
+    // to the entire module, so revisit the checks when changing either pin.
+    val loomVersionCheck = "loom.ignoreDependencyLoomVersionValidation"
+    val newerLoom = sasVersion == "HJhFchM1" || (lootr && property("lootr_fabric_version_id") == "nar56EsW")
+    if (newerLoom && !project.hasProperty(loomVersionCheck)) {
+        project.extensions.extraProperties.set(loomVersionCheck, "true")
+    }
+    modRuntimeOnly("maven.modrinth:AlzhH9hU:$sasVersion")
     if (lootr) {
         val version = property("lootr_fabric_version_id")
-        // This Fabric Lootr build uses Loom 1.14.7 for Minecraft 1.21.1.
-        // Loom 1.11 reads a string project property to warn instead of aborting.
-        val loomVersionCheck = "loom.ignoreDependencyLoomVersionValidation"
-        if (version == "nar56EsW" && !project.hasProperty(loomVersionCheck)) {
-            project.extensions.extraProperties.set(loomVersionCheck, "true")
-        }
         val localJar = file("run/lootr-dev/$version.jar")
         modRuntimeOnly(if (localJar.isFile) files(localJar) else "maven.modrinth:EltpO5cN:$version")
     }

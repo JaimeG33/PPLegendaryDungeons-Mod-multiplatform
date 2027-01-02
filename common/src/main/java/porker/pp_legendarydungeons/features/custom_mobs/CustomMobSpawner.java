@@ -22,6 +22,9 @@ public final class CustomMobSpawner {
     }
 
     public static boolean spawnById(FeatureContext context, ArmorStand enemyMarker, String enemyId) {
+        if (CustomMobRegistry.isPirate(enemyId))
+            return porker.pp_legendarydungeons.world_events.StandEvents.spawnMarker(
+                    context.level(), enemyMarker, enemyId.trim().toLowerCase(java.util.Locale.ROOT));
         Optional<CustomMobDefinition> definition = CustomMobRegistry.get(enemyId);
 
         if (definition.isEmpty()) {

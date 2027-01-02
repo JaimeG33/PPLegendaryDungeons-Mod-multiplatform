@@ -1,0 +1,30 @@
+{
+  "spawn_profile": "pp_legendarydungeons:legendary/kyogre/pirate",
+  "player_relation": "hostile",
+  "aggression": {
+    "enabled": true,
+    "target_players": true,
+    "exclude_creative": true,
+    "exclude_spectators": true,
+    "requires_active_dungeon_instance": false,
+    "detection_range": 20.0,
+    "chase_range": 28.0,
+    "home_radius": 16.0,
+    "return_speed": 1.0,
+    "update_interval_ticks": 10
+  },
+  "capture": {
+    "allowed": true,
+    "remove_dungeon_state": true
+  },
+  "loot": {
+    "mode": "default",
+    "table": "default"
+  },
+  "targets": [
+    {
+      "type": "player",
+      "value": ""
+    }
+  ]
+}

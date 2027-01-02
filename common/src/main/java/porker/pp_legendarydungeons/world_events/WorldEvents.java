@@ -50,6 +50,7 @@ public final class WorldEvents extends SimpleJsonResourceReloadListener {
     private WorldEvents() { super(GSON, "world_events"); }
 
     public static void register() {
+        StandEvents.register();
         fishing.register();
         EventWheel.register();
         ReloadListenerRegistry.register(PackType.SERVER_DATA, new WorldEvents(),
@@ -73,6 +74,7 @@ public final class WorldEvents extends SimpleJsonResourceReloadListener {
 
     @Override protected void apply(Map<ResourceLocation, JsonElement> resources, ResourceManager manager,
                                    ProfilerFiller profiler) {
+        SignalSequence.events.clear();
         definitions.clear();
         EventInfluences.cache.clear();
         EventWheel.invalidate();
@@ -82,7 +84,9 @@ public final class WorldEvents extends SimpleJsonResourceReloadListener {
                 if (!json.getAsJsonObject().has("chance")) json.getAsJsonObject().addProperty("chance",1);
                 if (!json.getAsJsonObject().has("moon")) json.getAsJsonObject().addProperty("moon", -1);
                 if (json.getAsJsonObject().get("trigger").isJsonObject()) {
-                    AddonEvents.read(id,json);
+                    if ("signal".equals(json.getAsJsonObject().getAsJsonObject("trigger").get("type").getAsString()))
+                        SignalSequence.read(id,json.getAsJsonObject());
+                    else AddonEvents.read(id,json);
                     return;
                 }
                 var d = GSON.fromJson(json, Definition.class);
@@ -125,6 +129,7 @@ public final class WorldEvents extends SimpleJsonResourceReloadListener {
         });
         for (ServerLevel level : server.getAllLevels()) {
             EventData data = EventData.get(level);
+            SignalSequence.tick(level,data);
             long now = day(level);
             if (tick%20==0) EventInfluences.refresh(level);
             boolean dawn = data.root.contains("Day") && now > data.root.getLong("Day");

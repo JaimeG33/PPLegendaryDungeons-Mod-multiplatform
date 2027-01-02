@@ -20,6 +20,11 @@ public final class CustomMobRegistry {
     private CustomMobRegistry() {
     }
 
+    public static boolean isPirate(String id) {
+        return id != null && java.util.Set.of("pirate_pillager", "pirate_vindicator", "pirate_evoker")
+                .contains(normalizeId(id));
+    }
+
     public static Optional<CustomMobDefinition> get(String id) {
         if (id == null || id.isBlank()) {
             return Optional.empty();

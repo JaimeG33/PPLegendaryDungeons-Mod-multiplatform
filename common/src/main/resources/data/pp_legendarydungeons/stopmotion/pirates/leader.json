@@ -1,0 +1,23 @@
+{
+  "format_version": 1,
+  "start": "awake",
+  "steps": {
+    "awake": {
+      "actions": [
+        {
+          "type": "pp_legendarydungeons:activate_group"
+        },
+        {
+          "type": "reanimate",
+          "entity": "minecraft:vindicator",
+          "inherit": "all",
+          "npc": {
+            "initializer": "pp_legendarydungeons:dungeon_enemy",
+            "profile": "pp_legendarydungeons:pirate_vindicator"
+          }
+        }
+      ],
+      "end": true
+    }
+  }
+}

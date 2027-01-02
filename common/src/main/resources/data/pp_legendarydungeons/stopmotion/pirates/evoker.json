@@ -1,0 +1,22 @@
+{
+  "format_version": 1,
+  "start": "awake",
+  "steps": {
+    "awake": {
+      "actions": [
+        {
+          "type": "reanimate",
+          "entity": "minecraft:evoker",
+          "inherit": "all",
+          "npc": {
+            "initializer": "pp_legendarydungeons:dungeon_enemy",
+            "profile": "pp_legendarydungeons:pirate_evoker",
+            "signal": "pp_legendarydungeons:pirate_kyogre",
+            "patch": "pp_legendarydungeons:drowning_signal"
+          }
+        }
+      ],
+      "end": true
+    }
+  }
+}

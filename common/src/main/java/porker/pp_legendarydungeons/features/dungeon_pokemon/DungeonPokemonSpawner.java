@@ -18,6 +18,12 @@ public final class DungeonPokemonSpawner {
     // without loading PokemonEntity before NeoForge applies access changes.
     public static Mob spawn(ServerLevel level, Vec3 position, float yaw, float pitch,
                             ResourceLocation generationId, ResourceLocation dungeonId, Enrollment enrollment) {
+        return spawnChecked(level,position,yaw,pitch,generationId,dungeonId,enrollment,mob -> true);
+    }
+
+    public static Mob spawnChecked(ServerLevel level, Vec3 position, float yaw, float pitch,
+                            ResourceLocation generationId, ResourceLocation dungeonId, Enrollment enrollment,
+                            java.util.function.Predicate<Mob> prepare) {
         DungeonPokemonProfileJson profile = null;
         if (dungeonId != null) {
             profile = DungeonPokemonProfileRegistry.get(dungeonId).orElseThrow(
@@ -28,16 +34,16 @@ public final class DungeonPokemonSpawner {
             throw new IllegalArgumentException("Unknown Pokémon spawn profile " + generationId);
         }
 
-        BlockPos home = BlockPos.containing(position);
-        String instance = enrollment == null ? DungeonRuleManager.findInstanceAt(level, home).orElse("")
-                : enrollment.instanceId();
         String properties = profile != null && profile.capture != null && !profile.capture.allowed
                 ? "uncatchable=true" : "";
-        PokemonEntity pokemon = PokemonSpawnService.spawnProfile(level, generationId, position.x, position.y,
-                position.z, yaw, pitch, properties).orElse(null);
-        if (pokemon == null) {
-            return null;
-        }
+        var request = new porker.pp_legendarydungeons.pokemon.spawn.PokemonSpawnRequest(
+                level,generationId,position,yaw,pitch);
+        PokemonEntity pokemon = PokemonSpawnService.spawnIf(request,properties,prepare::test)
+                .map(result -> result.entity()).orElse(null);
+        if (pokemon == null) return null;
+        BlockPos home = pokemon.blockPosition();
+        String instance = enrollment == null ? DungeonRuleManager.findInstanceAt(level, home).orElse("")
+                : enrollment.instanceId();
 
         boolean registered = false;
         try {

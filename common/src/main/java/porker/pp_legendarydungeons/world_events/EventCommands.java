@@ -23,6 +23,15 @@ final class EventCommands {
                                         WorldEvents.definitions.get("pp_legendarydungeons:caravan"), true);
                             })))));
             var root = literal("event");
+            root.then(literal("place").then(literal("pirate_ship")
+                    .executes(ctx -> StandEvents.place(ctx.getSource(),StandEvents.NS+"pirate_ship"))));
+            root.then(literal("place").then(literal("ocean").then(argument("layout",
+                    net.minecraft.commands.arguments.ResourceLocationArgument.id())
+                    .executes(ctx -> StandEvents.place(ctx.getSource(),
+                            net.minecraft.commands.arguments.ResourceLocationArgument.getId(ctx,"layout").toString())))));
+            root.then(literal("signal_status").then(argument("site",
+                    net.minecraft.commands.arguments.UuidArgument.uuid()).executes(ctx ->
+                    StandEvents.status(ctx.getSource(),net.minecraft.commands.arguments.UuidArgument.getUuid(ctx,"site")))));
             for (String action : List.of("inspect","trigger","preview","restore","reset","list","initialize","progress","influences","complete","validate","debug_spawn")) {
                 var target = argument("pos", BlockPosArgument.blockPos());
                 if (action.equals("reset") || action.equals("restore") || action.equals("complete"))
