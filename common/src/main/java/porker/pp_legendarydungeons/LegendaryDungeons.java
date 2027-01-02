@@ -31,6 +31,7 @@ import porker.pp_legendarydungeons.setup.ModBlockEntities;
 import porker.pp_legendarydungeons.setup.ModBlocks;
 import porker.pp_legendarydungeons.setup.ModCreativeTabs;
 import porker.pp_legendarydungeons.setup.ModGeodes;
+import porker.pp_legendarydungeons.setup.PillagerPirates;
 import porker.pp_legendarydungeons.items.maps.charting.ExplorationMaps;
 import porker.pp_legendarydungeons.setup.ModScoreboards;
 import porker.pp_legendarydungeons.setup.ModStructureTypes;
@@ -65,6 +66,7 @@ public final class LegendaryDungeons {
         ModBlocks.register();
         ModBlockEntities.register();
         ModGeodes.register();
+        PillagerPirates.register();
         CaravanSaddleItem.register();
         ExplorationMaps.register();
         ModCreativeTabs.register();

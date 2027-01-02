@@ -73,6 +73,9 @@ dependencies {
      * types without packaging Fabric Loader into the common or NeoForge JAR.
      */
     compileOnly("net.fabricmc:fabric-loader:${property("fabric_loader_version")}")
+    // Both loaders supply MixinExtras at runtime, as required by SAS.
+    compileOnly("io.github.llamalad7:mixinextras-common:0.5.0")
+    annotationProcessor("io.github.llamalad7:mixinextras-common:0.5.0")
 
     modImplementation(
         "dev.architectury:architectury:${property("architectury_api_version")}"

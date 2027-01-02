@@ -6,6 +6,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import porker.pp_legendarydungeons.LegendaryDungeons;
 import porker.pp_legendarydungeons.LegendaryDungeonsClient;
+import porker.pp_legendarydungeons.client.PillagerPirateRenderer;
 import porker.pp_legendarydungeons.tidal.TidalClient;
 
 /**
@@ -21,6 +22,7 @@ public final class ProfessorPorkersLegendaryDungeonsNeoForgeClient {
     public ProfessorPorkersLegendaryDungeonsNeoForgeClient(IEventBus modBus) {
         // Queue suppliers before NeoForge fires its color registration events.
         TidalClient.registerColors();
+        PillagerPirateRenderer.register();
         modBus.addListener(this::onClientSetup);
     }
 

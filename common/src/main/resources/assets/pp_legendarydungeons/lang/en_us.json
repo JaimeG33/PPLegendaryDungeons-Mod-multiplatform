@@ -1,4 +1,7 @@
 {
+  "entity.pp_legendarydungeons.pillager_pirate": "Pillager Pirate",
+  "item.pp_legendarydungeons.pillager_pirate_spawn_egg": "Pillager Pirate Spawn Egg",
+  "item.pp_legendarydungeons.pillager_pirate_armor_stand": "Pillager Pirate Skeletal Armor Stand",
   "event.pp_legendarydungeons.pirate_kyogre": "Kyogre has emerged from the depths!",
   "event.pp_legendarydungeons.use_move": "Use Move: %s",
   "event.pp_legendarydungeons.preview": "Showing event bounding boxes for 10 seconds",

@@ -5,6 +5,8 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "EventInteractionMixin",
+    "pirate.PirateStandLootMixin",
+    "pirate.PirateStandPickMixin",
     "dungeon_rules.DungeonExplosionMixin",
     "dungeon_mobs.DungeonMobPersistenceMixin",
     "dungeon_combat.CobblemonCombatTasksMixin",
@@ -33,6 +35,10 @@
     "worldgen.IcebergFeatureMixin"
   ],
   "client": [
+    "pirate.PiratePartsInvoker",
+    "pirate.PirateStandItemMixin",
+    "pirate.PirateMiniatureMixin",
+    "pirate.PirateStandModelMixin",
     "lootr.RubbleOverlayMixin", "maps.ChartRenderMixin", "maps.ChartGlintMixin",
     "trades.CaravanSeatMixin", "trades.TraderSeatLocatorMixin", "trades.RiddenSaddleUseMixin", "trades.CaravanWheelIconMixin",
     "trades.WanderingTraderPoseMixin", "trades.CaravanPassengerSyncMixin"

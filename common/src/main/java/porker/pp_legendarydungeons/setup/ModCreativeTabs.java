@@ -39,6 +39,8 @@ public final class ModCreativeTabs {
                             output.accept(ModGeodes.RARE.get());
                             output.accept(ModGeodes.SECRET.get());
                             output.accept(ModGeodes.ROYAL.get());
+                            output.accept(PillagerPirates.SPAWN_EGG.get());
+                            output.accept(PillagerPirates.STAND.get());
                             for (var color : DyeColor.values()) output.accept(CaravanSaddleItem.stack(color));
                             output.accept(ModBlocks.DUNGEON_RULE_PARENT_ITEM.get());
                             output.accept(ModBlocks.CRYSTAL_RUBBLE.item().get());
