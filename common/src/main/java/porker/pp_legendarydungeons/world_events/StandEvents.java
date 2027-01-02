@@ -9,6 +9,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import porker.pp_legendarydungeons.items.PillagerPirateStandItem;
 import net.minecraft.world.entity.monster.Pillager;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.level.block.*;
@@ -225,7 +227,11 @@ public final class StandEvents {
                 var stand=new ArmorStand(level,point.x,point.y,point.z);
                 var tag=actor.getCompound("nbt").copy();
                 tag.remove("UUID");
+                boolean captain=(NS+"pirates/evoker_entrance").equals(
+                        tag.getCompound("pp_stopmotion").getString("sequence"));
+                if (captain) tag.putString("pp_corpse_type","pillager");
                 stand.load(tag);
+                if (captain) PillagerPirateStandItem.applyScale(stand.getAttribute(Attributes.SCALE));
                 stand.moveTo(point.x,point.y,point.z,stand.rotate(rotation),0);
                 stand.addTag(GROUP+id);
                 stands.add(stand);

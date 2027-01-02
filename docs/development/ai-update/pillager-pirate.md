@@ -1,7 +1,10 @@
 # Pillager Pirate playtest
 
 Use an open, disposable Normal world on each loader. Start in Spectator and use
-one fresh Pirate per trial. The ship event still uses vanilla mobs. Older
+one fresh Pirate per trial. For the ship captain, use `/eld event place pirate_ship`
+and open the cabin. Check the 1.2-scale Pirate stand, equipped axe and crossbow,
+and 30 seconds of Regeneration I and Resistance I on entry and both land revivals.
+The bow Evoker should remain unchanged. Older
 preview Pirates retain their saved NoAI and equipment.
 
 ```mcfunction
@@ -47,6 +50,25 @@ between actions. Timers are in ticks, with 20 ticks per second.
    the three-Vex cap. Unloaded Vexes reserve slots until their expiry.
 7. Check the decorative stand, vanilla Pillagers and an ordinary Evoker as
    controls. Their behavior should remain unchanged.
+
+## Water steering and patrol home
+
+1. Spawn a fresh Pirate on a deck in Spectator. Inspect the feet coordinates
+   with `/data get entity @e[tag=pirate_trial,limit=1] eld_pirate.Home`.
+   Check that a spawn over shallow water finds dry space nearby. A two-block
+   ceiling should be too low for the default scaled Pirate.
+2. Switch to Survival and lure it off a ledge into deep water. Move sideways,
+   then reverse direction. Check the target and water flag with combat inspect.
+   It should turn to pursue or stop to attack, including after drinking.
+3. Switch back to Spectator. With a walkable shore and loaded home chunk,
+   check that it returns and resumes short patrols. Reload and verify the post.
+4. To relocate the post, substitute valid dry feet coordinates in the same
+   dimension in this example. Run while idle. The Java setter validates the
+   position, whereas a direct NBT edit bypasses that validation.
+
+   ```mcfunction
+   /data merge entity @e[tag=pirate_trial,limit=1] {eld_pirate:{Home:{X:100,Y:65,Z:200}}}
+   ```
 
 ## Adaptive combat trials
 

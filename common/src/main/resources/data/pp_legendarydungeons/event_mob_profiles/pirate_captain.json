@@ -1,0 +1,8 @@
+{
+  "entity": "pp_legendarydungeons:pillager_pirate",
+  "name": "Pirate Captain",
+  "effects": [
+    {"id": "minecraft:regeneration", "ticks": 600, "amplifier": 0},
+    {"id": "minecraft:resistance", "ticks": 600, "amplifier": 0}
+  ]
+}

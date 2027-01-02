@@ -1,5 +1,6 @@
 package porker.pp_legendarydungeons.entities;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -18,7 +19,10 @@ import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.alchemy.*;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.pathfinder.PathType;
+
+import java.util.Optional;
 
 import static porker.pp_legendarydungeons.entities.PirateTuning.*;
 
@@ -46,6 +50,10 @@ public final class PillagerPirate extends Pillager {
     PirateUpgrades upgrades = new PirateUpgrades();
     final PirateMemory memory = new PirateMemory();
     private final PirateSpells spells = new PirateSpells();
+    private final PirateHome home = new PirateHome();
+    private final PirateMoveControl steering = new PirateMoveControl(this);
+    private LivingEntity pathTarget;
+    private boolean wasInWater;
     PirateWeapons weapons = new PirateWeapons();
     private LivingEntity castingAt;
     private int elapsed;
@@ -53,7 +61,35 @@ public final class PillagerPirate extends Pillager {
 
     public PillagerPirate(EntityType<? extends PillagerPirate> type, Level level) {
         super(type, level);
+        moveControl = steering;
         setPathfindingMalus(PathType.WATER, 0);
+    }
+
+    public Optional<BlockPos> getPatrolHome() {
+        return Optional.ofNullable(home.position());
+    }
+
+    /** Dungeon controllers can move the post to a loaded, dry standing position on the server. */
+    public boolean setPatrolHome(BlockPos feet) {
+        return home.assign(this,feet);
+    }
+
+    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
+                                                  MobSpawnType reason, SpawnGroupData group) {
+        var result = super.finalizeSpawn(level,difficulty,reason,group);
+        if (level instanceof ServerLevel) home.initialize(this);
+        return result;
+    }
+
+    @Override public void tick() {
+        // Explicit-NBT summons and old saves may skip finalizeSpawn. Capture before movement.
+        if (!level().isClientSide) home.initialize(this);
+        super.tick();
+    }
+
+    void stopPiratePath() {
+        getNavigation().stop();
+        steering.stopSteering();
     }
 
     @Override protected void registerGoals() {
@@ -140,6 +176,11 @@ public final class PillagerPirate extends Pillager {
             rescan = false;
         }
         LivingEntity target = getTarget();
+        if (target != pathTarget || wasInWater != isInWater()) {
+            stopPiratePath();
+            pathTarget = target;
+            wasInWater = isInWater();
+        }
         plan.tick(this,target);
         tactics.tick(this,target,plan.assault());
         spells.tick(this, level, target != null);
@@ -163,9 +204,9 @@ public final class PillagerPirate extends Pillager {
         else if (isOnFire() && !hasEffect(MobEffects.FIRE_RESISTANCE)) begin(Action.FIRE);
         else if (isInWater() && !hasEffect(MobEffects.WATER_BREATHING)) begin(Action.WATER);
         else if (target == null) {
-            getNavigation().stop();
             close = false;
             weapons.pause(this);
+            home.idle(this);
         } else if (memory.unlocked && !memory.drankSpeed && !fast) begin(Action.SPEED);
         else if (!tactics.fortified && tactics.current!=null && tactics.current.far>=3
                 && tactics.current.pressure() && !hasEffect(MobEffects.DAMAGE_RESISTANCE)) begin(Action.FORTIFY);
@@ -190,14 +231,19 @@ public final class PillagerPirate extends Pillager {
                 : close || distance > STANDOFF * STANDOFF || !weapons.hasBow(this);
         if (!contact && (!visible || approach)) {
             if (tickCount % 10 == 0) getNavigation().moveTo(target, 1);
-        } else getNavigation().stop();
+            // Ground navigation may have no path across open water. Steer toward the visible
+            // opponent each tick in that case, leaving vertical movement to FloatGoal.
+            if (isInWater() && visible && getNavigation().isDone()) {
+                steering.setWantedPosition(target.getX(), getY(), target.getZ(), 1);
+            }
+        } else stopPiratePath();
         if (!plan.act(this, target, contact, visible && distance <= RANGE * RANGE)
                 && memory.drankSpeed && !fast && memory.reuse == 0 && !swinging) begin(Action.SPEED);
     }
 
     private void begin(Action next) {
         weapons.pause(this);
-        getNavigation().stop();
+        stopPiratePath();
         plan.tell = 0;
         pose(0);
         elapsed = 0;
@@ -258,6 +304,7 @@ public final class PillagerPirate extends Pillager {
         var combat = new CompoundTag();
         memory.save(combat);
         spells.save(combat);
+        home.save(combat);
         var adaptive = new CompoundTag();
         upgrades.save(adaptive);
         plan.save(this,adaptive);
@@ -270,6 +317,9 @@ public final class PillagerPirate extends Pillager {
         var combat = tag.getCompound("eld_pirate");
         memory.load(combat);
         spells.load(combat);
+        home.load(combat);
+        pathTarget = null;
+        stopPiratePath();
         var adaptive = combat.getCompound("Adaptive");
         plan = new PiratePlan();
         tactics = new PirateTactics();
@@ -308,6 +358,8 @@ public final class PillagerPirate extends Pillager {
 
     public String inspectCombat() {
         return "Pirate target=" + (getTarget() == null ? "-" : getTarget().getName().getString())
+                + " home=" + getPatrolHome().map(BlockPos::toShortString).orElse("pending")
+                + " water=" + isInWater()
                 + " mode=" + (getTarget() == null ? "idle" : rushing ? "rush" : close ? "close" : "ranged")
                 + " enemies=" + memory.enemies + " blocked melee=" + memory.melee + " ranged=" + memory.ranged
                 + " threshold=" + threshold(memory.enemies) + " unlocked=" + memory.unlocked

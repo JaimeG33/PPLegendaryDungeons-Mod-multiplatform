@@ -32,14 +32,20 @@ public final class PillagerPirateStandItem extends ArmorStandItem {
         // Vanilla saves and syncs the modifier ID, so an ordinary SAS pillager scaled
         // to the same size never acquires the pirate skin.
         var scale = new AttributeInstance(Attributes.SCALE, ignored -> {});
-        scale.addPermanentModifier(new AttributeModifier(PIRATE_SCALE, PillagerPirates.SCALE - 1,
-                AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        applyScale(scale);
         var attributes = new ListTag();
         attributes.add(scale.save());
         entity.put(LivingEntity.ATTRIBUTES_FIELD, attributes);
         return new Properties().stacksTo(16)
                 .component(DataComponents.CUSTOM_DATA, preset.get(DataComponents.CUSTOM_DATA))
                 .component(DataComponents.ENTITY_DATA, CustomData.of(entity));
+    }
+
+    public static void applyScale(AttributeInstance scale) {
+        if (!scale.hasModifier(PIRATE_SCALE)) {
+            scale.addPermanentModifier(new AttributeModifier(PIRATE_SCALE, PillagerPirates.SCALE - 1,
+                    AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        }
     }
 
     public static boolean matches(ArmorStand stand) {

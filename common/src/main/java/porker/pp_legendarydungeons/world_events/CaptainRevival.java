@@ -4,11 +4,11 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.monster.Evoker;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import porker.pp_legendarydungeons.entities.PillagerPirate;
+import porker.pp_legendarydungeons.items.PillagerPirateStandItem;
 import porker.pp_sas.api.SasApi;
 
 import static porker.pp_legendarydungeons.world_events.StandEvents.NS;
@@ -21,16 +21,15 @@ final class CaptainRevival {
         SasApi.registerCondition(ResourceLocation.parse(NS+"captain_water"), (ctx,json) ->
                 ctx.host().getTags().contains(WET) || wet(ctx.host()));
         SasApi.registerNpcInitializer(ResourceLocation.parse(NS+"revive_captain"), (ctx,entity,json) -> {
-            if (!(entity instanceof Evoker captain)) return false;
+            if (!(entity instanceof PillagerPirate captain)) return false;
             var payload = ctx.event().getCompound("payload").copy();
             int life = payload.getInt("Life");
             if (life < 1 || life >= 3) return false;
             payload.putInt("Life",life+1);
-            var config = StandEvents.configure(captain,NS+"pirate_evoker");
+            var config = StandEvents.configure(captain,NS+"pirate_captain");
             configureDeath(config,payload);
             SasApi.setUponDeathStandEvent(captain,config);
             captain.setHealth(captain.getMaxHealth());
-            captain.addEffect(new MobEffectInstance(MobEffects.REGENERATION,-1,0,false,true,true));
             if (life == 2) {
                 var cap = captain.getAttribute(Attributes.MAX_ABSORPTION);
                 cap.setBaseValue(Math.max(5,cap.getBaseValue()));
@@ -43,12 +42,14 @@ final class CaptainRevival {
     static void configureDeath(CompoundTag config, CompoundTag payload) {
         if (!payload.contains("Life")) payload.putInt("Life",1);
         config.put("payload",payload);
+        config.putString("body","pillager");
         var overrides = new CompoundTag();
         overrides.putString("patch",NS+"captain");
         config.put("overrides",overrides);
-        // The captain is unarmed. Even cancelling the scene mid-drink must not drop its prop.
+        // Neither the drinking prop nor temporary combat weapons should drop from the scene.
         var equipment = new CompoundTag();
         equipment.putDouble("mainhand",0);
+        equipment.putDouble("offhand",0);
         var rewards = new CompoundTag();
         rewards.put("equipment",equipment);
         config.put("rewards",rewards);
@@ -56,6 +57,8 @@ final class CaptainRevival {
 
     static boolean handle(SasApi.MotionContext ctx, SasApi.Status status, CompoundTag site) {
         if (status == SasApi.Status.STARTED) {
+            if (ctx.host() instanceof ArmorStand stand)
+                PillagerPirateStandItem.applyScale(stand.getAttribute(Attributes.SCALE));
             site.putUUID("Flight",ctx.host().getUUID());
             site.putInt("FlightTicks",0);
             if (wet(ctx.host())) ctx.host().addTag(WET);
@@ -68,7 +71,7 @@ final class CaptainRevival {
         EventData.get(ctx.level()).setDirty();
         if (status != SasApi.Status.COMPLETED) return true;
         // SAS remembers this target only after successful insertion and reward cancellation.
-        if (ctx.target().apply("revived") instanceof Evoker replacement) {
+        if (ctx.target().apply("revived") instanceof PillagerPirate replacement) {
             site.putUUID("Source",replacement.getUUID());
             return true;
         }

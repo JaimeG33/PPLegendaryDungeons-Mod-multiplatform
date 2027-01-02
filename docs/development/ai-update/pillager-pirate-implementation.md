@@ -4,7 +4,7 @@
 
 Read this section first. It supersedes the baseline combat order, movement,
 item handling and save details below. The living entity still owns all decisions.
-The ship event, spawn allowlist and decorative stand are unchanged.
+The ship cabin captain now uses this mob and a separate `pirate_captain` profile on all three lives. The bow Evoker, other crew, spawn allowlist and decorative stand remain independent.
 
 | New class in `entities/` | Responsibility |
 | --- | --- |
@@ -67,7 +67,7 @@ vanilla handling. See the [manual trials][playtest] for verification.
 ## 1. How the implementation evolved
 
 1. The preview already had the custom entity, skin, geometry, spawn egg and skeletal stand. It forced `setNoAi(true)` on construction and load, registered no goals and skipped default equipment.
-2. The combat prototype removed forced inactivity, retained vanilla `NoAI` handling and added a single server controller. The original guard examples inspired independent hand timing and exclusive actions. This version pursues freely within range, has no home post and heals at or below 20% of max health. There is no runtime `GuardCombat` dependency.
+2. The combat prototype removed forced inactivity, retained vanilla `NoAI` handling and added a single server controller. The original guard examples inspired independent hand timing and exclusive actions. The Pirate pursues freely within range and heals at or below 20% of max health. There is no runtime `GuardCombat` dependency.
 3. The balance pass raised base attack damage from 1 to 7, halved difficulty-dependent spread and added 2 damage to eligible crossbow impacts. The default iron axe now gives 15 raw melee damage instead of the prototype's 9.
 
 ### Registration and vanilla responsibilities
@@ -96,8 +96,8 @@ There are no Vindicator, Evoker or Witch goal instances, and no parallel vanilla
 | Attribute | Value | Where it matters |
 | --- | ---: | --- |
 | Max health | 40 HP | The default healing threshold is 8 HP |
-| Armor | 12 | Intrinsic armor, independent of worn items |
-| Armor toughness | 4 | Intrinsic toughness, independent of worn items |
+| Armor | 15 | Intrinsic armor, independent of worn items |
+| Armor toughness | 5 | Intrinsic toughness, independent of worn items |
 | Knockback resistance | 0.15 | Vanilla attribute |
 | Movement speed | 0.40 | Navigation uses speed modifier 1.0 |
 | Water movement efficiency | 0.60 | Vanilla water slowdown adjustment |
@@ -133,7 +133,15 @@ All timing below uses nominal 20 ticks per second. `Action.IDLE` means there is 
 
 ### Movement
 
-The Pirate pursues when out of melee contact and any of these hold — no sight, close mode, distance above 12 blocks, or no supported offhand crossbow. It requests `getNavigation().moveTo(target, 1)` every ten ticks while pursuing. Otherwise it stops navigation. There is no deliberate backpedaling, idle patrol or return to spawn.
+During ordinary combat the Pirate pursues when out of melee contact and any of these hold — no sight, close mode, distance above 12 blocks, or no supported offhand crossbow. It requests `getNavigation().moveTo(target, 1)` every ten ticks while pursuing. Ranged plans can override this. `PirateMoveControl` releases vanilla's ground-dependent jumping state in water. A visible pursuit target supplies horizontal steering when the path runs out. Changing targets or entering or leaving water cancels stale steering without cancelling momentum or buoyancy.
+
+### Patrol home
+
+`PirateHome` captures the feet block at spawn or before movement on the first server tick for older saves and explicit-NBT summons. The post needs a sturdy upper face below and clear air for the scaled standing hitbox. If invalid, the Pirate looks up to five blocks along X/Z and four vertically, retrying around its current position every 40 ticks until it finds a post. A dimension change establishes a new post.
+
+The saved `eld_pirate.Home` compound contains integer `X`, `Y`, `Z` and a `Dimension` string. Dungeon code should use `getPatrolHome()` (an optional feet position) and `setPatrolHome(BlockPos)` on the server. The setter returns false for invalid or unloaded posts and preserves the old value. It does not interrupt combat.
+
+Idle Pirates select reachable destinations within six horizontal blocks of home. Beyond eight blocks or in water they try to return. A temporarily obstructed post allows a nearby fallback without moving the saved anchor. They wait if the home chunk is unloaded. Combat takes priority with no hard leash.
 
 Enter close mode at 5 blocks or less and leave at 6 or more. Speed II or stronger forces close mode regardless of how the effect was obtained. Losing it clears the rush before normal distance checks resume. Actual melee contact requires both sight and `isWithinMeleeAttackRange`.
 

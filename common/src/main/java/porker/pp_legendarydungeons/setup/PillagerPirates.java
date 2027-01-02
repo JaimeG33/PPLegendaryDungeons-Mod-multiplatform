@@ -44,8 +44,8 @@ public final class PillagerPirates {
     public static void register() {
         ENTITIES.register();
         EntityAttributeRegistry.register(PIRATE, () -> Pillager.createAttributes().add(Attributes.SCALE, SCALE)
-                .add(Attributes.MAX_HEALTH, 40).add(Attributes.ARMOR, 12)
-                .add(Attributes.ARMOR_TOUGHNESS, 4)
+                .add(Attributes.MAX_HEALTH, 40).add(Attributes.ARMOR, 15)
+                .add(Attributes.ARMOR_TOUGHNESS, 5)
                 .add(Attributes.MOVEMENT_SPEED, 0.40).add(Attributes.KNOCKBACK_RESISTANCE, 0.15)
                 .add(Attributes.WATER_MOVEMENT_EFFICIENCY, 0.60).add(Attributes.ATTACK_DAMAGE, 7)
                 .add(Attributes.FOLLOW_RANGE, 32));

@@ -305,8 +305,8 @@
         "actions": [
           {
             "type": "reanimate",
-            "entity": "minecraft:evoker",
-            "inherit": "all",
+            "entity": "pp_legendarydungeons:pillager_pirate",
+            "inherit": "none",
             "save_as": "revived",
             "unused_equipment": "discard",
             "npc": {"initializer": "pp_legendarydungeons:revive_captain"},

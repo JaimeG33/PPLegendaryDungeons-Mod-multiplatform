@@ -312,11 +312,12 @@
         {"type": "pp_legendarydungeons:door_stage", "open": false},
         {
           "type": "reanimate",
-          "entity": "minecraft:evoker",
-          "inherit": "all",
+          "entity": "pp_legendarydungeons:pillager_pirate",
+          "inherit": "none",
+          "unused_equipment": "discard",
           "npc": {
             "initializer": "pp_legendarydungeons:dungeon_enemy",
-            "profile": "pp_legendarydungeons:pirate_evoker",
+            "profile": "pp_legendarydungeons:pirate_captain",
             "signal": "pp_legendarydungeons:pirate_kyogre",
             "patch": "pp_legendarydungeons:captain"
           }
