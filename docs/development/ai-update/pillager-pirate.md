@@ -1,0 +1,92 @@
+# Pillager Pirate playtest
+
+Use an open, disposable Normal world on each loader. Start in Spectator and use
+one fresh Pirate per trial. The ship event still uses vanilla mobs. Older
+preview Pirates retain their saved NoAI and equipment.
+
+```mcfunction
+/summon pp_legendarydungeons:pillager_pirate ~12 ~ ~
+/tag @e[type=pp_legendarydungeons:pillager_pirate,sort=nearest,limit=1] add pirate_trial
+/eld combat inspect @e[tag=pirate_trial,limit=1]
+```
+
+Switch to Survival with armor and a shield. Repeat the inspection command
+between actions. Timers are in ticks, with 20 ticks per second.
+
+1. Check shots from 12 blocks and axe attacks within reach. Step behind cover
+   during aiming. Aim should reset and the loaded arrow should stay. Check
+   the offhand pose, axe swing and both spell animations with a second observer.
+2. Block a shot and an axe hit. Each should increment only its own counter,
+   even when the axe disables the shield. A miss should increment neither.
+3. Have a second player enter within 24 blocks behind cover. The threshold
+   should fall from 30 to 27. A skeleton hitting the Pirate should add one
+   enemy for 15 seconds and take priority for five. Repeat hits refresh the timer.
+4. For a short solo trial, prime the counter on a fresh Pirate before combat.
+   Block once, watch the first Speed II drink and retreat beyond 12 blocks.
+   Expect pursuit, 90 seconds of Speed II and at least 30 seconds before reuse.
+
+   ```mcfunction
+   /data merge entity @e[tag=pirate_trial,limit=1] {eld_pirate:{MeleeBlocks:29}}
+   ```
+
+5. In Spectator, set a fresh Pirate to 9 HP, then 8 HP twice, waiting two
+   seconds each time. Expect 9 HP, then 16 HP after the one-time heal, then
+   8 HP with no second drink. Test burning
+   and wading separately. Both protections should last eight minutes.
+
+   ```mcfunction
+   /data merge entity @e[tag=pirate_trial,limit=1] {Health:9.0f}
+   /data merge entity @e[tag=pirate_trial,limit=1] {Health:8.0f}
+   /data merge entity @e[tag=pirate_trial,limit=1] {Health:8.0f}
+   /data merge entity @e[tag=pirate_trial,limit=1] {Fire:160s}
+   /attribute @e[tag=pirate_trial,limit=1] minecraft:generic.water_movement_efficiency base set 0.6
+   ```
+
+6. Observe fang lines at range and rings up close. Keep fighting for a minute,
+   then save and reload. Check healing, block counts, unlock, cooldowns and
+   the three-Vex cap. Unloaded Vexes reserve slots until their expiry.
+7. Check the decorative stand, vanilla Pillagers and an ordinary Evoker as
+   controls. Their behavior should remain unchanged.
+
+## Adaptive combat trials
+
+Repeat on Fabric and NeoForge with fresh Pirates. Compare the server trace
+against the actual equipment and projectiles. Use a second observer where possible.
+
+~~~mcfunction
+/eld combat debug @e[tag=pirate_trial,limit=1] on
+/data get entity @e[tag=pirate_trial,limit=1] eld_pirate.Adaptive
+/data get entity @e[tag=pirate_trial,limit=1] HandItems
+/eld combat debug @e[tag=pirate_trial,limit=1] off
+~~~
+
+1. Maintain 19 blocks with a moving target and land at least three weak
+   shots per 15 seconds. Check Fortify after three far windows and Assault
+   after five very-far windows. Repeat with ten separated far windows. A
+   bystander alone should trigger neither. Change targets halfway through.
+2. Watch a requested upgrade replace a real cast. Fangs spends 240 ticks
+   and occupies 40. Vexes spends 600 and occupies 100 without reserving a
+   summon. Break sight before tick 20 and check no upgrade occurs. Save
+   before and after release. Verify no duplicate effects and 0/25/50 odds.
+3. Check that an existing loaded single stays single. The next fresh load
+   should take ten legal ticks with Quick Charge III and fire three piercing
+   arrows after twenty aim ticks. Verify single and composite tip durations
+   on susceptible players. Check one rocket volley and no refill on reload.
+4. Land three melee hits while staying within five blocks. Check axe upgrades
+   II/I then V/II. Block the opening swing, then allow it to land. Check
+   two or three thrusts only while reach holds. Enter and leave shallow water.
+5. Approach from either side, including with a left-handed Pirate. Check
+   counter and volley order, the stored charge, catch and folded arms.
+   Rush inside five blocks during Assault with Speed II active. Try waiting
+   out its 300 ticks while the Pirate casts and while its weapon returns.
+6. Check direct and missed trident impacts indoors, in clear weather and
+   thunderstorms. Expect one flash, 14 raw direct and 6 nearby enemy damage.
+   Inspect allies, copper, rods and flammables. Unload either end during
+   flight, kill the owner and check late returns for duplication.
+7. Fight at 6–11 blocks after drinks for splash throws. Place allies across
+   side shots and behind piercing targets. Compare damage with an ordinary
+   Pillager. Verify shield credit for blocked tridents and lack of credit
+   for piercing bypasses. Verify no crossbow bonus on splash or storm damage.
+8. Rejoin during casts and swaps. Check both player-kill and non-player
+   deaths with stowed gear. No temporary trident or special payload should
+   drop. The single 2% upgraded weapon roll ignores Looting.

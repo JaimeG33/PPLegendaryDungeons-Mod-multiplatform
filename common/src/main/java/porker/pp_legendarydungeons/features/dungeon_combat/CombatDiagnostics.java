@@ -68,6 +68,7 @@ public final class CombatDiagnostics {
     }
 
     public static String inspect(Entity entity) {
+        if (entity instanceof porker.pp_legendarydungeons.entities.PillagerPirate pirate) return pirate.inspectCombat();
         if (!(entity instanceof Mob mob)) {
             return null;
         }

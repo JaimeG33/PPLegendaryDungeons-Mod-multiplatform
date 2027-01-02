@@ -12,6 +12,7 @@ import net.minecraft.world.entity.monster.Pillager;
 import net.minecraft.world.item.Item;
 import porker.pp_legendarydungeons.LegendaryDungeons;
 import porker.pp_legendarydungeons.entities.PillagerPirate;
+import porker.pp_legendarydungeons.entities.PirateTrident;
 import porker.pp_legendarydungeons.items.PillagerPirateStandItem;
 
 public final class PillagerPirates {
@@ -20,6 +21,12 @@ public final class PillagerPirates {
             DeferredRegister.create(LegendaryDungeons.MOD_ID, Registries.ENTITY_TYPE);
     private static final DeferredRegister<Item> ITEMS =
             DeferredRegister.create(LegendaryDungeons.MOD_ID, Registries.ITEM);
+
+    public static final RegistrySupplier<EntityType<PirateTrident>> STORM =
+            ENTITIES.register("pirate_storm_trident", () -> EntityType.Builder
+                    .<PirateTrident>of(PirateTrident::new, MobCategory.MISC)
+                    .sized(.5f,.5f).clientTrackingRange(8).updateInterval(1)
+                    .build(LegendaryDungeons.MOD_ID + ":pirate_storm_trident"));
 
     public static final RegistrySupplier<EntityType<PillagerPirate>> PIRATE =
             ENTITIES.register("pillager_pirate", () -> EntityType.Builder
@@ -36,7 +43,12 @@ public final class PillagerPirates {
 
     public static void register() {
         ENTITIES.register();
-        EntityAttributeRegistry.register(PIRATE, () -> Pillager.createAttributes().add(Attributes.SCALE, SCALE));
+        EntityAttributeRegistry.register(PIRATE, () -> Pillager.createAttributes().add(Attributes.SCALE, SCALE)
+                .add(Attributes.MAX_HEALTH, 40).add(Attributes.ARMOR, 12)
+                .add(Attributes.ARMOR_TOUGHNESS, 4)
+                .add(Attributes.MOVEMENT_SPEED, 0.40).add(Attributes.KNOCKBACK_RESISTANCE, 0.15)
+                .add(Attributes.WATER_MOVEMENT_EFFICIENCY, 0.60).add(Attributes.ATTACK_DAMAGE, 7)
+                .add(Attributes.FOLLOW_RANGE, 32));
         ITEMS.register();
     }
 }

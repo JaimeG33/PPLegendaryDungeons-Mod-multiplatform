@@ -1,42 +1,327 @@
 package porker.pp_legendarydungeons.entities;
 
+import net.minecraft.core.Holder;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.*;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.*;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.monster.Pillager;
+import net.minecraft.world.entity.monster.Vex;
+import net.minecraft.world.item.*;
+import net.minecraft.world.item.alchemy.*;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.pathfinder.PathType;
+
+import static porker.pp_legendarydungeons.entities.PirateTuning.*;
 
 public final class PillagerPirate extends Pillager {
+    public static final String SHOT_TAG = "eld_pirate_crossbow";
+
+    public enum Action {
+        IDLE, FANGS, VEXES, HEAL(Potions.STRONG_HEALING), FIRE(Potions.LONG_FIRE_RESISTANCE),
+        WATER(Potions.LONG_WATER_BREATHING), SPEED(Potions.STRONG_SWIFTNESS),
+        UPGRADE, FORTIFY(Potions.STRONG_TURTLE_MASTER);
+
+        public final Holder<Potion> potion;
+        Action() { this(null); }
+        Action(Holder<Potion> potion) { this.potion = potion; }
+    }
+
+    private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(
+            PillagerPirate.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> CHARGE = SynchedEntityData.defineId(
+            PillagerPirate.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> POSE = SynchedEntityData.defineId(
+            PillagerPirate.class, EntityDataSerializers.INT);
+    PiratePlan plan = new PiratePlan();
+    PirateTactics tactics = new PirateTactics();
+    PirateUpgrades upgrades = new PirateUpgrades();
+    final PirateMemory memory = new PirateMemory();
+    private final PirateSpells spells = new PirateSpells();
+    PirateWeapons weapons = new PirateWeapons();
+    private LivingEntity castingAt;
+    private int elapsed;
+    private boolean close, rushing, rescan = true;
+
     public PillagerPirate(EntityType<? extends PillagerPirate> type, Level level) {
         super(type, level);
-        setNoAi(true);
+        setPathfindingMalus(PathType.WATER, 0);
     }
 
-    @Override
-    protected void registerGoals() {
-        // Leave the pirate inert until its encounter behavior is defined.
+    @Override protected void registerGoals() {
+        goalSelector.addGoal(0, new FloatGoal(this));
     }
 
-    @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
+    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(ACTION, 0);
+        builder.define(CHARGE, 0);
+        builder.define(POSE, 0);
+    }
+
+    public int pose() { return entityData.get(POSE); }
+    void pose(int pose) { entityData.set(POSE,pose); }
+
+    @Override public ItemStack getProjectile(ItemStack bow) {
+        if (bow == getOffhandItem() && bow.is(Items.CROSSBOW) && !level().isClientSide) {
+            ItemStack special = upgrades.ammo(this);
+            if (!special.isEmpty()) return special;
+        }
+        return super.getProjectile(bow);
+    }
+
+    public Action action() { return Action.values()[entityData.get(ACTION)]; }
+    public float charge() { return entityData.get(CHARGE) / 100f; }
+    void charge(int percent) { entityData.set(CHARGE, percent); }
+
+    @Override public IllagerArmPose getArmPose() {
+        if (action().potion != null) return IllagerArmPose.NEUTRAL;
+        if (action() != Action.IDLE) return IllagerArmPose.SPELLCASTING;
+        if (pose()==1) return IllagerArmPose.CROSSED;
+        if (swinging) return IllagerArmPose.ATTACKING;
+        return isAggressive() ? IllagerArmPose.NEUTRAL : IllagerArmPose.CROSSED;
+    }
+
+    @Override public boolean canJoinRaid() { return false; }
+    @Override public boolean canJoinPatrol() { return false; }
+    @Override public boolean canBeLeader() { return false; }
+
+    @Override public void performRangedAttack(LivingEntity target, float distanceFactor) {
+        ItemStack bow = getOffhandItem();
+        if (!(bow.getItem() instanceof CrossbowItem crossbow) || !CrossbowItem.isCharged(bow)) return;
+        // Preserve the Pillager velocity and difficulty curve. Lower spread means tighter grouping.
+        float spread = (14 - 4 * level().getDifficulty().getId()) * SPREAD_MULTIPLIER;
+        crossbow.performShooting(level(), this, InteractionHand.OFF_HAND, bow, 1.6f, spread, target);
+        onCrossbowAttackPerformed();
+    }
+
+    @Override protected void populateDefaultEquipmentSlots(RandomSource random, DifficultyInstance difficulty) {
+        setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_AXE));
+        setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.CROSSBOW));
+        setLeftHanded(false);
+    }
+
+    @Override public boolean isAlliedTo(Entity e) {
+        if (e == null) return false;
+        return e == this || e instanceof PillagerPirate
+                || e instanceof Vex vex && (vex.getOwner() instanceof PillagerPirate || spells.owns(vex))
+                || super.isAlliedTo(e);
+    }
+
+    @Override public boolean hurt(DamageSource source, float amount) {
+        boolean accepted = super.hurt(source, amount);
+        if (accepted && !level().isClientSide && source.getEntity() instanceof LivingEntity attacker
+                && !isAlliedTo(attacker)) {
+            memory.attacked(attacker, level().getGameTime());
+            tactics.hit(source);
+            rescan = true;
+        }
+        return accepted;
+    }
+
+    public void blocked(boolean arrow) {
+        if (arrow) memory.ranged++;
+        else memory.melee++;
+        memory.checkUnlock();
+    }
+
+    @Override protected void customServerAiStep() {
+        ServerLevel level = (ServerLevel) level();
+        if (rescan || tickCount % 5 == 0 || getTarget() != null && !memory.eligible(this, getTarget())) {
+            memory.scan(this, level);
+            rescan = false;
+        }
+        LivingEntity target = getTarget();
+        plan.tick(this,target);
+        tactics.tick(this,target,plan.assault());
+        spells.tick(this, level, target != null);
+        upgrades.reconcile(this);
+        weapons.tick(this);
+        var speed = getEffect(MobEffects.MOVEMENT_SPEED);
+        boolean fast = speed != null && speed.getAmplifier() >= 1;
+        if (rushing && !fast) close = false;
+        rushing = fast;
+        if (memory.reuse > 0) memory.reuse--;
+        if (memory.hadSpeed && !fast && memory.drankSpeed) memory.reuse = REUSE;
+        memory.hadSpeed = fast;
+        setAggressive(target != null);
+        if (target != null) getLookControl().setLookAt(target, 30, 30);
+
+        if (action() != Action.IDLE) {
+            advance(level);
+            return;
+        }
+        if (!memory.healed && getHealth() <= getMaxHealth() * 0.20F) begin(Action.HEAL);
+        else if (isOnFire() && !hasEffect(MobEffects.FIRE_RESISTANCE)) begin(Action.FIRE);
+        else if (isInWater() && !hasEffect(MobEffects.WATER_BREATHING)) begin(Action.WATER);
+        else if (target == null) {
+            getNavigation().stop();
+            close = false;
+            weapons.pause(this);
+        } else if (memory.unlocked && !memory.drankSpeed && !fast) begin(Action.SPEED);
+        else if (!tactics.fortified && tactics.current!=null && tactics.current.far>=3
+                && tactics.current.pressure() && !hasEffect(MobEffects.DAMAGE_RESISTANCE)) begin(Action.FORTIFY);
+        else fight(target, fast);
+    }
+
+    private void fight(LivingEntity target, boolean fast) {
+        double distance = distanceToSqr(target);
+        boolean visible = hasLineOfSight(target);
+        close = fast || distance <= 25 || close && distance < 36;
+        boolean contact = visible && isWithinMeleeAttackRange(target);
+        if (plan.swap == 0 && !swinging && visible) {
+            var source = spells.available(distance);
+            if (source != PirateSpells.Opportunity.NONE) {
+                boolean summon = source == PirateSpells.Opportunity.VEXES;
+                begin(upgrades.choose(this,summon) ? Action.UPGRADE : summon ? Action.VEXES : Action.FANGS);
+                return;
+            }
+        }
+        boolean holdRange = plan.ranged() || plan.step == PiratePlan.Step.THINK || tactics.request && distance > 25 || plan.step == PiratePlan.Step.SPLASH;
+        boolean approach = holdRange ? distance > RANGE * RANGE && plan.step != PiratePlan.Step.THINK
+                : close || distance > STANDOFF * STANDOFF || !weapons.hasBow(this);
+        if (!contact && (!visible || approach)) {
+            if (tickCount % 10 == 0) getNavigation().moveTo(target, 1);
+        } else getNavigation().stop();
+        if (!plan.act(this, target, contact, visible && distance <= RANGE * RANGE)
+                && memory.drankSpeed && !fast && memory.reuse == 0 && !swinging) begin(Action.SPEED);
+    }
+
+    private void begin(Action next) {
+        weapons.pause(this);
+        getNavigation().stop();
+        plan.tell = 0;
+        pose(0);
+        elapsed = 0;
+        castingAt = getTarget();
+        entityData.set(ACTION, next.ordinal());
+        if (next == Action.FANGS || next == Action.UPGRADE && !upgrades.vex) {
+            spells.fangs = FANG_CD;
+            playSound(SoundEvents.EVOKER_PREPARE_ATTACK, 1, 1);
+        } else if (next == Action.VEXES || next == Action.UPGRADE) {
+            spells.summon = VEX_CD;
+            playSound(SoundEvents.EVOKER_PREPARE_SUMMON, 1, 1);
+        } else playSound(SoundEvents.WITCH_DRINK, 1, 1);
+    }
+
+    private void advance(ServerLevel level) {
+        Action current = action();
+        elapsed++;
+        if (current.potion != null) {
+            if (elapsed < DRINK) return;
+            for (var effect : current.potion.value().getEffects()) {
+                if (effect.getEffect().value().isInstantenous())
+                    effect.getEffect().value().applyInstantenousEffect(this, this, this, effect.getAmplifier(), 1);
+                else addEffect(new MobEffectInstance(effect));
+            }
+            if (current == Action.FORTIFY) {
+                tactics.fortified = true;
+                tactics.request = castingAt != null && castingAt == getTarget();
+            }
+            tactics.roll(this,AFTER_DRINK);
+            if (current == Action.HEAL) memory.healed = true;
+            if (current == Action.SPEED) memory.drankSpeed = memory.hadSpeed = true;
+        } else {
+            level.sendParticles(ParticleTypes.WITCH, getX(), getEyeY(), getZ(), 3, .6, .2, .6, 0);
+            if (elapsed == 20) upgrades.resolved = true;
+            if (elapsed == 20 && castingAt == getTarget() && memory.eligible(this, castingAt)
+                    && hasLineOfSight(castingAt) && distanceToSqr(castingAt) <= RANGE * RANGE) {
+                playSound(SoundEvents.EVOKER_CAST_SPELL, 1, 1);
+                if (current == Action.UPGRADE) {
+                    upgrades.commit(this);
+                    var cue = switch (upgrades.choice) {
+                        case MELEE -> ParticleTypes.CRIT;
+                        case CROSSBOW -> ParticleTypes.ENCHANT;
+                        default -> ParticleTypes.HAPPY_VILLAGER;
+                    };
+                    level.sendParticles(cue,getX(),getEyeY(),getZ(),16,.5,.3,.5,.1);
+                }
+                else if (current == Action.FANGS) spells.bite(this, level, castingAt);
+                else spells.summon(this, level);
+            }
+            if (elapsed < (upgrades.vex ? 100 : 40)) return;
+        }
+        castingAt = null;
+        entityData.set(ACTION, 0);
+    }
+
+    @Override public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        var combat = new CompoundTag();
+        memory.save(combat);
+        spells.save(combat);
+        var adaptive = new CompoundTag();
+        upgrades.save(adaptive);
+        plan.save(this,adaptive);
+        combat.put("Adaptive",adaptive);
+        tag.put("eld_pirate", combat);
+    }
+
+    @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        // Mob reads an absent NoAI as false, including on /summon.
-        setNoAi(true);
+        var combat = tag.getCompound("eld_pirate");
+        memory.load(combat);
+        spells.load(combat);
+        var adaptive = combat.getCompound("Adaptive");
+        plan = new PiratePlan();
+        tactics = new PirateTactics();
+        weapons = new PirateWeapons();
+        upgrades = new PirateUpgrades();
+        upgrades.load(adaptive);
+        plan.load(this,adaptive);
+        weapons.pause(this);
+        entityData.set(ACTION, 0);
+        castingAt = null;
+        rescan = true;
     }
 
-    @Override
-    public boolean canJoinRaid() {
-        return false;
+    @Override protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean playerKill) {
+        plan.stop(this,"death");
+        upgrades.reconcile(this);
+        if (upgrades.loadedTip || getOffhandItem().getOrDefault(net.minecraft.core.component.DataComponents.CHARGED_PROJECTILES,
+                net.minecraft.world.item.component.ChargedProjectiles.EMPTY).contains(Items.FIREWORK_ROCKET))
+            getOffhandItem().remove(net.minecraft.core.component.DataComponents.CHARGED_PROJECTILES);
+        var candidates = new java.util.ArrayList<ItemStack>();
+        if (upgrades.melee > 0 && getMainHandItem().is(Items.IRON_AXE)) {
+            candidates.add(getMainHandItem());
+            setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);
+        }
+        if (upgrades.bowUp && getOffhandItem().is(Items.CROSSBOW)) {
+            candidates.add(getOffhandItem());
+            setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);
+        }
+        super.dropCustomDeathLoot(level,source,playerKill);
+        if (playerKill && !candidates.isEmpty() && random.nextFloat()<DROP_CHANCE) {
+            var drop = candidates.get(random.nextInt(candidates.size()));
+            drop.remove(net.minecraft.core.component.DataComponents.CHARGED_PROJECTILES);
+            spawnAtLocation(drop);
+        }
     }
 
-    @Override
-    public boolean canBeLeader() {
-        return false;
-    }
-
-    @Override
-    protected void populateDefaultEquipmentSlots(RandomSource random, DifficultyInstance difficulty) {
-        // Keep the preview pose empty-handed. Explicit equipment still works.
+    public String inspectCombat() {
+        return "Pirate target=" + (getTarget() == null ? "-" : getTarget().getName().getString())
+                + " mode=" + (getTarget() == null ? "idle" : rushing ? "rush" : close ? "close" : "ranged")
+                + " enemies=" + memory.enemies + " blocked melee=" + memory.melee + " ranged=" + memory.ranged
+                + " threshold=" + threshold(memory.enemies) + " unlocked=" + memory.unlocked
+                + " speedWait=" + memory.reuse + " healReady=" + !memory.healed + " action=" + action()
+                + " reload=" + weapons.load + " aim=" + weapons.aim + " fangsCD=" + spells.fangs
+                + " summonCD=" + spells.summon + " vexes=" + spells.count() + tactics.inspect()
+                + " hands=" + getMainHandItem().getItem() + "/" + getOffhandItem().getItem()
+                + " stored=" + plan.storedAxe + "/" + plan.storedBow + " tipKind=" + upgrades.selected
+                + " step=" + plan.step + " age=" + plan.time + " reason=" + plan.reason + " flight=" + plan.flight
+                + " swap=" + plan.swap + " tell=" + plan.tell + " counterWait=" + tactics.counterWait
+                + " throwWait=" + tactics.throwWait + " assaultLeft=" + (plan.assault()?ASSAULT_LIMIT-plan.time:0)
+                + " lastMagic=" + upgrades.choice + " source=" + (upgrades.vex?"VEXES":"FANGS")
+                + " elapsed=" + elapsed + " resolved=" + upgrades.resolved + " odds=" + PirateUpgrades.odds(upgrades.pace)
+                + " bowUp=" + upgrades.bowUp + " axeTier=" + upgrades.melee + " tips=" + upgrades.stage
+                + " pending=" + upgrades.pending + " loadedTip=" + upgrades.loadedTip + " rocketsUsed=" + upgrades.rocketSpent;
     }
 }

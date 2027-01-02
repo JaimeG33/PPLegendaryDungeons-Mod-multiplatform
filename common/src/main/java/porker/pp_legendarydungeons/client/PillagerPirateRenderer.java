@@ -2,6 +2,14 @@ package porker.pp_legendarydungeons.client;
 
 import dev.architectury.registry.client.level.entity.EntityRendererRegistry;
 import net.minecraft.client.model.IllagerModel;
+import net.minecraft.client.model.AnimationUtils;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.monster.AbstractIllager.IllagerArmPose;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
@@ -27,12 +35,65 @@ public final class PillagerPirateRenderer extends IllagerRenderer<PillagerPirate
     private static final CubeDeformation RAISED = new CubeDeformation(0.5F);
 
     public static void register() {
+        porker.pp_legendarydungeons.entities.PirateTrident.showStrike = projectile -> {
+            if (projectile.level() instanceof net.minecraft.client.multiplayer.ClientLevel level) {
+                var bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(level);
+                if (bolt == null) return;
+                bolt.setId(-bolt.getId());
+                bolt.setVisualOnly(true);
+                bolt.setPos(projectile.position());
+                level.addEntity(bolt);
+            }
+        };
+        EntityRendererRegistry.register(PillagerPirates.STORM, net.minecraft.client.renderer.entity.ThrownTridentRenderer::new);
         EntityRendererRegistry.register(PillagerPirates.PIRATE, PillagerPirateRenderer::new);
     }
 
     private PillagerPirateRenderer(EntityRendererProvider.Context context) {
-        super(context, new IllagerModel<>(bake()), 0.5F);
-        addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()));
+        super(context, new PirateModel(), 0.5F);
+        addLayer(new ItemInHandLayer<PillagerPirate, IllagerModel<PillagerPirate>>(this, context.getItemInHandRenderer()) {
+            @Override
+            public void render(PoseStack stack, MultiBufferSource buffers, int light, PillagerPirate p,
+                               float walk, float speed, float partial, float age, float yaw, float pitch) {
+                if (p.action().potion != null) {
+                    renderArmWithItem(p, PotionContents.createItemStack(Items.POTION, p.action().potion),
+                            ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, HumanoidArm.RIGHT, stack, buffers, light);
+                } else if (p.getArmPose() != IllagerArmPose.CROSSED && p.getArmPose() != IllagerArmPose.SPELLCASTING) {
+                    super.render(stack, buffers, light, p, walk, speed, partial, age, yaw, pitch);
+                }
+            }
+        });
+    }
+
+    private static final class PirateModel extends IllagerModel<PillagerPirate> {
+        PirateModel() { super(bake()); }
+
+        @Override
+        public void setupAnim(PillagerPirate p, float walk, float speed, float age, float yaw, float pitch) {
+            super.setupAnim(p, walk, speed, age, yaw, pitch);
+            ModelPart right = root().getChild("right_arm");
+            ModelPart left = root().getChild("left_arm");
+            if (p.action().potion != null) {
+                right.xRot = -2.1f + 0.08f * (float)Math.sin(age * .6);
+                right.yRot = -.45f;
+            } else if (p.charge() > 0) {
+                ModelPart bow = p.isLeftHanded() ? right : left;
+                ModelPart axe = p.isLeftHanded() ? left : right;
+                float x = axe.xRot, y = axe.yRot, z = axe.zRot;
+                AnimationUtils.animateCrossbowHold(right, left, getHead(), p.isLeftHanded());
+                if (p.charge() < 1) {
+                    bow.xRot = -.97f;
+                    axe.xRot = -.97f - .6f * p.charge();
+                    axe.yRot = (p.isLeftHanded() ? 1 : -1) * (.4f + .45f * p.charge());
+                }
+                if (p.swinging) axe.setRotation(x, y, z);
+            }
+            if (p.action() == PillagerPirate.Action.IDLE && p.pose() >= 2) {
+                boolean main = p.pose() == 2 || p.pose() == 5 || p.pose() == 4 && p.getMainHandItem().isEmpty();
+                ModelPart arm = main != p.isLeftHanded() ? right : left;
+                arm.setRotation(p.pose() == 5 ? -1.65f : p.pose() == 4 ? -1.25f : -2.85f,0,0);
+            }
+        }
     }
 
     @Override

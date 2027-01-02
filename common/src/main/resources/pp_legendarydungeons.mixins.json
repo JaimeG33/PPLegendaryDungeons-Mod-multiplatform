@@ -5,6 +5,10 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "EventInteractionMixin",
+    "pirate.PirateShieldMixin",
+    "pirate.PirateCrossbowMixin",
+    "pirate.PirateProjectileDamageMixin",
+    "pirate.PirateVexMixin",
     "pirate.PirateStandLootMixin",
     "pirate.PirateStandPickMixin",
     "dungeon_rules.DungeonExplosionMixin",
