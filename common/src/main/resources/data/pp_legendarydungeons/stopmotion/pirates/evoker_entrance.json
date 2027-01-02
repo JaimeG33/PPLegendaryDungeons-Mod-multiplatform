@@ -4,11 +4,11 @@
   "steps": {
     "behind_door": {
       "actions": [
-        {"type": "pp_legendarydungeons:door_stage", "distance": -1, "height": -0.5, "face": "out"},
+        {"type": "pp_legendarydungeons:door_stage", "distance": -0.35, "height": 0, "face": "out"},
         {"type": "pose", "base": "default", "set": {"Body": [7, 0, 0], "Head": [9, 0, 0], "RightArm": [-24, 0, 0], "LeftArm": [-24, 0, 0]}},
         {"type": "sound", "id": "minecraft:entity.evoker.ambient", "category": "hostile", "pitch": 0.78, "volume": 1}
       ],
-      "wait": 5,
+      "wait": 8,
       "next": "brace"
     },
     "brace": {
@@ -19,7 +19,7 @@
           "set": {"Body": [12, 14, 0], "RightArm": [-60, 0, 18], "LeftArm": [24, 0, -18], "RightLeg": [23, 0, 0], "LeftLeg": [-12, 0, 0]}
         }
       ],
-      "wait": 4,
+      "wait": 6,
       "next": "kick_open"
     },
     "kick_open": {
@@ -27,11 +27,11 @@
         {
           "type": "pose",
           "base": "default",
-          "set": {"Body": [-15, -10, 0], "RightLeg": [-95, 0, 0], "LeftLeg": [12, 0, 0], "RightArm": [30, 0, 24], "LeftArm": [-72, 0, -20]}
+          "set": {"Body": [-15, -10, 0], "RightLeg": [-90, 18, 0], "LeftLeg": [12, 0, 0], "RightArm": [30, 0, 24], "LeftArm": [-72, 0, -20]}
         },
         {"type": "pp_legendarydungeons:door_stage", "open": true, "kick": true}
       ],
-      "wait": 4,
+      "wait": 6,
       "next": "recover"
     },
     "recover": {
@@ -47,7 +47,7 @@
     },
     "stride_1": {
       "actions": [
-        {"type": "pp_legendarydungeons:door_stage", "distance": -0.76, "height": -0.5, "open": true},
+        {"type": "pp_legendarydungeons:door_stage", "distance": -0.22, "height": 0, "open": true},
         {
           "type": "pose",
           "base": "default",
@@ -66,7 +66,7 @@
     },
     "stride_2": {
       "actions": [
-        {"type": "pp_legendarydungeons:door_stage", "distance": -0.53, "height": 0, "open": true},
+        {"type": "pp_legendarydungeons:door_stage", "distance": -0.06, "height": 0, "open": true},
         {
           "type": "pose",
           "base": "default",
@@ -78,7 +78,7 @@
     },
     "stride_3": {
       "actions": [
-        {"type": "pp_legendarydungeons:door_stage", "distance": -0.27, "height": 0, "open": true},
+        {"type": "pp_legendarydungeons:door_stage", "distance": 0.1, "height": 0, "open": true},
         {
           "type": "pose",
           "base": "default",
@@ -97,7 +97,7 @@
     },
     "stride_4": {
       "actions": [
-        {"type": "pp_legendarydungeons:door_stage", "distance": 0, "height": 0, "open": true},
+        {"type": "pp_legendarydungeons:door_stage", "distance": 0.27, "height": 0, "open": true},
         {
           "type": "pose",
           "base": "default",
@@ -117,7 +117,7 @@
     },
     "stride_5": {
       "actions": [
-        {"type": "pp_legendarydungeons:door_stage", "distance": 0.23, "height": 0, "open": true},
+        {"type": "pp_legendarydungeons:door_stage", "distance": 0.44, "height": 0, "open": true},
         {
           "type": "pose",
           "base": "default",
@@ -136,7 +136,7 @@
     },
     "stride_6": {
       "actions": [
-        {"type": "pp_legendarydungeons:door_stage", "distance": 0.46, "height": 0, "open": true},
+        {"type": "pp_legendarydungeons:door_stage", "distance": 0.62, "height": 0, "open": true},
         {
           "type": "pose",
           "base": "default",
@@ -148,7 +148,7 @@
     },
     "stride_7": {
       "actions": [
-        {"type": "pp_legendarydungeons:door_stage", "distance": 0.7, "height": 0, "open": true},
+        {"type": "pp_legendarydungeons:door_stage", "distance": 0.79, "height": 0, "open": true},
         {
           "type": "pose",
           "base": "default",
@@ -318,7 +318,7 @@
             "initializer": "pp_legendarydungeons:dungeon_enemy",
             "profile": "pp_legendarydungeons:pirate_evoker",
             "signal": "pp_legendarydungeons:pirate_kyogre",
-            "patch": "pp_legendarydungeons:drowning_signal"
+            "patch": "pp_legendarydungeons:captain"
           }
         }
       ],

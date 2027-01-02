@@ -86,6 +86,7 @@ record SignalSequence(int radius,List<JsonObject> actions) {
             var site=StandEvents.sites(level).getCompound(key);
             try {
                 if (site.getBoolean("Awake")) StandEvents.wake(level,site);
+                if (site.hasUUID("Flight")) CaptainRevival.watchFlight(level,site);
                 if (site.contains("Event") && !site.getBoolean("Done")) {
                     var event=events.get(site.getString("Event"));
                     if (event==null || event.hashCode()!=site.getInt("Revision"))
@@ -93,7 +94,7 @@ record SignalSequence(int radius,List<JsonObject> actions) {
                     event.advance(level,site);
                     if (!site.getBoolean("Done")) continue;
                 }
-                if (!site.getBoolean("Awake")) {
+                if (!site.getBoolean("Awake") && !site.hasUUID("Flight")) {
                     active.remove(key);
                     data.setDirty();
                 }

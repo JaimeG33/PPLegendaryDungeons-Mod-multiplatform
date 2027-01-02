@@ -1,0 +1,16 @@
+{
+  "sequence": "pp_sas:final_stand",
+  "overrides": {
+    "impact": {
+      "replace": {
+        "actions": [
+          {"type": "sound", "id": "minecraft:entity.player.small_fall", "category": "hostile", "volume": 0.85, "pitch": 0.85},
+          {"type": "pose", "base": "laying_faceup", "add": {"Head": [12, 5, 6]}}
+        ],
+        "wait": 2,
+        "next": "settle"
+      }
+    },
+    "settle": {"replace": {"actions": [{"type": "pose", "base": "laying_faceup", "add": {"Head": [-4, -4, -3]}}], "wait": 3, "next": "vanish"}}
+  }
+}

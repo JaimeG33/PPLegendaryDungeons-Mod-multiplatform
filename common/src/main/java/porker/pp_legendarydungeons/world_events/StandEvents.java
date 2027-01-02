@@ -29,6 +29,7 @@ public final class StandEvents {
 
     static void register() {
         CabinEntrance.register();
+        CaptainRevival.register();
         ShipGuardGoal.register();
         SasApi.registerAction(ResourceLocation.parse(NS+"activate_group"), (ctx,json) -> {
             var site=group(ctx);
@@ -50,10 +51,15 @@ public final class StandEvents {
                 var payload=new CompoundTag();
                 payload.putString("Site",site.getString("Id"));
                 payload.putString("Signal",json.get("signal").getAsString());
-                config.put("payload",payload);
-                var overrides=new CompoundTag();
-                overrides.putString("patch",json.get("patch").getAsString());
-                config.put("overrides",overrides);
+                String patch=json.get("patch").getAsString();
+                if (patch.equals(NS+"captain")) {
+                    CaptainRevival.configureDeath(config,payload);
+                } else {
+                    config.put("payload",payload);
+                    var overrides=new CompoundTag();
+                    overrides.putString("patch",patch);
+                    config.put("overrides",overrides);
+                }
                 site.putUUID("Source",mob.getUUID());
                 EventData.get(ctx.level()).setDirty();
             }
@@ -65,11 +71,13 @@ public final class StandEvents {
             return SasApi.Result.SUCCESS;
         });
         SasApi.listen((ctx,status) -> {
-            if (status!=SasApi.Status.COMPLETED || !ctx.event().getCompound("payload").contains("Site")) return;
+            if (!ctx.event().getCompound("payload").contains("Site")) return;
             var payload=ctx.event().getCompound("payload");
             var site=sites(ctx.level()).getCompound(payload.getString("Site"));
             if (!site.hasUUID("Source") || !ctx.event().hasUUID("victim")
                     || !site.getUUID("Source").equals(ctx.event().getUUID("victim"))) return;
+            if (payload.contains("Life") && CaptainRevival.handle(ctx,status,site)) return;
+            if (status!=SasApi.Status.COMPLETED) return;
             if (ctx.host().getTags().contains(SIGNAL)) {
                 SignalSequence.start(ctx.level(),site,payload.getString("Signal"));
             } else {
@@ -86,7 +94,7 @@ public final class StandEvents {
         return new CompoundTag();
     }
 
-    private static CompoundTag configure(Mob mob,String id) {
+    static CompoundTag configure(Mob mob,String id) {
         var profile=EventGroups.read("event_mob_profiles/"+id,EventGroups.MobProfile.class);
         if (!BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).toString().equals(profile.entity()))
             throw new IllegalArgumentException("Mismatched mob "+id);
@@ -95,6 +103,11 @@ public final class StandEvents {
         if (profile.effects()!=null) profile.effects().forEach(effect->effect.apply(mob));
         var config=new CompoundTag();
         config.putString("sequence","pp_sas:final_stand");
+        if (id.startsWith(NS+"pirate_")) {
+            var overrides=new CompoundTag();
+            overrides.putString("patch",NS+"crew_fall");
+            config.put("overrides",overrides);
+        }
         return config;
     }
 

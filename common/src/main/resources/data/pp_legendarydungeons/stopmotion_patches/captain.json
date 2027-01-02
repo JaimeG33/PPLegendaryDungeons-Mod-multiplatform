@@ -1,0 +1,336 @@
+{
+  "sequence": "pp_sas:final_stand",
+  "overrides": {
+    "landing": {
+      "replace": {
+        "actions": [{"type": "gravity", "enabled": true}],
+        "reaction": {
+          "condition": {"any": [{"type": "pp_legendarydungeons:captain_water"}, {"type": "ground"}]},
+          "interval": 1,
+          "duration": 60,
+          "resolve": "immediate",
+          "success": "terrain",
+          "failure": "landing"
+        }
+      }
+    },
+    "terrain": {"replace": {"branch": {"condition": {"type": "pp_legendarydungeons:captain_water"}, "true": "submerge", "false": "impact"}}},
+    "impact": {
+      "wait": 0,
+      "reaction": {
+        "condition": {"type": "pp_legendarydungeons:captain_water"},
+        "interval": 1,
+        "duration": 1,
+        "resolve": "immediate",
+        "success": "submerge",
+        "failure": "stir"
+      }
+    },
+    "stir": {
+      "wait": 0,
+      "reaction": {
+        "condition": {"type": "pp_legendarydungeons:captain_water"},
+        "interval": 1,
+        "duration": 2,
+        "resolve": "immediate",
+        "success": "submerge",
+        "failure": "lift"
+      }
+    },
+    "lift": {
+      "wait": 0,
+      "reaction": {
+        "condition": {"type": "pp_legendarydungeons:captain_water"},
+        "interval": 1,
+        "duration": 3,
+        "resolve": "immediate",
+        "success": "submerge",
+        "failure": "decide"
+      }
+    },
+    "struggle": {
+      "wait": 0,
+      "reaction": {
+        "condition": {"type": "pp_legendarydungeons:captain_water"},
+        "interval": 1,
+        "duration": 3,
+        "resolve": "immediate",
+        "success": "submerge",
+        "failure": "falter"
+      }
+    },
+    "falter": {
+      "wait": 0,
+      "reaction": {
+        "condition": {"type": "pp_legendarydungeons:captain_water"},
+        "interval": 1,
+        "duration": 2,
+        "resolve": "immediate",
+        "success": "submerge",
+        "failure": "fall"
+      }
+    },
+    "fall": {
+      "wait": 0,
+      "reaction": {
+        "condition": {"type": "pp_legendarydungeons:captain_water"},
+        "interval": 1,
+        "duration": 2,
+        "resolve": "immediate",
+        "success": "submerge",
+        "failure": "collapse"
+      }
+    },
+    "collapse": {
+      "wait": 0,
+      "reaction": {
+        "condition": {"type": "pp_legendarydungeons:captain_water"},
+        "interval": 1,
+        "duration": 4,
+        "resolve": "immediate",
+        "success": "submerge",
+        "failure": "vanish"
+      }
+    },
+    "decide": {"replace": {"branch": {"condition": {"type": "event_data", "nbt": "{payload:{Life:3}}"}, "true": "struggle", "false": "sit"}}},
+    "sit": {
+      "replace": {
+        "actions": [{"type": "pose", "base": "pp_sas:rising/sit_back"}],
+        "reaction": {
+          "condition": {"type": "pp_legendarydungeons:captain_water"},
+          "interval": 1,
+          "duration": 5,
+          "resolve": "immediate",
+          "success": "submerge",
+          "failure": "uncork"
+        }
+      }
+    },
+    "uncork": {
+      "replace": {
+        "actions": [
+          {
+            "type": "equipment",
+            "slot": "mainhand",
+            "item": {"id": "minecraft:potion", "count": 1, "components": {"minecraft:potion_contents": {"potion": "minecraft:regeneration"}}}
+          },
+          {"type": "pose", "base": "pp_sas:rising/sit_back", "set": {"Head": [12, -8, 4], "RightArm": [-58, -12, 10]}},
+          {"type": "sound", "id": "minecraft:item.bottle.fill", "category": "hostile", "volume": 0.6, "pitch": 1.24}
+        ],
+        "reaction": {
+          "condition": {"type": "pp_legendarydungeons:captain_water"},
+          "interval": 1,
+          "duration": 4,
+          "resolve": "immediate",
+          "success": "submerge",
+          "failure": "raise"
+        }
+      }
+    },
+    "raise": {
+      "replace": {
+        "actions": [{"type": "pose", "base": "pp_sas:rising/sit_back", "set": {"Head": [-12, 0, 1], "RightArm": [-93, -19, 8]}}],
+        "reaction": {
+          "condition": {"type": "pp_legendarydungeons:captain_water"},
+          "interval": 1,
+          "duration": 3,
+          "resolve": "immediate",
+          "success": "submerge",
+          "failure": "drink"
+        }
+      }
+    },
+    "drink": {
+      "replace": {
+        "actions": [
+          {"type": "pose", "base": "pp_sas:rising/sit_back", "set": {"Head": [-36, 0, 2], "RightArm": [-125, -23, 6]}},
+          {"type": "sound", "id": "minecraft:entity.generic.drink", "category": "hostile", "volume": 0.85, "pitch": 0.87}
+        ],
+        "reaction": {
+          "condition": {"type": "pp_legendarydungeons:captain_water"},
+          "interval": 1,
+          "duration": 6,
+          "resolve": "immediate",
+          "success": "submerge",
+          "failure": "swallow"
+        }
+      }
+    },
+    "swallow": {
+      "replace": {
+        "actions": [{"type": "pose", "base": "pp_sas:rising/sit_back", "set": {"Head": [-16, 0, 3], "RightArm": [-109, -22, 6]}}],
+        "reaction": {
+          "condition": {"type": "pp_legendarydungeons:captain_water"},
+          "interval": 1,
+          "duration": 3,
+          "resolve": "immediate",
+          "success": "submerge",
+          "failure": "finish_drink"
+        }
+      }
+    },
+    "finish_drink": {
+      "replace": {
+        "actions": [
+          {"type": "pose", "base": "pp_sas:rising/sit_back", "set": {"Head": [-39, 0, 1], "RightArm": [-129, -24, 6]}},
+          {"type": "sound", "id": "minecraft:entity.generic.drink", "category": "hostile", "volume": 0.85, "pitch": 1.04}
+        ],
+        "reaction": {
+          "condition": {"type": "pp_legendarydungeons:captain_water"},
+          "interval": 1,
+          "duration": 6,
+          "resolve": "immediate",
+          "success": "submerge",
+          "failure": "lower"
+        }
+      }
+    },
+    "lower": {
+      "replace": {
+        "actions": [
+          {"type": "equipment", "slot": "mainhand"},
+          {"type": "pose", "base": "pp_sas:rising/sit_back", "set": {"Head": [-4, 0, 0], "RightArm": [-53, -10, 8]}}
+        ],
+        "reaction": {
+          "condition": {"type": "pp_legendarydungeons:captain_water"},
+          "interval": 1,
+          "duration": 4,
+          "resolve": "immediate",
+          "success": "submerge",
+          "failure": "after_drink"
+        }
+      }
+    },
+    "after_drink": {"replace": {"branch": {"condition": {"type": "event_data", "nbt": "{payload:{Life:2}}"}, "true": "cough", "false": "lean"}}},
+    "cough": {
+      "replace": {
+        "actions": [
+          {
+            "type": "pose",
+            "base": "pp_sas:rising/sit_back",
+            "set": {"Head": [28, 5, 2], "Body": [11, 0, 0], "RightArm": [-98, -29, 14]}
+          },
+          {"type": "sound", "id": "minecraft:entity.evoker.hurt", "category": "hostile", "volume": 0.72, "pitch": 1.25}
+        ],
+        "reaction": {
+          "condition": {"type": "pp_legendarydungeons:captain_water"},
+          "interval": 1,
+          "duration": 4,
+          "resolve": "immediate",
+          "success": "submerge",
+          "failure": "inhale"
+        }
+      }
+    },
+    "inhale": {
+      "replace": {
+        "actions": [
+          {"type": "pose", "base": "pp_sas:rising/sit_back", "set": {"Head": [-18, 0, -3], "RightArm": [-76, -14, 8]}},
+          {"type": "sound", "id": "minecraft:entity.player.breath", "category": "hostile", "volume": 0.48, "pitch": 1.36}
+        ],
+        "reaction": {
+          "condition": {"type": "pp_legendarydungeons:captain_water"},
+          "interval": 1,
+          "duration": 4,
+          "resolve": "immediate",
+          "success": "submerge",
+          "failure": "cough_again"
+        }
+      }
+    },
+    "cough_again": {
+      "replace": {
+        "actions": [
+          {
+            "type": "pose",
+            "base": "pp_sas:rising/sit_back",
+            "set": {"Head": [36, -7, 4], "Body": [15, 0, 0], "RightArm": [-104, -32, 9]}
+          },
+          {"type": "sound", "id": "minecraft:entity.vindicator.hurt", "category": "hostile", "volume": 0.7, "pitch": 1.48}
+        ],
+        "reaction": {
+          "condition": {"type": "pp_legendarydungeons:captain_water"},
+          "interval": 1,
+          "duration": 6,
+          "resolve": "immediate",
+          "success": "submerge",
+          "failure": "lean"
+        }
+      }
+    },
+    "lean": {
+      "replace": {
+        "actions": [{"type": "pose", "base": "pp_sas:rising/lean_forward"}],
+        "reaction": {
+          "condition": {"type": "pp_legendarydungeons:captain_water"},
+          "interval": 1,
+          "duration": 4,
+          "resolve": "immediate",
+          "success": "submerge",
+          "failure": "rise"
+        }
+      }
+    },
+    "rise": {
+      "replace": {
+        "actions": [{"type": "pose", "base": "pp_sas:rising/rise"}],
+        "reaction": {
+          "condition": {"type": "pp_legendarydungeons:captain_water"},
+          "interval": 1,
+          "duration": 3,
+          "resolve": "immediate",
+          "success": "submerge",
+          "failure": "standing"
+        }
+      }
+    },
+    "standing": {
+      "replace": {
+        "actions": [
+          {"type": "pose", "base": "pp_sas:rising/stand_up"},
+          {"type": "sound", "id": "minecraft:entity.evoker.cast_spell", "category": "hostile", "volume": 0.85, "pitch": 0.8}
+        ],
+        "reaction": {
+          "condition": {"type": "pp_legendarydungeons:captain_water"},
+          "interval": 1,
+          "duration": 3,
+          "resolve": "immediate",
+          "success": "submerge",
+          "failure": "wake"
+        }
+      }
+    },
+    "wake": {
+      "replace": {
+        "actions": [
+          {
+            "type": "reanimate",
+            "entity": "minecraft:evoker",
+            "inherit": "all",
+            "save_as": "revived",
+            "unused_equipment": "discard",
+            "npc": {"initializer": "pp_legendarydungeons:revive_captain"},
+            "on_missing": "retry"
+          }
+        ],
+        "end": true
+      }
+    },
+    "retry": {
+      "replace": {
+        "actions": [{"type": "pose", "base": "pp_sas:rising/stand_up"}],
+        "reaction": {
+          "condition": {"type": "pp_legendarydungeons:captain_water"},
+          "interval": 1,
+          "duration": 10,
+          "resolve": "immediate",
+          "success": "submerge",
+          "failure": "wake"
+        }
+      }
+    },
+    "submerge": {"replace": {"actions": [{"type": "equipment", "slot": "mainhand"}], "next": "sink"}},
+    "drown": {"next": "signal"},
+    "signal": {"replace": {"actions": [{"type": "pp_legendarydungeons:signal_world_event"}], "next": "vanish"}}
+  }
+}
