@@ -27,6 +27,7 @@ final class CaptainRevival {
             if (life < 1 || life >= 3) return false;
             payload.putInt("Life",life+1);
             var config = StandEvents.configure(captain,NS+"pirate_captain");
+            if (payload.contains("Home")) captain.inheritPost(payload);
             configureDeath(config,payload);
             SasApi.setUponDeathStandEvent(captain,config);
             captain.setHealth(captain.getMaxHealth());

@@ -18,12 +18,12 @@ final class PirateHome {
 
     BlockPos position() { return anchor; }
 
-    private boolean valid(PillagerPirate p, BlockPos pos) {
+    boolean valid(PillagerPirate p, BlockPos pos) {
         var level = p.level();
         if (pos.getY() <= level.getMinBuildHeight() || pos.getY() >= level.getMaxBuildHeight()
                 || !level.getWorldBorder().isWithinBounds(pos) || !level.hasChunkAt(pos)) return false;
         BlockPos floor = pos.below();
-        if (!level.getBlockState(floor).isFaceSturdy(level, floor, Direction.UP)) return false;
+        if (!level.hasChunkAt(floor) || !level.getBlockState(floor).isFaceSturdy(level, floor, Direction.UP)) return false;
         var box = p.getDimensions(Pose.STANDING).makeBoundingBox(Vec3.atBottomCenterOf(pos));
         if (box.maxY > level.getMaxBuildHeight()) return false;
         // Check the scaled standing volume, ignoring temporary occupants such as the spawning player.
@@ -32,6 +32,17 @@ final class PirateHome {
             if (!level.hasChunkAt(part) || !level.getBlockState(part).isAir()) return false;
         }
         return !level.getBlockCollisions(p, box).iterator().hasNext();
+    }
+
+    BlockPos safe(PillagerPirate p) {
+        if (anchor==null || !p.level().hasChunkAt(anchor)) return null;
+        return BlockPos.findClosestMatch(anchor,2,2,pos -> pos.distSqr(anchor)<=4 && valid(p,pos)
+                && !p.level().getBlockState(pos.below()).is(net.minecraft.world.level.block.Blocks.SOUL_CAMPFIRE)
+                && !p.level().getBlockState(pos.below()).is(net.minecraft.world.level.block.Blocks.CACTUS)
+                && !p.level().getBlockState(pos.below()).is(net.minecraft.world.level.block.Blocks.MAGMA_BLOCK)
+                && !p.level().getBlockState(pos.below()).is(net.minecraft.world.level.block.Blocks.CAMPFIRE)
+                && p.level().noCollision(p,p.getDimensions(Pose.STANDING).makeBoundingBox(Vec3.atBottomCenterOf(pos))))
+                .map(BlockPos::immutable).orElse(null);
     }
 
     boolean assign(PillagerPirate p, BlockPos pos) {

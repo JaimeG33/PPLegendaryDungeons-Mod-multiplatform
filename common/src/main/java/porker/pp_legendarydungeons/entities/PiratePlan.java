@@ -63,17 +63,72 @@ final class PiratePlan {
         dry = p.isInWater() ? 0 : Math.min(20,dry+1);
         if (swap > 0) swap--;
         if (recoil > 0) recoil--;
-        if (step != Step.FREE) {
+        if (step != Step.FREE && !p.water.reserved()) {
             time++;
             if (target == null || p.tactics.opponent != target) stop(p,"target");
             else if (step == Step.CHAIN && (!p.isWithinMeleeAttackRange(target) || !p.hasLineOfSight(target))) stop(p,"reach");
             else if (step != Step.CHAIN && p.distanceToSqr(target)<=25) stop(p,"close");
             else if (time >= (assault()?PirateTuning.ASSAULT_LIMIT:step == Step.THINK?30:step==Step.SPLASH?40:120)) stop(p,"deadline");
         }
-        if (target == null && (main || off)) restore(p);
+        if (target == null && !p.water.reserved() && (main || off)) restore(p);
         if (catching > 0) catching--;
+        if (p.action()==PillagerPirate.Action.STRENGTH) return;
         p.pose(step == Step.THINK ? 1 : catching > 0 && assault() ? 5 :
                 recoil > 0 ? 4 : tell > 0 ? (assault()?2:3) : 0);
+    }
+
+    void reserveRod(PillagerPirate p) {
+        if (off && p.getOffhandItem().is(Items.TRIDENT)) storm=p.getOffhandItem();
+        equip(p,OFF_HAND,ItemStack.EMPTY);
+    }
+
+    void dual(PillagerPirate p) {
+        if (step!=Step.FREE) stop(p,"dive");
+        if (!main && !water.isEmpty()) thrust(p);
+        if (!storm.isEmpty() && (!off || p.getOffhandItem().isEmpty())) holdStorm(p,OFF_HAND);
+    }
+
+    void fireStorm(PillagerPirate p,LivingEntity t) {
+        if (swap==0 && flight==null && p.distanceToSqr(t)<=576 && p.hasLineOfSight(t)) launch(p,t,OFF_HAND);
+        else tell=0;
+    }
+
+    void shore(PillagerPirate p,LivingEntity t,boolean volleyWindow) {
+        if (swap>0) return;
+        if (main && dry>=20) { restore(p); return; }
+        if (off && (t==null || !safe(p,t,3,false,false))) { restore(p); step=Step.FREE; return; }
+        if (t==null || !p.hasLineOfSight(t) || p.distanceToSqr(t)>576) { p.weapons.pause(p); tell=0; return; }
+        if (off) {
+            boolean last=step==Step.LAST;
+            if (flight!=null || !p.getOffhandItem().is(Items.TRIDENT)) { restore(p); return; }
+            if (launch(p,t,OFF_HAND)) {
+                restore(p);
+                step=last?Step.FREE:Step.FOLLOW;
+                time=0;
+            }
+        } else if (volleyWindow && !storm.isEmpty() && p.distanceToSqr(t)>25
+                && (step==Step.WAIT || step==Step.FREE && CrossbowItem.isCharged(bow(p)))
+                && safe(p,t,3,false,false)) {
+            step=step==Step.WAIT?Step.LAST:Step.FIRST;
+            holdStorm(p,OFF_HAND);
+        } else if (p.weapons.attack(p,t,false,true) && step==Step.FOLLOW) step=Step.WAIT;
+    }
+
+    void continueChain(PillagerPirate p,LivingEntity target,boolean contact,boolean inRange) {
+        if (swap>0) return;
+        boolean last=p.weapons.ready() && --thrusts==0;
+        p.weapons.attack(p,target,contact,inRange);
+        if (last) stop(p,"chain");
+    }
+
+    void opener(PillagerPirate p,LivingEntity t) {
+        if (!p.getMainHandItem().is(Items.IRON_AXE)) return;
+        p.weapons.attack(p,t,true,false);
+        if (p.weapons.landed && !water.isEmpty()) {
+            start(p,Step.CHAIN);
+            thrusts=2;
+            thrust(p);
+        }
     }
 
     private void equip(PillagerPirate p, InteractionHand hand, ItemStack stack) {
@@ -239,10 +294,7 @@ final class PiratePlan {
                 return true;
             }
             case CHAIN -> {
-                if (p.weapons.ready() && --thrusts == 0) {
-                    p.weapons.attack(p,target,contact,inRange);
-                    stop(p,"chain");
-                } else p.weapons.attack(p,target,contact,inRange);
+                continueChain(p,target,contact,inRange);
                 return true;
             }
             default -> {}

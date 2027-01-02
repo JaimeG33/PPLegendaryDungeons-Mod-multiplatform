@@ -13,6 +13,7 @@ import net.minecraft.world.item.Item;
 import porker.pp_legendarydungeons.LegendaryDungeons;
 import porker.pp_legendarydungeons.entities.PillagerPirate;
 import porker.pp_legendarydungeons.entities.PirateTrident;
+import porker.pp_legendarydungeons.entities.PirateGrapple;
 import porker.pp_legendarydungeons.items.PillagerPirateStandItem;
 
 public final class PillagerPirates {
@@ -21,6 +22,12 @@ public final class PillagerPirates {
             DeferredRegister.create(LegendaryDungeons.MOD_ID, Registries.ENTITY_TYPE);
     private static final DeferredRegister<Item> ITEMS =
             DeferredRegister.create(LegendaryDungeons.MOD_ID, Registries.ITEM);
+
+    public static final RegistrySupplier<EntityType<PirateGrapple>> GRAPPLE =
+            ENTITIES.register("pirate_grapple", () -> EntityType.Builder
+                    .<PirateGrapple>of(PirateGrapple::new, MobCategory.MISC)
+                    .sized(.25f,.25f).noSave().clientTrackingRange(8).updateInterval(1)
+                    .build(LegendaryDungeons.MOD_ID + ":pirate_grapple"));
 
     public static final RegistrySupplier<EntityType<PirateTrident>> STORM =
             ENTITIES.register("pirate_storm_trident", () -> EntityType.Builder

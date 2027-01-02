@@ -26,6 +26,10 @@ import porker.pp_legendarydungeons.mixin.pirate.PiratePartsInvoker;
 import porker.pp_legendarydungeons.setup.PillagerPirates;
 import porker.pp_sas.client.model.CorpseModels;
 
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.layers.SpinAttackEffectLayer;
+import net.minecraft.client.model.geom.ModelLayers;
 import java.util.List;
 import java.util.Map;
 
@@ -45,18 +49,40 @@ public final class PillagerPirateRenderer extends IllagerRenderer<PillagerPirate
                 level.addEntity(bolt);
             }
         };
+        EntityRendererRegistry.register(PillagerPirates.GRAPPLE, PirateGrappleRenderer::new);
         EntityRendererRegistry.register(PillagerPirates.STORM, net.minecraft.client.renderer.entity.ThrownTridentRenderer::new);
         EntityRendererRegistry.register(PillagerPirates.PIRATE, PillagerPirateRenderer::new);
     }
 
     private PillagerPirateRenderer(EntityRendererProvider.Context context) {
         super(context, new PirateModel(), 0.5F);
+        var swirl=context.bakeLayer(ModelLayers.PLAYER_SPIN_ATTACK).getChild("box");
+        addLayer(new RenderLayer<PillagerPirate,IllagerModel<PillagerPirate>>(this) {
+            @Override public void render(PoseStack stack, MultiBufferSource buffers, int light, PillagerPirate p,
+                                         float walk,float speed,float partial,float age,float yaw,float pitch) {
+                if (!p.isAutoSpinAttack()) return;
+                var buffer=buffers.getBuffer(RenderType.entityCutoutNoCull(SpinAttackEffectLayer.TEXTURE));
+                for (int i=0;i<3;i++) {
+                    stack.pushPose();
+                    stack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(age*-(45+i*5)));
+                    float scale=.75f+.5f*i;
+                    stack.scale(scale,scale,scale);
+                    stack.translate(0,-.2f+.6f*i,0);
+                    swirl.render(stack,buffer,light,net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+                    stack.popPose();
+                }
+            }
+        });
         addLayer(new ItemInHandLayer<PillagerPirate, IllagerModel<PillagerPirate>>(this, context.getItemInHandRenderer()) {
             @Override
             public void render(PoseStack stack, MultiBufferSource buffers, int light, PillagerPirate p,
                                float walk, float speed, float partial, float age, float yaw, float pitch) {
-                if (p.action().potion != null) {
-                    renderArmWithItem(p, PotionContents.createItemStack(Items.POTION, p.action().potion),
+                if (p.pose()==7) {
+                    super.render(stack,buffers,light,p,walk,speed,partial,age,yaw,pitch);
+                    renderArmWithItem(p,Items.FISHING_ROD.getDefaultInstance(),ItemDisplayContext.THIRD_PERSON_LEFT_HAND,
+                            HumanoidArm.LEFT,stack,buffers,light);
+                } else if (p.action().potion != null || p.pose()==6) {
+                    renderArmWithItem(p, PotionContents.createItemStack(Items.POTION, p.pose()==6 ? net.minecraft.world.item.alchemy.Potions.LONG_STRENGTH : p.action().potion),
                             ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, HumanoidArm.RIGHT, stack, buffers, light);
                 } else if (p.getArmPose() != IllagerArmPose.CROSSED && p.getArmPose() != IllagerArmPose.SPELLCASTING) {
                     super.render(stack, buffers, light, p, walk, speed, partial, age, yaw, pitch);
@@ -73,7 +99,11 @@ public final class PillagerPirateRenderer extends IllagerRenderer<PillagerPirate
             super.setupAnim(p, walk, speed, age, yaw, pitch);
             ModelPart right = root().getChild("right_arm");
             ModelPart left = root().getChild("left_arm");
-            if (p.action().potion != null) {
+            if (p.isAutoSpinAttack() || p.action()==PillagerPirate.Action.DASH) {
+                right.setRotation(-3,0,0);
+                return;
+            }
+            if (p.action().potion != null || p.pose()==6) {
                 right.xRot = -2.1f + 0.08f * (float)Math.sin(age * .6);
                 right.yRot = -.45f;
             } else if (p.charge() > 0) {

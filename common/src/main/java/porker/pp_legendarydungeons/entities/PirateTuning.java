@@ -15,6 +15,10 @@ public final class PirateTuning {
     static final float DROP_CHANCE = .02f, THROW_CHANCE = .03f, AFTER_DRINK = .20f;
     static final float DIRECT = 8, STORM = 6;
 
+    static final int HUNT = 300, RETURN = 200, SHORE = 300, HOME_RADIUS = 24;
+    static final int HOOK_WAIT = 160, FOLLOW = 100, BUFF = 600, BUFF_RADIUS = 24;
+    static final float DASH_CHANCE = .65f;
+
     static int threshold(int enemies) {
         return switch (enemies) {
             case 0, 1 -> 30;

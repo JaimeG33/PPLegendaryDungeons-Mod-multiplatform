@@ -14,7 +14,7 @@ import net.minecraft.nbt.CompoundTag;
 import static net.minecraft.world.item.enchantment.Enchantments.*;
 
 final class PirateUpgrades {
-    enum Kind { NONE, CROSSBOW, MELEE, TIP_SINGLE, TIP_ALL }
+    enum Kind { NONE, CROSSBOW, MELEE, TIP_SINGLE, TIP_ALL, STRENGTH }
     Kind choice = Kind.NONE;
     int pace = 2, melee, stage, pending, selected, prior;
     boolean bowUp, loadedTip, rocketSpent, resolved, vex;
@@ -92,6 +92,7 @@ final class PirateUpgrades {
                 && (level(p,axe,SHARPNESS)<5 || level(p,axe,KNOCKBACK)<2)) choice = Kind.MELEE;
         if (choice == Kind.NONE && h != null && h.pressure() && h.fresh >= 2 && (t.fortified || h.countered))
             choice = ranged(p,bow);
+        if (choice == Kind.NONE && !t.request && p.water.canDrinkStrength()) choice = Kind.STRENGTH;
         if (choice == Kind.NONE || p.getRandom().nextInt(100) >= odds(pace)) {
             pace = Math.min(2,pace+1);
             choice = Kind.NONE;

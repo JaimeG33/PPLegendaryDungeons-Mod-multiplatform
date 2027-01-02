@@ -50,6 +50,37 @@ final class PirateSpells {
         });
     }
 
+    static boolean replaceFangs(Opportunity source, boolean eligible, java.util.function.IntSupplier roll) {
+        return source==Opportunity.FANGS && eligible && roll.getAsInt()==0;
+    }
+
+    static int nextStrength(int amplifier) {
+        return amplifier >= 1 ? -1 : amplifier + 1;
+    }
+
+    java.util.List<Vex> nearby(PillagerPirate p) {
+        return p.level().getEntitiesOfClass(Vex.class,p.getBoundingBox().inflate(BUFF_RADIUS),
+                v -> v.isAlive() && p.distanceToSqr(v)<=BUFF_RADIUS*BUFF_RADIUS && strength(v)>=0);
+    }
+
+    private int strength(Vex v) {
+        var effect = v.getEffect(net.minecraft.world.effect.MobEffects.DAMAGE_BOOST);
+        return nextStrength(effect == null ? -1 : effect.getAmplifier());
+    }
+
+    int empower(PillagerPirate p, ServerLevel level) {
+        int count = 0;
+        for (var v : nearby(p)) {
+            if (v.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                    net.minecraft.world.effect.MobEffects.DAMAGE_BOOST,BUFF,strength(v)),p)) {
+                count++;
+                level.sendParticles(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(.95f,.08f,.12f),1.2f),
+                        v.getX(),v.getEyeY(),v.getZ(),6,.25,.25,.25,0);
+            }
+        }
+        return count;
+    }
+
     void summon(PillagerPirate p, ServerLevel level) {
         int slots = MAX_VEX - count();
         for (int i = 0; i < slots; i++) {

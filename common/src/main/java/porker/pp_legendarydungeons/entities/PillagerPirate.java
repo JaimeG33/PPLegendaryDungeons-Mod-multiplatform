@@ -32,7 +32,7 @@ public final class PillagerPirate extends Pillager {
     public enum Action {
         IDLE, FANGS, VEXES, HEAL(Potions.STRONG_HEALING), FIRE(Potions.LONG_FIRE_RESISTANCE),
         WATER(Potions.LONG_WATER_BREATHING), SPEED(Potions.STRONG_SWIFTNESS),
-        UPGRADE, FORTIFY(Potions.STRONG_TURTLE_MASTER);
+        UPGRADE, FORTIFY(Potions.STRONG_TURTLE_MASTER), EMPOWER, DASH, STRENGTH;
 
         public final Holder<Potion> potion;
         Action() { this(null); }
@@ -50,8 +50,12 @@ public final class PillagerPirate extends Pillager {
     PirateUpgrades upgrades = new PirateUpgrades();
     final PirateMemory memory = new PirateMemory();
     private final PirateSpells spells = new PirateSpells();
-    private final PirateHome home = new PirateHome();
+    final PirateHome home = new PirateHome();
     private final PirateMoveControl steering = new PirateMoveControl(this);
+    final PirateWater water = new PirateWater(this);
+    private int empowered;
+    private Action lastCast = Action.IDLE;
+    private boolean approved;
     private LivingEntity pathTarget;
     private boolean wasInWater;
     PirateWeapons weapons = new PirateWeapons();
@@ -64,6 +68,60 @@ public final class PillagerPirate extends Pillager {
         moveControl = steering;
         setPathfindingMalus(PathType.WATER, 0);
     }
+
+    private net.minecraft.world.entity.ai.navigation.PathNavigation ground, swimming;
+
+    @Override public void updateSwimming() {
+        if (!level().isClientSide && water!=null) {
+            if (ground==null) ground=navigation;
+            boolean swim=!isNoAi() && water.controlled();
+            if (swim && swimming==null) swimming=new net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation(this,level());
+            var next=swim?swimming:ground;
+            if (navigation!=next) { stopPiratePath(); navigation=next; }
+            setSwimming(swim);
+        }
+    }
+
+    @Override public void travel(net.minecraft.world.phys.Vec3 input) {
+        if (water!=null && water.controlled() && !water.locked() && !isNoAi() && isEffectiveAi()) {
+            move(MoverType.SELF,getDeltaMovement());
+            setDeltaMovement(getDeltaMovement().scale(.90));
+        } else super.travel(input);
+    }
+
+    boolean launchSpin(net.minecraft.world.phys.Vec3 direction) {
+        if (!isInWater() || !getMainHandItem().is(Items.TRIDENT) || direction.lengthSqr()==0) return false;
+        float power=net.minecraft.world.item.enchantment.EnchantmentHelper.getTridentSpinAttackStrength(getMainHandItem(),this);
+        if (power<=0) return false;
+        stopPiratePath();
+        setYRot((float)Math.toDegrees(Math.atan2(-direction.x,direction.z)));
+        setXRot((float)-Math.toDegrees(Math.asin(direction.y)));
+        autoSpinAttackTicks=20;
+        setLivingEntityFlag(LIVING_ENTITY_FLAG_SPIN_ATTACK,true);
+        setDeltaMovement(direction.scale(power));
+        hasImpulse=true;
+        playSound(SoundEvents.TRIDENT_RIPTIDE_3.value(),1,1);
+        return true;
+    }
+
+    void endSpin() {
+        autoSpinAttackTicks=0;
+        autoSpinAttackDmg=0;
+        autoSpinAttackItemStack=ItemStack.EMPTY;
+        setLivingEntityFlag(LIVING_ENTITY_FLAG_SPIN_ATTACK,false);
+        setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+    }
+
+    @Override protected void checkAutoSpinAttack(net.minecraft.world.phys.AABB before,net.minecraft.world.phys.AABB after) {
+        if (water.spin==PirateWater.Spin.NONE) super.checkAutoSpinAttack(before,after);
+        else water.hit(before,after,autoSpinAttackTicks<=0);
+    }
+
+    @Override public boolean causeFallDamage(float distance,float multiplier,DamageSource source) {
+        return !water.protectedFall() && super.causeFallDamage(distance,multiplier,source);
+    }
+
+    public void inheritPost(CompoundTag data) { home.load(data); }
 
     public Optional<BlockPos> getPatrolHome() {
         return Optional.ofNullable(home.position());
@@ -93,7 +151,10 @@ public final class PillagerPirate extends Pillager {
     }
 
     @Override protected void registerGoals() {
-        goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(0, new FloatGoal(this) {
+            @Override public boolean canUse() { return (water == null || !water.controlled()) && super.canUse(); }
+            @Override public boolean canContinueToUse() { return canUse(); }
+        });
     }
 
     @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {
@@ -119,6 +180,7 @@ public final class PillagerPirate extends Pillager {
     void charge(int percent) { entityData.set(CHARGE, percent); }
 
     @Override public IllagerArmPose getArmPose() {
+        if (isAutoSpinAttack() || action()==Action.DASH || pose()==6 || pose()==7) return IllagerArmPose.NEUTRAL;
         if (action().potion != null) return IllagerArmPose.NEUTRAL;
         if (action() != Action.IDLE) return IllagerArmPose.SPELLCASTING;
         if (pose()==1) return IllagerArmPose.CROSSED;
@@ -181,7 +243,10 @@ public final class PillagerPirate extends Pillager {
             pathTarget = target;
             wasInWater = isInWater();
         }
+        if (castingAt!=null && castingAt!=target && action().potion==null) cancelRelease();
+        water.tick(level,target);
         plan.tick(this,target);
+        if (water.rod()) pose(7);
         tactics.tick(this,target,plan.assault());
         spells.tick(this, level, target != null);
         upgrades.reconcile(this);
@@ -194,15 +259,19 @@ public final class PillagerPirate extends Pillager {
         if (memory.hadSpeed && !fast && memory.drankSpeed) memory.reuse = REUSE;
         memory.hadSpeed = fast;
         setAggressive(target != null);
-        if (target != null) getLookControl().setLookAt(target, 30, 30);
+        if (target != null && !water.locked()) getLookControl().setLookAt(target, 30, 30);
 
         if (action() != Action.IDLE) {
             advance(level);
+            water.route();
             return;
         }
+        if (water.locked()) return;
+        if (water.rod()) { water.act(target); return; }
         if (!memory.healed && getHealth() <= getMaxHealth() * 0.20F) begin(Action.HEAL);
         else if (isOnFire() && !hasEffect(MobEffects.FIRE_RESISTANCE)) begin(Action.FIRE);
         else if (isInWater() && !hasEffect(MobEffects.WATER_BREATHING)) begin(Action.WATER);
+        else if (water.act(target)) return;
         else if (target == null) {
             close = false;
             weapons.pause(this);
@@ -211,21 +280,33 @@ public final class PillagerPirate extends Pillager {
         else if (!tactics.fortified && tactics.current!=null && tactics.current.far>=3
                 && tactics.current.pressure() && !hasEffect(MobEffects.DAMAGE_RESISTANCE)) begin(Action.FORTIFY);
         else fight(target, fast);
+        water.route();
     }
+
+    boolean magic(LivingEntity target) {
+        if (plan.swap != 0 || swinging || !hasLineOfSight(target)) return false;
+        var source = spells.available(distanceToSqr(target));
+        if (source == PirateSpells.Opportunity.NONE) return false;
+        boolean summon = source == PirateSpells.Opportunity.VEXES;
+        if (upgrades.choose(this,summon))
+            lastCast = upgrades.choice == PirateUpgrades.Kind.STRENGTH ? Action.STRENGTH : Action.UPGRADE;
+        else if (water.canDash(target) && random.nextFloat()<DASH_CHANCE) lastCast = Action.DASH;
+        else if (PirateSpells.replaceFangs(source,!summon && !spells.nearby(this).isEmpty(),() -> random.nextInt(3))) lastCast = Action.EMPOWER;
+        else lastCast = summon ? Action.VEXES : Action.FANGS;
+        approved = false;
+        if (lastCast==Action.DASH) water.prepareDash();
+        begin(lastCast);
+        return true;
+    }
+
+    void cancelRelease() { castingAt = null; approved = false; }
 
     private void fight(LivingEntity target, boolean fast) {
         double distance = distanceToSqr(target);
         boolean visible = hasLineOfSight(target);
         close = fast || distance <= 25 || close && distance < 36;
         boolean contact = visible && isWithinMeleeAttackRange(target);
-        if (plan.swap == 0 && !swinging && visible) {
-            var source = spells.available(distance);
-            if (source != PirateSpells.Opportunity.NONE) {
-                boolean summon = source == PirateSpells.Opportunity.VEXES;
-                begin(upgrades.choose(this,summon) ? Action.UPGRADE : summon ? Action.VEXES : Action.FANGS);
-                return;
-            }
-        }
+        if (magic(target)) return;
         boolean holdRange = plan.ranged() || plan.step == PiratePlan.Step.THINK || tactics.request && distance > 25 || plan.step == PiratePlan.Step.SPLASH;
         boolean approach = holdRange ? distance > RANGE * RANGE && plan.step != PiratePlan.Step.THINK
                 : close || distance > STANDOFF * STANDOFF || !weapons.hasBow(this);
@@ -249,10 +330,10 @@ public final class PillagerPirate extends Pillager {
         elapsed = 0;
         castingAt = getTarget();
         entityData.set(ACTION, next.ordinal());
-        if (next == Action.FANGS || next == Action.UPGRADE && !upgrades.vex) {
+        if (next.potion == null && !upgrades.vex) {
             spells.fangs = FANG_CD;
             playSound(SoundEvents.EVOKER_PREPARE_ATTACK, 1, 1);
-        } else if (next == Action.VEXES || next == Action.UPGRADE) {
+        } else if (next.potion == null) {
             spells.summon = VEX_CD;
             playSound(SoundEvents.EVOKER_PREPARE_SUMMON, 1, 1);
         } else playSound(SoundEvents.WITCH_DRINK, 1, 1);
@@ -266,7 +347,7 @@ public final class PillagerPirate extends Pillager {
             for (var effect : current.potion.value().getEffects()) {
                 if (effect.getEffect().value().isInstantenous())
                     effect.getEffect().value().applyInstantenousEffect(this, this, this, effect.getAmplifier(), 1);
-                else addEffect(new MobEffectInstance(effect));
+                else if (addEffect(new MobEffectInstance(effect)) && current == Action.WATER) water.drink();
             }
             if (current == Action.FORTIFY) {
                 tactics.fortified = true;
@@ -277,11 +358,17 @@ public final class PillagerPirate extends Pillager {
             if (current == Action.SPEED) memory.drankSpeed = memory.hadSpeed = true;
         } else {
             level.sendParticles(ParticleTypes.WITCH, getX(), getEyeY(), getZ(), 3, .6, .2, .6, 0);
-            if (elapsed == 20) upgrades.resolved = true;
+            if (elapsed == 20) {
+                upgrades.resolved = true;
+                if (current==Action.EMPOWER) empowered=0;
+            }
             if (elapsed == 20 && castingAt == getTarget() && memory.eligible(this, castingAt)
                     && hasLineOfSight(castingAt) && distanceToSqr(castingAt) <= RANGE * RANGE) {
                 playSound(SoundEvents.EVOKER_CAST_SPELL, 1, 1);
-                if (current == Action.UPGRADE) {
+                if (current == Action.EMPOWER) empowered = spells.empower(this,level);
+                else if (current == Action.DASH) water.dash(castingAt);
+                else if (current == Action.STRENGTH) approved = water.canDrinkStrength();
+                else if (current == Action.UPGRADE) {
                     upgrades.commit(this);
                     var cue = switch (upgrades.choice) {
                         case MELEE -> ParticleTypes.CRIT;
@@ -293,7 +380,19 @@ public final class PillagerPirate extends Pillager {
                 else if (current == Action.FANGS) spells.bite(this, level, castingAt);
                 else spells.summon(this, level);
             }
+            if (current == Action.STRENGTH && elapsed >= (upgrades.vex ? 68 : 8)
+                    && (elapsed < 20 || approved)) {
+                if (pose()!=6) playSound(SoundEvents.WITCH_DRINK,1,1);
+                pose(6);
+            }
+            if (current==Action.STRENGTH && elapsed>=20 && !approved) pose(0);
             if (elapsed < (upgrades.vex ? 100 : 40)) return;
+            if (current == Action.STRENGTH && approved && castingAt == getTarget() && water.canDrinkStrength()
+                    && addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST,9600,0))) {
+                upgrades.pace = 0;
+                water.queueHook();
+            }
+            pose(0);
         }
         castingAt = null;
         entityData.set(ACTION, 0);
@@ -305,6 +404,7 @@ public final class PillagerPirate extends Pillager {
         memory.save(combat);
         spells.save(combat);
         home.save(combat);
+        water.save(combat);
         var adaptive = new CompoundTag();
         upgrades.save(adaptive);
         plan.save(this,adaptive);
@@ -318,6 +418,7 @@ public final class PillagerPirate extends Pillager {
         memory.load(combat);
         spells.load(combat);
         home.load(combat);
+        water.load(combat);
         pathTarget = null;
         stopPiratePath();
         var adaptive = combat.getCompound("Adaptive");
@@ -359,6 +460,7 @@ public final class PillagerPirate extends Pillager {
     public String inspectCombat() {
         return "Pirate target=" + (getTarget() == null ? "-" : getTarget().getName().getString())
                 + " home=" + getPatrolHome().map(BlockPos::toShortString).orElse("pending")
+                + water.inspect() + " cast=" + lastCast + " nearbyVex=" + spells.nearby(this).size() + " empowered=" + empowered
                 + " water=" + isInWater()
                 + " mode=" + (getTarget() == null ? "idle" : rushing ? "rush" : close ? "close" : "ranged")
                 + " enemies=" + memory.enemies + " blocked melee=" + memory.melee + " ranged=" + memory.ranged

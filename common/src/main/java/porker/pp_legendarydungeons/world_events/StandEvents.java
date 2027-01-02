@@ -57,6 +57,16 @@ public final class StandEvents {
                 payload.putString("Signal",json.get("signal").getAsString());
                 String patch=json.get("patch").getAsString();
                 if (patch.equals(NS+"captain")) {
+                    if (mob instanceof porker.pp_legendarydungeons.entities.PillagerPirate captain) {
+                        var feet=captain.getPatrolHome().orElse(ctx.host().blockPosition());
+                        var post=new CompoundTag();
+                        post.putInt("X",feet.getX());
+                        post.putInt("Y",feet.getY());
+                        post.putInt("Z",feet.getZ());
+                        post.putString("Dimension",ctx.level().dimension().location().toString());
+                        payload.put("Home",post);
+                        captain.inheritPost(payload);
+                    }
                     CaptainRevival.configureDeath(config,payload);
                 } else {
                     config.put("payload",payload);

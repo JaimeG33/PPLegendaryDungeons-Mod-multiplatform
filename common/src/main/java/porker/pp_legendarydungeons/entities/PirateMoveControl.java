@@ -5,8 +5,8 @@ import net.minecraft.world.entity.ai.control.MoveControl;
 
 /** Vanilla JUMPING keeps the old heading until onGround, which may never happen while floating. */
 public final class PirateMoveControl extends MoveControl {
-    public PirateMoveControl(Mob pirate) {
-        super(pirate);
+    public PirateMoveControl(Mob mob) {
+        super(mob);
     }
 
     private void releaseWaterJump() {
@@ -20,6 +20,21 @@ public final class PirateMoveControl extends MoveControl {
     }
 
     @Override public void tick() {
+        // ShipGuardGoal also installs this controller on vanilla illagers.
+        if (mob instanceof PillagerPirate pirate) {
+            if (pirate.water.locked()) {
+                stopSteering();
+                return;
+            }
+            if (pirate.water.controlled()) {
+                if (operation == Operation.MOVE_TO) {
+                    var delta = new net.minecraft.world.phys.Vec3(wantedX-mob.getX(), wantedY-mob.getY(), wantedZ-mob.getZ());
+                    mob.setDeltaMovement(mob.getDeltaMovement().scale(.8).add(delta.normalize().scale(.09*speedModifier)));
+                    operation = Operation.WAIT;
+                }
+                return;
+            }
+        }
         releaseWaterJump();
         super.tick();
     }

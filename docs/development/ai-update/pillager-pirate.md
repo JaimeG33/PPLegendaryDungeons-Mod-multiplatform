@@ -112,3 +112,34 @@ against the actual equipment and projectiles. Use a second observer where possib
 8. Rejoin during casts and swaps. Check both player-kill and non-player
    deaths with stowed gear. No temporary trident or special payload should
    drop. The single 2% upgraded weapon roll ignores Looting.
+
+## 1.3 aquatic combat and empowerment trials
+
+Repeat these trials with a fresh pirate on each loader. Keep a second client
+nearby to observe the spin and fishing line. Use the combat debug command above
+to compare the server phase, cast, cooldowns, home range and pull distance.
+
+1. Keep the pirate fighting within 20 blocks. Summon ordinary Vexes beside
+   its own summons. Give one Strength I and another Strength II. On EMPOWER,
+   expect red particles, 30 seconds of Strength I or II, and no change to the
+   capped Vex. Move one beyond 24 blocks before release. Verify Fangs pays
+   the cooldown and summoning still works independently.
+2. Lure a pirate from a dry post into deep water. Check the complete drink,
+   dual tridents and 15-second hunt. Swim below the post, then 24 blocks
+   horizontally away. Repeat with a target switch and Spectator. Retreat
+   should continue through the loss of a target and Speed II.
+3. Dodge a dash, block another and move an ally into the path. Check for one
+   shield credit and no extra melee hit. Watch for a harmless home burst.
+4. Try a reachable bank, an inaccessible deck, an ice roof and an obstructed
+   home. Watch for vertical recovery after a stall or ten seconds of retreat.
+   Reload during the hunt, recovery and a weapon swap. Check that normal fall
+   damage resumes and no trident, charged arrow or stored weapon duplicates.
+5. Stay offshore through 15 seconds of shore fire. Repeat at 3, 10 and 20
+   blocks. Measure the pull from a remote client, aiming for four blocks up
+   and at most eight horizontally. Check Slowness IV for four seconds.
+   Break sight before latch, then block the axe opener on another trial.
+   Only a landed opener should lead to the two forced thrusts.
+6. After a successful personal Strength upgrade check for the eight-minute
+   effect and a single hook without a bonus splash. Compare the original
+   Home data across both dry captain revivals. Repeat the ordinary combat
+   trials above and check both dedicated servers for client class references.
