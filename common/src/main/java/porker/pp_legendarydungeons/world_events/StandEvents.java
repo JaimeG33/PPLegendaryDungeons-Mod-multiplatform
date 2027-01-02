@@ -11,7 +11,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import porker.pp_legendarydungeons.items.PillagerPirateStandItem;
-import net.minecraft.world.entity.monster.Pillager;
+import net.minecraft.world.entity.monster.AbstractIllager;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
@@ -46,7 +46,9 @@ public final class StandEvents {
             var site=group(ctx);
             String profile=json.get("profile").getAsString();
             var config=configure(mob,profile);
-            if (!site.isEmpty() && profile.equals(NS+"pirate_pillager") && mob instanceof Pillager guard)
+            if (!site.isEmpty() && mob instanceof AbstractIllager guard &&
+                    (profile.equals(NS+"pirate_pillager") || profile.equals(NS+"pirate_vindicator")
+                            || profile.equals(NS+"pirate_evoker")))
                 ShipGuardGoal.mark(guard);
             if (json.has("signal")) {
                 if (site.isEmpty()) return false;

@@ -5,6 +5,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.GoalSelector;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -27,6 +28,13 @@ public abstract class DungeonMobPersistenceMixin implements DungeonMobDataHolder
     protected GoalSelector targetSelector;
     @Shadow @Final
     protected GoalSelector goalSelector;
+    @Shadow
+    protected MoveControl moveControl;
+
+    @Override
+    public void ppLegendaryDungeons$setMoveControl(MoveControl control) {
+        moveControl = control;
+    }
 
     @Override
     public GoalSelector ppLegendaryDungeons$getGoalSelector() {

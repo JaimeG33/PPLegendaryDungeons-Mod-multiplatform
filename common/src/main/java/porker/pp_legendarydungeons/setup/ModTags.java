@@ -8,6 +8,9 @@ import net.minecraft.world.level.block.Block;
 import porker.pp_legendarydungeons.LegendaryDungeons;
 
 public final class ModTags {
+    public static final TagKey<Block> KYOGRE_SPIKE_PROTECTED =
+            blockTag("kyogre_spike_protected");
+
     public static final TagKey<Block> DUNGEON_PC_BLOCKS =
             blockTag("dungeon_pc_blocks");
 

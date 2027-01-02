@@ -7,10 +7,12 @@ import net.minecraft.nbt.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.phys.*;
 import porker.pp_legendarydungeons.LegendaryDungeons;
+import porker.pp_legendarydungeons.setup.ModTags;
 import porker.pp_legendarydungeons.features.dungeon_pokemon.DungeonPokemonSpawner;
 import java.util.*;
 
@@ -230,19 +232,34 @@ record SignalSequence(int radius,List<JsonObject> actions) {
         var hull=site.getCompound("Hull");
         boolean damage=action.has("damage") && action.get("damage").getAsBoolean();
         var palette=snapshot.getList("palette",Tag.TAG_COMPOUND);
-        for (Tag entry:snapshot.getList("blocks",Tag.TAG_COMPOUND)) {
-            var block=(CompoundTag)entry;
+        // Only Kyogre's spikes may carve through terrain and unrecorded ship blocks.
+        boolean spike=site.getString("Event").equals(StandEvents.NS+"pirate_kyogre")
+                && id.equals(StandEvents.NS+"pillager_pirates/ice_spike_1");
+        var blocks=snapshot.getList("blocks",Tag.TAG_COMPOUND);
+        int originalSize=blocks.size();
+        for (int i=originalSize-1;i>=0;i--) {
+            var block=blocks.getCompound(i);
             var coords=block.getList("pos",Tag.TAG_INT);
             var pos=placement.origin().offset(new BlockPos(coords.getInt(0),coords.getInt(1),coords.getInt(2)).rotate(turn));
             var state=level.getBlockState(pos);
-            if (state.hasBlockEntity() || state.getDestroySpeed(level,pos)<0) return false;
-            if (!state.isAir() && !state.is(Blocks.WATER) && !(damage &&
-                    hull.getString(Long.toString(pos.asLong())).equals(BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString())))
-                return false;
             if (palette.getCompound(block.getInt("state")).getString("Name").equals("minecraft:air"))
                 throw new IllegalArgumentException("Overlays must omit air");
-            if (!level.getEntitiesOfClass(LivingEntity.class,new AABB(pos),e->!e.isSpectator()).isEmpty()) return false;
+            boolean replaceable;
+            if (spike) {
+                replaceable=!state.is(ModTags.KYOGRE_SPIKE_PROTECTED)
+                        && !(state.hasBlockEntity() && level.getBlockEntity(pos) instanceof Container);
+            } else {
+                replaceable=!state.hasBlockEntity() && (state.isAir() || state.is(Blocks.WATER) || (damage &&
+                        hull.getString(Long.toString(pos.asLong())).equals(BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString())));
+            }
+            if (!replaceable || state.getDestroySpeed(level,pos)<0 ||
+                    !level.getEntitiesOfClass(LivingEntity.class,new AABB(pos),e->!e.isSpectator()).isEmpty()) {
+                if (!spike) return false;
+                blocks.remove(i);
+            }
         }
+        if (spike && blocks.isEmpty()) return true;
+        if (blocks.size()!=originalSize) placement=RuntimeTemplate.resolve(level,snapshot,min,turn,Mirror.NONE);
         placement.apply(level);
         return true;
     }

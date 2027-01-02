@@ -1,10 +1,11 @@
 package porker.pp_legendarydungeons.entities;
 
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.control.MoveControl;
 
 /** Vanilla JUMPING keeps the old heading until onGround, which may never happen while floating. */
-final class PirateMoveControl extends MoveControl {
-    PirateMoveControl(PillagerPirate pirate) {
+public final class PirateMoveControl extends MoveControl {
+    public PirateMoveControl(Mob pirate) {
         super(pirate);
     }
 
@@ -23,7 +24,7 @@ final class PirateMoveControl extends MoveControl {
         super.tick();
     }
 
-    void stopSteering() {
+    public void stopSteering() {
         operation = Operation.WAIT;
         mob.setZza(0);
         mob.setXxa(0);

@@ -1,0 +1,28 @@
+{
+  "replace": false,
+  "values": [
+    "#pp_legendarydungeons:dungeon_pc_blocks",
+    "#pp_legendarydungeons:dungeon_healer_blocks",
+    "cobblemon:pasture",
+    "cobblemon:tm_machine",
+    "cobblemon:fossil_analyzer",
+    "cobblemon:restoration_tank",
+    "minecraft:ender_chest",
+    "minecraft:decorated_pot",
+    "minecraft:chiseled_bookshelf",
+    "minecraft:beacon",
+    "minecraft:conduit",
+    "minecraft:netherite_block",
+    "minecraft:diamond_block",
+    "minecraft:emerald_block",
+    "minecraft:gold_block",
+    "minecraft:iron_block",
+    "minecraft:copper_block",
+    "minecraft:lapis_block",
+    "minecraft:redstone_block",
+    "minecraft:coal_block",
+    "minecraft:raw_gold_block",
+    "minecraft:raw_iron_block",
+    "minecraft:raw_copper_block"
+  ]
+}
