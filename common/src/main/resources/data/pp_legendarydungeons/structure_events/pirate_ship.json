@@ -1,5 +1,28 @@
 {
   "template": "pp_legendarydungeons:pillager_pirates/ships/1",
   "rotation": "NONE",
-  "waterline": 2
+  "waterline": 2,
+  "event_origin": [
+    1,
+    0,
+    0
+  ],
+  "cabin_door": [
+    4,
+    5,
+    18
+  ],
+  "dry_hold": [
+    [
+      3,
+      2,
+      9
+    ],
+    [
+      5,
+      2,
+      19
+    ]
+  ],
+  "preserve_waterlogging": true
 }

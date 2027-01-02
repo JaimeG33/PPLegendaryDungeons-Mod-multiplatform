@@ -223,23 +223,29 @@ The first two are equivalent. Each places a new site and prints its UUID and min
 
 ### Authoring another ship
 
-Copy the pirate_ship layout under structure_events. Set template, rotation (Minecraft enum, default NONE) and waterline (local Y of the highest water block). Use a trusted template containing vanilla loot chests/barrels and SAS armor stands. Give each stand a pp_stopmotion sequence. Include one player_proximity checker and omit checker on the rest.
+Copy the pirate_ship layout under structure_events. Set template, rotation (Minecraft enum, default NONE) and waterline (local Y of the highest water block). Use a trusted template containing vanilla loot chests/barrels, stocked barrels, banners and SAS armor stands. Give each stand a pp_stopmotion sequence. Use one player_proximity checker and omit checker on followers. Stands with independent checkers stay outside that group.
+
+The pirate template has an extra column on each side for ladders. Its event_origin of [1,0,0] keeps the earlier event coordinates relative to the original hull. All offsets below use that origin and rotate with the ship. With preserve_waterlogging enabled the template supplies the wet and dry states. Two dry_hold corners bound a one-time water check at lookout activation. Only existing water in that box can receive a temporary sponge. ELD removes its own sponges immediately.
 
 SAS 1.2.0 provides individual triggers and reanimation. ELD supplies group membership per placement and these extensions in the pp_legendarydungeons namespace.
 
 - Use activate_group before reanimate on the lookout. ELD starts the saved idle members by UUID, including unloaded members once they return. No follower proximity checks are required.
+- Set cabin_door to the lower door block and give the cabin actor a checker of type pp_legendarydungeons:door_opened. It checks that location every four ticks for an open or missing dark oak door. The entrance scene assumes the door faces north before rotation.
+- In stopmotion/pirates/evoker_entrance.json, door_stage uses distance along the outward axis, height relative to the threshold, face (in or out), open and kick. Kicks produce sound and debris even after the door is broken. The potion is a prop cleared before gear inheritance.
 - For reanimate use an explicit entity, inherit all and an npc object with initializer pp_legendarydungeons:dungeon_enemy and profile set to an event_mob_profiles ID. The initializer applies name, persistence, effects and Final Stand. Gear comes from the stand. Effects accept show_particles and show_icon, both defaulting to true.
-- On one source actor add npc.signal and npc.patch as in stopmotion/pirates/evoker.json. The drowning_signal patch routes only the water ending through signal_world_event. The action flags the actor. Successful completion checks its victim UUID before starting the signal. Land completion closes the opportunity. No global SAS resources are replaced.
+- On one source actor add npc.signal and npc.patch as in the final step of stopmotion/pirates/evoker_entrance.json. The drowning_signal patch routes only the water ending through signal_world_event. The action flags the actor. Successful completion checks its victim UUID before starting the signal. Land completion closes the opportunity. No global SAS resources are replaced.
 - Ordinary scs_dungeon_enemy markers can also use pirate_pillager, pirate_vindicator and pirate_evoker without a ship signal.
 
 ### Timed world events
 
-Use a world_events definition with trigger type signal, radius and actions. The signal runner supports wait, sound, particle, message, place_overlay and dungeon_pokemon. Wait is specific to signal lists. Existing controller lists retain their original semantics.
+Use a world_events definition with trigger type signal, radius and actions. The signal runner supports wait, sound, particle, lightning, thunderstorm, message, place_overlay and dungeon_pokemon. Lightning uses a visual bolt with vanilla thunder and impact audio. Thunderstorm sets world weather for the requested ticks if a storm is not already active. Particle actions can specify duration (1-1200 ticks) and interval (positive ticks). Repeated emissions run alongside later actions without a marker entity. Wait is specific to signal lists. Existing controller lists retain their original semantics.
 
 ```json
 {
   "trigger": {"type": "signal", "radius": 64},
   "actions": [
+    {"type": "lightning", "x": 4, "y": 3, "z": -5},
+    {"type": "thunderstorm", "ticks": 6000},
     {"type": "wait", "ticks": 20},
     {"type": "sound", "id": "minecraft:entity.warden.sonic_charge", "volume": 3},
     {"type": "wait", "ticks": 30},
@@ -249,12 +255,13 @@ Use a world_events definition with trigger type signal, radius and actions. The 
 }
 ```
 
-Coordinates follow the template axes. An overlay uses the rotated template minimum and must omit air. Damage permits replacing matching original hull blocks. Keep block entities out of overlays. Obstructions delay placement. Dungeon_pokemon takes a dungeon profile ID and a water search radius up to 64. Subsequent sounds and particles originate at the successful spawn. Messages use the site's trigger radius. Timers pause while the origin is unloaded. A changed or missing timeline suspends pending work. Inspect Index, Remaining, Done and Suspended with signal_status.
+Coordinates follow the template axes. An overlay uses the rotated template minimum and must omit air. Damage permits replacing matching original hull blocks. Keep block entities out of overlays. Obstructions delay placement. Dungeon_pokemon takes a dungeon profile ID and a water search radius up to 64. Subsequent sounds, particles and lightning originate at the successful spawn. Messages use the site's trigger radius. Timers pause while the origin is unloaded. A changed or missing timeline suspends pending work. Inspect Index, Remaining, Done and Suspended with signal_status.
 
 ### Manual checks
 
-1. Inspect the waterline, dry hold, three chests and seven barrels with and without Lootr. Use fresh placements each time.
-2. Approach the diamond axe in Survival from beyond 32 blocks. Expect eight enchanted crossbows, one diamond axe, two iron axes and one unarmed evoker. Confirm hidden Strength I, Resistance I and Speed I. A second nearby crew should stay idle until its own lookout triggers.
-3. Kill the evoker on deck. Expect no revival and no event. On a fresh ship lure it outside and knock it into water. Other drowning pirates must not trigger the sequence.
-4. Count from the end of the water animation. Expect a warning at tick 20, port impact at 50, starboard ice at 90, stern impact at 120 and level 70 Kyogre at 180. Check wood damage only at port and stern. Move clear of the ice if placement waits.
-5. Repeat across unload/restart and with two players. Check for one spawn and one announcement. Confirm hostile behavior, normal battle suspension and cleared dungeon state after capture.
+1. Place fresh ships with and without Lootr. Check the hold before and after activation, including three loot chests, seven loot barrels and six stocked barrels. Check that both patterned banners survive the starboard spike. Climb both ladders. The bottom two rungs should be waterlogged and the top two dry.
+2. Approach the diamond axe in Survival from beyond 32 blocks. Expect eight enchanted crossbows, one diamond axe, two iron axes and the bow evoker. The cabin evoker stays dormant. Ship pillagers should return toward their posts beyond five blocks in combat or two while idle, including after a chunk reload. Confirm hidden Strength I, Resistance I and Speed I. A second nearby crew should stay idle until its own lookout triggers.
+3. Open the dark oak cabin door. On another ship break it instead. Expect the stand to kick, walk out, drink, look toward a nearby player, roar, kick shut and reanimate once. A broken door must stay missing.
+4. Kill the evoker on deck. Expect no revival and no event. On a fresh ship lure it outside and knock it into water. Other drowning pirates, including the bow evoker, must not trigger the sequence.
+5. Count from the end of the water animation. Expect immediate lightning and stormy weather, a warning at tick 20, port impact at 50, starboard ice at 90, stern impact at 120 and level 70 Kyogre with another flash at 180. Look for five seconds of mist and two seconds of ice shards at each spike. Expect wood debris only at the port rail and the stern, where the spike crosses both keel and upper deck. Move clear of the ice if placement waits.
+6. Repeat across unload/restart and with two players. Check for one spawn and one announcement. Confirm hostile behavior, normal battle suspension and cleared dungeon state after capture.

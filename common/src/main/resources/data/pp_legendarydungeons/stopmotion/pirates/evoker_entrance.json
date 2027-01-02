@@ -1,0 +1,328 @@
+{
+  "format_version": 1,
+  "start": "behind_door",
+  "steps": {
+    "behind_door": {
+      "actions": [
+        {"type": "pp_legendarydungeons:door_stage", "distance": -1, "height": -0.5, "face": "out"},
+        {"type": "pose", "base": "default", "set": {"Body": [7, 0, 0], "Head": [9, 0, 0], "RightArm": [-24, 0, 0], "LeftArm": [-24, 0, 0]}},
+        {"type": "sound", "id": "minecraft:entity.evoker.ambient", "category": "hostile", "pitch": 0.78, "volume": 1}
+      ],
+      "wait": 5,
+      "next": "brace"
+    },
+    "brace": {
+      "actions": [
+        {
+          "type": "pose",
+          "base": "default",
+          "set": {"Body": [12, 14, 0], "RightArm": [-60, 0, 18], "LeftArm": [24, 0, -18], "RightLeg": [23, 0, 0], "LeftLeg": [-12, 0, 0]}
+        }
+      ],
+      "wait": 4,
+      "next": "kick_open"
+    },
+    "kick_open": {
+      "actions": [
+        {
+          "type": "pose",
+          "base": "default",
+          "set": {"Body": [-15, -10, 0], "RightLeg": [-95, 0, 0], "LeftLeg": [12, 0, 0], "RightArm": [30, 0, 24], "LeftArm": [-72, 0, -20]}
+        },
+        {"type": "pp_legendarydungeons:door_stage", "open": true, "kick": true}
+      ],
+      "wait": 4,
+      "next": "recover"
+    },
+    "recover": {
+      "actions": [
+        {
+          "type": "pose",
+          "base": "default",
+          "set": {"Body": [-5, 0, 0], "RightLeg": [-48, 0, 0], "LeftLeg": [6, 0, 0], "RightArm": [18, 0, 0], "LeftArm": [-34, 0, 0]}
+        }
+      ],
+      "wait": 3,
+      "next": "stride_1"
+    },
+    "stride_1": {
+      "actions": [
+        {"type": "pp_legendarydungeons:door_stage", "distance": -0.76, "height": -0.5, "open": true},
+        {
+          "type": "pose",
+          "base": "default",
+          "set": {
+            "Body": [5, -4, 0],
+            "Head": [-4, 0, 0],
+            "LeftArm": [-20, 0, -8],
+            "RightArm": [20, 0, 8],
+            "LeftLeg": [20, 0, 0],
+            "RightLeg": [-20, 0, 0]
+          }
+        }
+      ],
+      "wait": 3,
+      "next": "stride_2"
+    },
+    "stride_2": {
+      "actions": [
+        {"type": "pp_legendarydungeons:door_stage", "distance": -0.53, "height": 0, "open": true},
+        {
+          "type": "pose",
+          "base": "default",
+          "set": {"Body": [5, 0, 0], "Head": [-4, 0, 0], "LeftArm": [4, 0, -8], "RightArm": [-4, 0, 8], "LeftLeg": [-4, 0, 0], "RightLeg": [4, 0, 0]}
+        }
+      ],
+      "wait": 3,
+      "next": "stride_3"
+    },
+    "stride_3": {
+      "actions": [
+        {"type": "pp_legendarydungeons:door_stage", "distance": -0.27, "height": 0, "open": true},
+        {
+          "type": "pose",
+          "base": "default",
+          "set": {
+            "Body": [5, 5, 0],
+            "Head": [-4, 0, 0],
+            "LeftArm": [26, 0, -8],
+            "RightArm": [-26, 0, 8],
+            "LeftLeg": [-26, 0, 0],
+            "RightLeg": [26, 0, 0]
+          }
+        }
+      ],
+      "wait": 3,
+      "next": "stride_4"
+    },
+    "stride_4": {
+      "actions": [
+        {"type": "pp_legendarydungeons:door_stage", "distance": 0, "height": 0, "open": true},
+        {
+          "type": "pose",
+          "base": "default",
+          "set": {
+            "Body": [5, 7, 0],
+            "Head": [-4, 0, 0],
+            "LeftArm": [35, 0, -8],
+            "RightArm": [-35, 0, 8],
+            "LeftLeg": [-35, 0, 0],
+            "RightLeg": [35, 0, 0]
+          }
+        },
+        {"type": "sound", "id": "minecraft:block.wood.step", "category": "hostile", "pitch": 1.05, "volume": 0.8}
+      ],
+      "wait": 3,
+      "next": "stride_5"
+    },
+    "stride_5": {
+      "actions": [
+        {"type": "pp_legendarydungeons:door_stage", "distance": 0.23, "height": 0, "open": true},
+        {
+          "type": "pose",
+          "base": "default",
+          "set": {
+            "Body": [5, 3, 0],
+            "Head": [-4, 0, 0],
+            "LeftArm": [19, 0, -8],
+            "RightArm": [-19, 0, 8],
+            "LeftLeg": [-19, 0, 0],
+            "RightLeg": [19, 0, 0]
+          }
+        }
+      ],
+      "wait": 3,
+      "next": "stride_6"
+    },
+    "stride_6": {
+      "actions": [
+        {"type": "pp_legendarydungeons:door_stage", "distance": 0.46, "height": 0, "open": true},
+        {
+          "type": "pose",
+          "base": "default",
+          "set": {"Body": [5, -2, 0], "Head": [-4, 0, 0], "LeftArm": [-6, 0, -8], "RightArm": [6, 0, 8], "LeftLeg": [6, 0, 0], "RightLeg": [-6, 0, 0]}
+        }
+      ],
+      "wait": 3,
+      "next": "stride_7"
+    },
+    "stride_7": {
+      "actions": [
+        {"type": "pp_legendarydungeons:door_stage", "distance": 0.7, "height": 0, "open": true},
+        {
+          "type": "pose",
+          "base": "default",
+          "set": {
+            "Body": [5, -6, 0],
+            "Head": [-4, 0, 0],
+            "LeftArm": [-26, 0, -8],
+            "RightArm": [26, 0, 8],
+            "LeftLeg": [26, 0, 0],
+            "RightLeg": [-26, 0, 0]
+          }
+        }
+      ],
+      "wait": 3,
+      "next": "stride_8"
+    },
+    "stride_8": {
+      "actions": [
+        {"type": "pp_legendarydungeons:door_stage", "distance": 0.95, "height": 0, "open": true},
+        {
+          "type": "pose",
+          "base": "default",
+          "set": {
+            "Body": [5, -7, 0],
+            "Head": [-4, 0, 0],
+            "LeftArm": [-34, 0, -8],
+            "RightArm": [34, 0, 8],
+            "LeftLeg": [34, 0, 0],
+            "RightLeg": [-34, 0, 0]
+          }
+        },
+        {"type": "sound", "id": "minecraft:block.wood.step", "category": "hostile", "pitch": 0.92, "volume": 0.8}
+      ],
+      "wait": 3,
+      "next": "uncork"
+    },
+    "uncork": {
+      "actions": [
+        {"type": "pose", "base": "default", "set": {"Head": [23, 0, 0], "RightArm": [-62, -12, 8]}},
+        {
+          "type": "equipment",
+          "slot": "mainhand",
+          "item": {"id": "minecraft:potion", "count": 1, "components": {"minecraft:potion_contents": {"potion": "minecraft:strength"}}}
+        },
+        {"type": "sound", "id": "minecraft:item.bottle.fill", "category": "hostile", "pitch": 1.2, "volume": 0.6}
+      ],
+      "wait": 5,
+      "next": "raise"
+    },
+    "raise": {
+      "actions": [
+        {"type": "pose", "base": "default", "set": {"Head": [6, 0, 0], "RightArm": [-91, -18, 8], "LeftArm": [-14, 0, 0]}}
+      ],
+      "wait": 4,
+      "next": "drink_1"
+    },
+    "drink_1": {
+      "actions": [
+        {"type": "pose", "base": "default", "set": {"Head": [-27, 0, 0], "RightArm": [-118, -24, 6], "Body": [-6, 0, 0]}},
+        {"type": "sound", "id": "minecraft:entity.generic.drink", "category": "hostile", "pitch": 0.86, "volume": 0.9}
+      ],
+      "wait": 5,
+      "next": "swallow_1"
+    },
+    "swallow_1": {
+      "actions": [
+        {"type": "pose", "base": "default", "set": {"Head": [-15, 0, 0], "RightArm": [-108, -20, 7], "Body": [-2, 0, 0]}}
+      ],
+      "wait": 3,
+      "next": "drink_2"
+    },
+    "drink_2": {
+      "actions": [
+        {"type": "pose", "base": "default", "set": {"Head": [-27, 0, 0], "RightArm": [-118, -24, 6], "Body": [-6, 0, 0]}},
+        {"type": "sound", "id": "minecraft:entity.generic.drink", "category": "hostile", "pitch": 0.95, "volume": 0.9}
+      ],
+      "wait": 5,
+      "next": "swallow_2"
+    },
+    "swallow_2": {
+      "actions": [
+        {"type": "pose", "base": "default", "set": {"Head": [-15, 0, 0], "RightArm": [-108, -20, 7], "Body": [-2, 0, 0]}}
+      ],
+      "wait": 3,
+      "next": "drink_3"
+    },
+    "drink_3": {
+      "actions": [
+        {"type": "pose", "base": "default", "set": {"Head": [-27, 0, 0], "RightArm": [-118, -24, 6], "Body": [-6, 0, 0]}},
+        {"type": "sound", "id": "minecraft:entity.generic.drink", "category": "hostile", "pitch": 1.04, "volume": 0.9}
+      ],
+      "wait": 5,
+      "next": "swallow_3"
+    },
+    "swallow_3": {
+      "actions": [
+        {"type": "pose", "base": "default", "set": {"Head": [-15, 0, 0], "RightArm": [-108, -20, 7], "Body": [-2, 0, 0]}}
+      ],
+      "wait": 3,
+      "next": "lower"
+    },
+    "lower": {"actions": [{"type": "pose", "base": "default", "set": {"Head": [-4, 0, 0], "RightArm": [-46, 0, 0]}}], "wait": 4, "next": "glare"},
+    "glare": {
+      "actions": [
+        {"type": "equipment", "slot": "mainhand"},
+        {"type": "pose", "base": "default", "set": {"LeftArm": [-42, 0, -12], "RightArm": [-42, 0, 12]}},
+        {"type": "look_at", "part": "whole", "target": "nearest_player", "range": 32, "optional": true},
+        {"type": "sound", "id": "minecraft:entity.evoker.prepare_attack", "category": "hostile", "pitch": 0.89, "volume": 1}
+      ],
+      "wait": 9,
+      "next": "challenge"
+    },
+    "challenge": {
+      "actions": [
+        {"type": "pose", "base": "default", "set": {"Body": [-8, 0, 0], "LeftArm": [-100, 0, -43], "RightArm": [-100, 0, 43]}},
+        {"type": "look_at", "part": "whole", "target": "nearest_player", "range": 32, "optional": true},
+        {"type": "sound", "id": "minecraft:entity.ravager.roar", "category": "hostile", "pitch": 1.14, "volume": 0.65}
+      ],
+      "wait": 10,
+      "next": "turn"
+    },
+    "turn": {
+      "actions": [
+        {"type": "pp_legendarydungeons:door_stage", "face": "in"},
+        {"type": "pose", "base": "default", "set": {"Body": [7, 12, 0], "RightArm": [-24, 0, 0], "LeftArm": [15, 0, 0], "LeftLeg": [12, 0, 0]}}
+      ],
+      "wait": 5,
+      "next": "kick_shut"
+    },
+    "kick_shut": {
+      "actions": [
+        {
+          "type": "pose",
+          "base": "default",
+          "set": {"Body": [-16, 14, 0], "LeftLeg": [-93, 0, 0], "RightLeg": [12, 0, 0], "LeftArm": [29, 0, -21], "RightArm": [-69, 0, 20]}
+        },
+        {"type": "pp_legendarydungeons:door_stage", "open": false, "kick": true}
+      ],
+      "wait": 4,
+      "next": "recover_turn"
+    },
+    "recover_turn": {
+      "actions": [
+        {"type": "pose", "base": "default", "set": {"Body": [-3, 0, 0], "LeftLeg": [-32, 0, 0], "RightArm": [-21, 0, 0]}}
+      ],
+      "wait": 4,
+      "next": "confront"
+    },
+    "confront": {
+      "actions": [
+        {"type": "pp_legendarydungeons:door_stage", "face": "out", "open": false},
+        {"type": "pose", "base": "default", "set": {"Body": [5, 0, 0], "RightArm": [-17, 0, 0], "LeftArm": [-17, 0, 0]}},
+        {"type": "look_at", "part": "whole", "target": "nearest_player", "range": 32, "optional": true},
+        {"type": "sound", "id": "minecraft:entity.evoker.cast_spell", "category": "hostile", "pitch": 0.81, "volume": 1}
+      ],
+      "wait": 5,
+      "next": "awake"
+    },
+    "awake": {
+      "actions": [
+        {"type": "pp_legendarydungeons:door_stage", "open": false},
+        {
+          "type": "reanimate",
+          "entity": "minecraft:evoker",
+          "inherit": "all",
+          "npc": {
+            "initializer": "pp_legendarydungeons:dungeon_enemy",
+            "profile": "pp_legendarydungeons:pirate_evoker",
+            "signal": "pp_legendarydungeons:pirate_kyogre",
+            "patch": "pp_legendarydungeons:drowning_signal"
+          }
+        }
+      ],
+      "end": true
+    }
+  }
+}

@@ -27,7 +27,17 @@ record SignalSequence(int radius,List<JsonObject> actions) {
                 case "wait" -> {
                     if (number(action,"ticks")<1) throw new IllegalArgumentException("Expected positive wait");
                 }
-                case "sound","particle" -> EventEffects.validate(AddonEvents.JSON.fromJson(action,WorldEvents.Action.class));
+                case "sound","particle" -> {
+                    EventEffects.validate(AddonEvents.JSON.fromJson(action,WorldEvents.Action.class));
+                    if (action.has("duration") && (!"particle".equals(action.get("type").getAsString())
+                            || number(action,"duration")<1 || number(action,"duration")>1200
+                            || number(action,"interval")<1))
+                        throw new IllegalArgumentException("Expected particle duration 1-1200 and positive interval");
+                }
+                case "lightning" -> { }
+                case "thunderstorm" -> {
+                    if (number(action,"ticks")<1) throw new IllegalArgumentException("Expected storm duration");
+                }
                 case "message" -> action.get("id").getAsString();
                 case "place_overlay" -> {
                     ResourceLocation.parse(action.get("id").getAsString());
@@ -103,6 +113,7 @@ record SignalSequence(int radius,List<JsonObject> actions) {
         long elapsed=Math.clamp(now-site.getLong("Last"),0L,1L);
         site.putLong("Last",now);
         if (!level.hasChunkAt(origin)) return;
+        if (elapsed>0 && site.contains("Emissions")) pulse(level,site);
         int remaining=site.getInt("Remaining")-(int)elapsed;
         EventData.get(level).setDirty();
         if (remaining>0) {
@@ -138,11 +149,28 @@ record SignalSequence(int radius,List<JsonObject> actions) {
                     }
                     site.putLong("Spawn",mob.blockPosition().asLong());
                 }
-                case "sound","particle" -> {
-                    var effect=a.deepCopy();
-                    for (String axis:List.of("x","y","z")) effect.remove(axis);
+                case "lightning" -> {
                     var center=site.contains("Spawn")?BlockPos.of(site.getLong("Spawn")):at;
-                    EventEffects.play(level,center,null,radius,AddonEvents.JSON.fromJson(effect,WorldEvents.Action.class));
+                    if (!level.hasChunkAt(center)) return;
+                    var bolt=Objects.requireNonNull(EntityType.LIGHTNING_BOLT.create(level));
+                    bolt.setPos(Vec3.atBottomCenterOf(center));
+                    bolt.setVisualOnly(true);
+                    level.addFreshEntity(bolt);
+                }
+                case "thunderstorm" -> {
+                    if (level.dimensionType().hasSkyLight() && !level.isThundering())
+                        level.setWeatherParameters(0,number(a,"ticks"),true,true);
+                }
+                case "sound","particle" -> {
+                    var center=site.contains("Spawn")?BlockPos.of(site.getLong("Spawn")):at;
+                    playEffect(level,center,a);
+                    if (a.has("duration")) {
+                        var emissions=site.getCompound("Emissions");
+                        var emitter=new CompoundTag();
+                        emitter.putLong("Pos",center.asLong());
+                        emissions.put(Integer.toString(index),emitter);
+                        site.put("Emissions",emissions);
+                    }
                 }
                 case "message" -> {
                     for (var player:level.players()) if (at.distToCenterSqr(player.position())<=radius*radius)
@@ -151,8 +179,36 @@ record SignalSequence(int radius,List<JsonObject> actions) {
             }
             site.putInt("Index",index+1);
         }
+        if (site.contains("Emissions")) return;
         site.putBoolean("Done",true);
         site.remove("Hull");
+    }
+
+    // Independent bursts overlap later stages without extending their waits.
+    private void pulse(ServerLevel level,CompoundTag site) {
+        var emissions=site.getCompound("Emissions");
+        for (String key:List.copyOf(emissions.getAllKeys())) {
+            var a=actions.get(Integer.parseInt(key));
+            var emitter=emissions.getCompound(key);
+            int age=emitter.getInt("Age")+1;
+            if (age>=number(a,"duration")) {
+                emissions.remove(key);
+                continue;
+            }
+            emitter.putInt("Age",age);
+            if (age%number(a,"interval")!=0) continue;
+            var pos=BlockPos.of(emitter.getLong("Pos"));
+            if (!level.hasChunkAt(pos)) continue;
+            playEffect(level,pos,a);
+        }
+        if (emissions.isEmpty()) site.remove("Emissions");
+    }
+
+    private void playEffect(ServerLevel level,BlockPos center,JsonObject action) {
+        // Already translated and rotated into world space.
+        var effect=action.deepCopy();
+        for (String axis:List.of("x","y","z")) effect.remove(axis);
+        EventEffects.play(level,center,null,radius,AddonEvents.JSON.fromJson(effect,WorldEvents.Action.class));
     }
 
     private static boolean overlay(ServerLevel level,CompoundTag site,JsonObject action,BlockPos at,

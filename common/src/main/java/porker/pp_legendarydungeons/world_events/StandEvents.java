@@ -1,5 +1,6 @@
 package porker.pp_legendarydungeons.world_events;
 
+import com.google.gson.JsonArray;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -8,8 +9,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Pillager;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.*;
 import porker.pp_sas.api.SasApi;
@@ -25,6 +28,8 @@ public final class StandEvents {
     }
 
     static void register() {
+        CabinEntrance.register();
+        ShipGuardGoal.register();
         SasApi.registerAction(ResourceLocation.parse(NS+"activate_group"), (ctx,json) -> {
             var site=group(ctx);
             if (site.isEmpty()) return SasApi.Result.MISSING;
@@ -36,7 +41,10 @@ public final class StandEvents {
         SasApi.registerNpcInitializer(ResourceLocation.parse(NS+"dungeon_enemy"), (ctx,entity,json) -> {
             if (!(entity instanceof Mob mob)) return false;
             var site=group(ctx);
-            var config=configure(mob,json.get("profile").getAsString());
+            String profile=json.get("profile").getAsString();
+            var config=configure(mob,profile);
+            if (!site.isEmpty() && profile.equals(NS+"pirate_pillager") && mob instanceof Pillager guard)
+                ShipGuardGoal.mark(guard);
             if (json.has("signal")) {
                 if (site.isEmpty()) return false;
                 var payload=new CompoundTag();
@@ -72,7 +80,7 @@ public final class StandEvents {
         });
     }
 
-    private static CompoundTag group(SasApi.MotionContext ctx) {
+    static CompoundTag group(SasApi.MotionContext ctx) {
         for (String tag:ctx.host().getTags()) if (tag.startsWith(GROUP))
             return sites(ctx.level()).getCompound(tag.substring(GROUP.length()));
         return new CompoundTag();
@@ -102,6 +110,7 @@ public final class StandEvents {
 
     // Start idle members outside the leader's SAS callback. Unloaded members remain pending.
     static void wake(ServerLevel level,CompoundTag site) {
+        if (!drainHold(level,site)) return;
         var pending=site.getCompound("Crew");
         var player=site.hasUUID("Player")?level.getServer().getPlayerList().getPlayer(site.getUUID("Player")):null;
         for (String key:List.copyOf(pending.getAllKeys())) {
@@ -149,9 +158,14 @@ public final class StandEvents {
             var block=(CompoundTag)entry;
             if (!block.contains("nbt")) continue;
             var nbt=block.getCompound("nbt");
-            if (!Set.of("minecraft:barrel","minecraft:chest").contains(nbt.getString("id")))
-                throw new IllegalArgumentException("Unsupported ship container");
-            nbt.getAllKeys().removeIf(key->!Set.of("id","LootTable").contains(key));
+            var allowed=switch (nbt.getString("id")) {
+                case "minecraft:banner" -> Set.of("id","patterns","components");
+                case "minecraft:barrel" -> nbt.contains("LootTable")
+                        ? Set.of("id","LootTable") : Set.of("id","Items");
+                case "minecraft:chest" -> Set.of("id","LootTable");
+                default -> throw new IllegalArgumentException("Unsupported ship block entity");
+            };
+            nbt.getAllKeys().removeIf(key->!allowed.contains(key));
         }
         var base=BlockPos.containing(source.getPosition());
         int sea=level.getSeaLevel()-1;
@@ -166,7 +180,27 @@ public final class StandEvents {
             String id=UUID.randomUUID().toString();
             var site=new CompoundTag();
             site.putString("Id",id);
-            site.putLong("Origin",ship.origin().asLong());
+            // The event origin can stay fixed when a template gains an exterior border.
+            var origin=ship.origin();
+            if (layout.has("event_origin"))
+                origin=origin.offset(offset(layout.getAsJsonArray("event_origin")).rotate(rotation));
+            site.putLong("Origin",origin.asLong());
+            if (layout.has("cabin_door")) {
+                var door=origin.offset(offset(layout.getAsJsonArray("cabin_door")).rotate(rotation));
+                if (!box.isInside(door)) throw new IllegalArgumentException("Door outside ship");
+                site.putLong("Door",door.asLong());
+            }
+            if (layout.has("dry_hold")) {
+                var corners=layout.getAsJsonArray("dry_hold");
+                var first=offset(corners.get(0).getAsJsonArray());
+                var last=offset(corners.get(1).getAsJsonArray());
+                if (first.distSqr(last)>1024) throw new IllegalArgumentException("Hold too large");
+                var low=origin.offset(first.rotate(rotation));
+                var high=origin.offset(last.rotate(rotation));
+                if (!box.isInside(low) || !box.isInside(high)) throw new IllegalArgumentException("Hold outside ship");
+                site.putLong("HoldA",low.asLong());
+                site.putLong("HoldB",high.asLong());
+            }
             site.putString("Rotation",rotation.name());
             var crew=new CompoundTag();
             var stands=new ArrayList<ArmorStand>();
@@ -185,6 +219,8 @@ public final class StandEvents {
                 if (!tag.getCompound("pp_stopmotion").contains("checker"))
                     crew.putBoolean(stand.getUUID().toString(),true);
             }
+            if (layout.has("preserve_waterlogging") && layout.get("preserve_waterlogging").getAsBoolean())
+                ship.settings().setLiquidSettings(LiquidSettings.IGNORE_WATERLOGGING);
             ship.apply(level);
             var hull=new CompoundTag();
             for (var p:BlockPos.betweenClosed(min,max)) {
@@ -205,6 +241,33 @@ public final class StandEvents {
         }
         source.sendFailure(Component.literal("No clear loaded ocean footprint 40-64 blocks away."));
         return 0;
+    }
+
+    private static BlockPos offset(JsonArray xyz) {
+        return new BlockPos(xyz.get(0).getAsInt(),xyz.get(1).getAsInt(),xyz.get(2).getAsInt());
+    }
+
+    // Run once before waking the crew. Only use a sponge if water actually entered.
+    // Remove it synchronously so no sponge is left behind or taken from a player.
+    private static boolean drainHold(ServerLevel level,CompoundTag site) {
+        if (!site.contains("HoldA")) return true;
+        var a=BlockPos.of(site.getLong("HoldA"));
+        var b=BlockPos.of(site.getLong("HoldB"));
+        var min=new BlockPos(Math.min(a.getX(),b.getX()),Math.min(a.getY(),b.getY()),Math.min(a.getZ(),b.getZ()));
+        var max=new BlockPos(Math.max(a.getX(),b.getX()),Math.max(a.getY(),b.getY()),Math.max(a.getZ(),b.getZ()));
+        if (!level.hasChunksAt(min,max)) return false;
+        for (var pos:BlockPos.betweenClosed(min,max)) {
+            if (!level.getBlockState(pos).is(Blocks.WATER)) continue;
+            if (level.hasChunksAt(pos.offset(-7,0,-7),pos.offset(7,0,7)))
+                level.setBlock(pos,Blocks.SPONGE.defaultBlockState(),Block.UPDATE_CLIENTS);
+            var placed=level.getBlockState(pos);
+            if (placed.is(Blocks.SPONGE) || placed.is(Blocks.WET_SPONGE) || placed.is(Blocks.WATER))
+                level.setBlock(pos,Blocks.AIR.defaultBlockState(),Block.UPDATE_ALL);
+        }
+        site.remove("HoldA");
+        site.remove("HoldB");
+        EventData.get(level).setDirty();
+        return true;
     }
 
     private static boolean clear(ServerLevel level,BlockPos min,BlockPos max,int sea) {
